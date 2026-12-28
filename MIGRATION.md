@@ -43,18 +43,18 @@ Statuses: `todo`, `partial`, `done`, `not ported` (decided not to port). For fil
 | 17 | `CPColor.scala` | `color.go`, `color_names.go` | done |  |
 | 18 | `CPRand.scala` | `rand.go` | done |  |
 | 19 | `CPGameInfo.scala` | `game_info.go` | todo | `impl/CPUtils` |
-| 20 | `impl/CPUtils.scala` | `utils.go` | todo |  |
+| 20 | `impl/CPUtils.scala` | `utils.go` | done |  |
 | 21 | `CPCurve.scala` | `curve.go` | todo |  |
-| 22 | `CPGameObject.scala` | `game_object.go` | todo |  |
+| 22 | `CPGameObject.scala` | `game_object.go` | done |  |
 | 23 | `CPPixel.scala` | `pixel.go` | done |  |
 | 24 | `CPMarkup.scala` | `markup.go` | todo |  |
 | 25 | `CPPosPixel.scala` | `pos_pixel.go` | done |  |
 | 26 | `CPRect.scala` | `rect.go` | done |  |
 | 27 | `CPArray2D.scala` | `array2d.go` | done |  |
-| 28 | `CPStyledString.scala` | `styled_string.go` | todo |  |
-| 29 | `CPZPixel.scala` | `zpixel.go` | todo |  |
-| 30 | `CPZPixelPane.scala` | `zpixel_pane.go` | todo |  |
-| 31 | `impl/CPContainer.scala` | `container.go` | todo |  |
+| 28 | `CPStyledString.scala` | `styled_string.go` | done |  |
+| 29 | `CPZPixel.scala` | `zpixel.go` | done |  |
+| 30 | `CPZPixelPane.scala` | `zpixel_pane.go` | done |  |
+| 31 | `impl/CPContainer.scala` | `container.go` | done |  |
 | 32 | `CPLog.scala` | `log.go`, `log_file.go` | partial | `CPAsciiTable`, `CPEngine` |
 | 33 | `CPBaseContext.scala` | `base_context.go` | todo |  |
 | 34 | `CPImage.scala` | `image.go` | todo | `CPArrayImage`, `CPCanvas`, `CPScene`, `CPImageSprite`, `CPKeyboardSprite`, `CPAnimation`, `CPAnimationSprite`, `CPEngine` |
@@ -269,12 +269,12 @@ Port each test file with the source file in the "Port with" column, which is the
 | `CPInt2Tests.scala` | `CPInt2.scala` | `int2_test.go` | done |
 | `CPInt4Tests.scala` | `CPInt4.scala` | `int4_test.go` | done |
 | `CPColorTests.scala` | `CPColor.scala` | `color_test.go` | done |
-| `impl/CPUtilsTests.scala` | `impl/CPUtils.scala` |  | todo |
+| `impl/CPUtilsTests.scala` | `impl/CPUtils.scala` | `utils_test.go` | done |
 | `CPPixelTest.scala` | `CPPixel.scala` | `pixel_test.go` | done |
 | `CPMarkupTests.scala` | `CPMarkup.scala` |  | todo |
 | `CPRectTests.scala` | `CPRect.scala` | `rect_test.go` | done |
 | `CPArray2DTests.scala` | `CPArray2D.scala` | `array2d_test.go` | done |
-| `CPZPixelPaneTests.scala` | `CPZPixelPane.scala` |  | todo |
+| `CPZPixelPaneTests.scala` | `CPZPixelPane.scala` | `zpixel_pane_test.go` | done |
 | `CPAsciiTableTests.scala` | `CPAsciiTable.scala` |  | todo |
 | `CPScreenTests.scala` | `CPScreen.scala` |  | todo |
 | `impl/CPTerminalTests.scala` | `impl/jlineterm/CPJLineTerminal.scala` | `internal/term/term_test.go` | done |
@@ -332,6 +332,33 @@ Port each test file with the source file in the "Port with" column, which is the
 - Invalid ranges and empty slices panic. In Scala they throw.
 - Not ported: `randInt()`, `randDouble`, `between` for doubles, `randLetter`, `randLoLetter`, `randUpLetter` and `randDigit`. Add them when a caller needs them.
 
+### CPUtils
+
+- All functions are private. `aaChar`, `splitBy` and `trimBy` have the same names. `splitByNewLine` is `splitLines`, `zipBytes` is `gzipBytes` and `unzipBytes` is `gunzipBytes`.
+- `splitBy` always returns one part more than there are separators. In Scala an empty sequence gives no parts, and a sequence of n separators and nothing else gives n parts.
+- `splitLines("")` returns no lines. In Scala it is one empty line. As in Scala, empty lines at the end are dropped, so don't use it to read files where they matter.
+- Not ported, because Go has them:
+  - `readStrings`, `readBytes`, `isResource`, `getStream` and the functions they use. They read a file, a classpath resource or a URL. Embedded assets and files can both be read with `fs.ReadFile`, so `CPImage`, `CPFIGLetFont` and `CPSound` can take an `fs.FS`. Loading from a URL would need its own code.
+  - `par` is a `go` statement, and `sysEnv`, `sysEnvBool` and `isSysEnvSet` are `os.Getenv` and `os.LookupEnv`.
+  - `hasDups` has one caller, `CPMarkup`. Check for duplicates there.
+- Not ported: `startPing`, which sends usage data to Mixpanel when a game starts (game name, version and ID, OS, locale, time zone and a hash of the MAC address). GhostPlay has no usage tracking (decided 2026-12-27), so leave out the call in `CPEngine.init`.
+- Not ported: `initLaF`, `PING_MSG` and the memory and CPU functions, which are only for the GUI windows, and the functions without callers, such as `gzipFile`, `capitalize` and `mapStream`.
+
+### CPGameObject
+
+- `GameObject` is a struct to embed, created with `NewGameObject(id, tags...)`. An empty ID gives a random one, which replaces the default argument.
+- `getId` is `ID()` and `getTags` is `Tags()`, a sorted slice. `HasAnyTag` is new, for the functions of `CPContainer` that find objects by tags.
+- `equals` compares IDs in Scala. In Go compare `a.ID() == b.ID()`.
+
+### CPContainer
+
+- `container` is private and keeps the objects in the order they were added. In Scala the order is that of a hash map. `CPEngine` sorts objects by z-index with a stable sort, so this order decides which of two objects with the same z-index is on top. Use `slices.SortStableFunc` there.
+- `add` returns an error for a duplicate ID. `getForTags` is `withAnyTag`, and `countForTags` is its length.
+- `apply(id)`, which throws for an unknown ID, is `get(id)` with a check in the caller.
+- `foreach` is a loop over `values()`, which is a copy.
+- Bug in Scala to fix when porting `CPSound`: `dispose` calls `tracks.remove(src)`, but the sounds are stored by their random ID, so they are never removed. Remove them by `ID()`.
+- Not ported: `clear`, `contains`, `containsForTags`, `removeForTags` and `isEmpty`. Add them when a caller needs them.
+
 ### CPPixel
 
 - `Pixel` is a plain value that can be compared with `==`. `Char`, `Fg` and `Tag` are fields. The background is private, because it is optional: `Bg()` returns the color and whether there is one.
@@ -366,6 +393,23 @@ Port each test file with the source file in the "Port with" column, which is the
 - As in Scala, `Extract` returns the array itself if the rectangle is not fully inside, and `Get` and `Set` fail outside the array (here with a panic).
 - Bugs in Scala that are fixed here: `trim` throws if all values are blank, and doesn't trim the bottom if only one row is left and nothing else is trimmed.
 - Not ported: `column` and `split(num)`. They have no callers in Scala.
+
+### CPStyledString
+
+- `styleStr(s, fg)` is `StyledString(s, fg)` and `styleStr(s, fg, bg)` is `StyledStringBg(s, fg, bg)`. Join the results with `slices.Concat` where Scala has `++`.
+- Not ported: the builder class `CPStyledString`. Its only user is `CPCanvas.drawStyledString`, which has no callers in Scala. When porting `CPCanvas`, leave out `drawStyledString`, or make it take `[]Pixel`.
+
+### CPZPixel
+
+- `ZPixel` is a plain struct with the fields `Px` and `Z`. `char`, `fg`, `bg` and `tag` are `Px.Char`, `Px.Fg`, `Px.Bg()` and `Px.Tag`. `p.withChar(ch)` is `p.Px = p.Px.WithChar(ch)`.
+
+### CPZPixelPane
+
+- The interface is `zpixelPane`. It is private, because only `CPCanvas` and `CPScreen` use it. `CPZPixelPane(arr, bgPx)` is `newArrayPane`.
+- `getPixel(x, y)` is `ZPixel(x, y)`. Both `addPixel` functions are `SetZPixel(x, y, zpx)`, with the position first, as in `Array2D.Set`.
+- The Scala docs for `addPixel` say that a pixel with a smaller z-index doesn't replace one with a larger z-index, but the code always replaces it. `CPCanvas` compares the z-indexes. The Go code does the same.
+- Outside the pane, `SetZPixel` of the array pane panics, as in Scala. `CPScreen` ignores such pixels, so keep its check when porting it.
+- `optPixel` is not in the interface. Only `CPScreen` uses it, so add it to `Screen`.
 
 ### CPLog
 
