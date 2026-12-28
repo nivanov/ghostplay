@@ -257,10 +257,10 @@ Public functions that are left out for now are "To port" entries in the notes be
 | # | Scala file | Go file | Status | Uses later files |
 | --- | --- | --- | --- | --- |
 | 201 | `games/CPColorPalette.scala` | `games/palette/palette.go` | done |  |
-| 202 | `games/bird/CPBirdGameScene.scala` | `games/bird/bird_game_scene.go` | todo |  |
-| 203 | `games/bird/CPBirdTitleScene.scala` | `games/bird/bird_title_scene.go` | todo |  |
-| 204 | `games/bird/CPBirdGame.scala` | `games/bird/main.go` | todo |  |
-| 205 | `games/macarena/CPMacarenaGame.scala` | `games/macarena/main.go` | todo |  |
+| 202 | `games/bird/CPBirdGameScene.scala` | `games/bird/bird_game_scene.go` | done |  |
+| 203 | `games/bird/CPBirdTitleScene.scala` | `games/bird/bird_title_scene.go` | done |  |
+| 204 | `games/bird/CPBirdGame.scala` | `games/bird/main.go` | done |  |
+| 205 | `games/macarena/CPMacarenaGame.scala` | `games/macarena/main.go` | done |  |
 | 206 | `games/pong/CPPongTitleScene.scala` | `games/pong/pong_title_scene.go` | done |  |
 | 207 | `games/pong/shaders/CPPongBallBoostShader.scala` | `games/pong/pong_ball_boost_shader.go` | done |  |
 | 208 | `games/pong/shaders/CPPongPaddleShader.scala` | `games/pong/pong_paddle_shader.go` | done |  |
@@ -1229,3 +1229,25 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - `CPVideoClip` is `tunnel`. The music is the same FLAC file as in the sound example.
 - The test checks that there are 40 frames of the same size. There is no Scala test.
 - Ctrl-C also exits, see CPCanvasExample.
+
+### CPBirdGame, CPBirdTitleScene, CPBirdGameScene
+
+- `audioOn` and the sounds are in the `audio` struct, which both scenes use, as in the snake game.
+- `initDim` is left out, see CPGameInfo. The game needs a terminal of at least 120x40, as in Scala.
+- The buildings are drawn in the render function of a `CanvasSprite`, and in Scala in `update`. They end above the grass, because they would cover it otherwise.
+- The sounds of a crash end on another goroutine. It only sets a flag, and the dialog appears in the next `Update` of the bird.
+- The private field `speed` is left out, because nothing reads it.
+- The line `[CTRL+L]  Log Console` is left out of the dialog, because `CPGuiLog` is not ported. `FPD Overlay` is corrected to `FPS Overlay`.
+- Ctrl-C also exits, see CPCanvasExample.
+- The confetti emitter gets 11 particles per frame, see CPConfettiEmitter.
+- Bug in Scala that is fixed here: if the sound is off, the dialog never appears after a crash, so the player can't restart. In Go it appears on the next frame.
+- As in Scala, `pipeWidth` grows to 13 with the score, but pipes are always drawn 5 wide. It only changes how far in front of the pipe the bird is put after a crash.
+- There is no Scala test.
+
+### CPMacarenaGame
+
+- `initDim` is left out, see CPGameInfo. The scenes are 100x23, as in Scala, and there is no minimum size of the terminal.
+- The sound is loaded before the game starts.
+- The exit code is 1 for all errors. In Scala it is 1 to 3, depending on the phase.
+- Ctrl-C also exits, see CPCanvasExample.
+- There is no Scala test.
