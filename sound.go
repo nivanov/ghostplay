@@ -20,6 +20,7 @@ package ghostplay
 import (
 	"fmt"
 	"io/fs"
+	"iter"
 	"path"
 	"sync"
 	"time"
@@ -49,9 +50,9 @@ import (
 // Many methods have a fade duration. Use 0 to start or stop without a fade.
 type Sound struct {
 	GameObject
-	origin   string
-	duration time.Duration
-	player   *audio.Player
+	origin string
+	clip   *audio.Clip
+	player *audio.Player
 }
 
 // sounds has all sounds that are not closed.
@@ -94,7 +95,7 @@ func LoadSound(fsys fs.FS, name string, tags ...string) (*Sound, error) {
 }
 
 func newSound(m *audio.Mixer, clip *audio.Clip, origin string, tags ...string) (*Sound, error) {
-	s := &Sound{NewGameObject("", tags...), origin, clip.Duration(), m.NewPlayer(clip)}
+	s := &Sound{NewGameObject("", tags...), origin, clip, m.NewPlayer(clip)}
 	sounds.mu.Lock()
 	defer sounds.mu.Unlock()
 	return s, sounds.all.add(s)
@@ -170,7 +171,15 @@ func (s *Sound) Stop(fadeOut time.Duration) { s.player.Stop(fadeOut) }
 func (s *Sound) IsPlaying() bool { return s.player.IsPlaying() }
 
 // Duration returns the duration of the sound at the normal rate.
-func (s *Sound) Duration() time.Duration { return s.duration }
+func (s *Sound) Duration() time.Duration { return s.clip.Duration() }
+
+// SampleRate returns the number of samples per second of [Sound.Samples].
+func (s *Sound) SampleRate() int { return s.clip.Rate() }
+
+// Samples iterates over the left and right samples of the whole sound, from -1 to 1, for example to
+// analyze or draw it. Both are the same if the sound is mono. The volume, balance and rate have no
+// effect on them.
+func (s *Sound) Samples() iter.Seq2[float32, float32] { return s.clip.Samples() }
 
 // Position returns the current position in the sound.
 func (s *Sound) Position() time.Duration { return s.player.Position() }

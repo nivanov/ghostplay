@@ -69,10 +69,8 @@ type ShimmerOptions struct {
 // picks new ones every few frames. A space gets a background color, and all other characters get a
 // foreground color. To use it for the camera frame, attach it to a [ghostplay.OffScreenSprite].
 type ShimmerShader struct {
+	timedShader
 	opts   ShimmerOptions
-	active bool
-	start  time.Time // Zero until the first frame of the effect.
-
 	colors []ghostplay.Color // By position in the area, row by row.
 	dim    ghostplay.Dim     // Size of the area.
 }
@@ -85,67 +83,28 @@ func NewShimmerShader(opts ShimmerOptions) *ShimmerShader {
 	if opts.KeyFrame <= 0 {
 		panic(fmt.Sprintf("shaders: key frame of a shimmer shader must be > 0: %d", opts.KeyFrame))
 	}
-	s := &ShimmerShader{opts: opts, active: opts.AutoStart}
+	s := &ShimmerShader{opts: opts}
+	s.timedShader = timedShader{
+		entireFrame: opts.EntireFrame,
+		active:      opts.AutoStart,
+		onFinish:    opts.OnFinish,
+		reset:       func() { s.colors = nil },
+	}
 	s.SetDuration(opts.Duration)
 	return s
-}
-
-// SetDuration sets the duration of the effect, counted from its start. If d is 0, the effect has no
-// end. Otherwise it panics if d is not longer than [ghostplay.FrameTime].
-func (s *ShimmerShader) SetDuration(d time.Duration) {
-	if d != 0 && d <= ghostplay.FrameTime {
-		panic(fmt.Sprintf("shaders: duration of a shader must be 0 or > %v: %v", ghostplay.FrameTime, d))
-	}
-	s.opts.Duration = d
 }
 
 // Start starts the effect with new colors, also if it is active. The duration is counted from the
 // next frame.
 func (s *ShimmerShader) Start() {
-	s.reset()
-	s.active = true
-}
-
-// Stop ends the effect without calling OnFinish.
-func (s *ShimmerShader) Stop() {
-	s.reset()
-	s.active = false
-}
-
-func (s *ShimmerShader) reset() {
-	s.start = time.Time{}
 	s.colors = nil
+	s.timedShader.Start()
 }
-
-// Toggle calls Stop if the effect is active, and Start if it isn't.
-func (s *ShimmerShader) Toggle() {
-	if s.active {
-		s.Stop()
-	} else {
-		s.Start()
-	}
-}
-
-// IsActive reports whether the effect has started and is not finished.
-func (s *ShimmerShader) IsActive() bool { return s.active }
 
 // Render implements [ghostplay.Shader]. Without EntireFrame, it does nothing while the object is
 // invisible or outside the camera frame, but that time counts towards the duration.
 func (s *ShimmerShader) Render(ctx ghostplay.SceneObjectContext, objRect ghostplay.Rect, inCamera bool) {
-	if !s.active {
-		return
-	}
-	if s.start.IsZero() {
-		s.start = time.Now()
-	}
-	if !s.opts.EntireFrame && (!inCamera || !ctx.IsVisible()) {
-		return
-	}
-	if s.opts.Duration != 0 && time.Since(s.start) > s.opts.Duration {
-		s.Stop()
-		if s.opts.OnFinish != nil {
-			s.opts.OnFinish(ctx)
-		}
+	if !s.nextFrame(ctx, inCamera) {
 		return
 	}
 

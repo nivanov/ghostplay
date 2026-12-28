@@ -99,9 +99,9 @@ Public functions that are left out for now are "To port" entries in the notes be
 | 61 | `CPFont.scala` | `font.go` | done |  |
 | 62 | `CPFIGLetFont.scala` | `figlet_font.go`, `prefabs/fonts/fonts.go` | done |  |
 | 63 | `CPListBoxSprite.scala` | `list_box_sprite.go` | todo |  |
-| 64 | `CPParticle.scala` | `particle.go` | todo |  |
-| 65 | `CPParticleEmitter.scala` | `particle_emitter.go` | todo |  |
-| 66 | `CPParticleSprite.scala` | `particle_sprite.go` | todo |  |
+| 64 | `CPParticle.scala` | `particle.go` | done |  |
+| 65 | `CPParticleEmitter.scala` | `particle_emitter.go` | done |  |
+| 66 | `CPParticleSprite.scala` | `particle_sprite.go` | done |  |
 | 67 | `CPSingletonSprite.scala` | `singleton_sprite.go` | todo |  |
 | 68 | `CPSpacerSprite.scala` | `spacer_sprite.go` | todo |  |
 | 69 | `CPStaticImageSprite.scala` | `static_image_sprite.go` | todo |  |
@@ -123,12 +123,12 @@ Public functions that are left out for now are "To port" entries in the notes be
 
 | # | Scala file | Go file | Status | Uses later files |
 | --- | --- | --- | --- | --- |
-| 83 | `prefabs/particles/CPConfettiParticle.scala` | `prefabs/particles/confetti_particle.go` | todo |  |
-| 84 | `prefabs/particles/CPConfettiEmitter.scala` | `prefabs/particles/confetti_emitter.go` | todo |  |
-| 85 | `prefabs/shaders/CPBeatShader.scala` | `prefabs/shaders/beat_shader.go` | todo |  |
-| 86 | `prefabs/shaders/CPBorderShader.scala` | `prefabs/shaders/border_shader.go` | todo |  |
+| 83 | `prefabs/particles/CPConfettiParticle.scala` | `prefabs/particles/confetti_particle.go` | done |  |
+| 84 | `prefabs/particles/CPConfettiEmitter.scala` | `prefabs/particles/confetti_emitter.go` | done |  |
+| 85 | `prefabs/shaders/CPBeatShader.scala` | `prefabs/shaders/beat_shader.go` | done |  |
+| 86 | `prefabs/shaders/CPBorderShader.scala` | `prefabs/shaders/border_shader.go` | done |  |
 | 87 | `prefabs/shaders/CPFadeInShader.scala` | `prefabs/shaders/fade_in_shader.go` | done |  |
-| 88 | `prefabs/shaders/CPFlashlightShader.scala` | `prefabs/shaders/flashlight_shader.go` | todo |  |
+| 88 | `prefabs/shaders/CPFlashlightShader.scala` | `prefabs/shaders/flashlight_shader.go` | done |  |
 | 89 | `prefabs/shaders/CPRandomFadeInShader.scala` | `prefabs/shaders/random_fade_in_shader.go` | todo |  |
 | 90 | `prefabs/shaders/CPShimmerShader.scala` | `prefabs/shaders/shimmer_shader.go` | done |  |
 | 91 | `prefabs/scenes/CPFadeShimmerLogoScene.scala` | `prefabs/scenes/fade_shimmer_logo_scene.go` | done |  |
@@ -136,8 +136,8 @@ Public functions that are left out for now are "To port" entries in the notes be
 | 93 | `prefabs/shaders/CPSlideInShader.scala` | `prefabs/shaders/slide_in_shader.go` | done |  |
 | 94 | `prefabs/shaders/CPSlideOutShader.scala` | `prefabs/shaders/slide_out_shader.go` | done |  |
 | 95 | `prefabs/scenes/CPSlideShimmerLogoScene.scala` | `prefabs/scenes/slide_shimmer_logo_scene.go` | done |  |
-| 96 | `prefabs/shaders/CPSparkleShader.scala` | `prefabs/shaders/sparkle_shader.go` | todo |  |
-| 97 | `prefabs/shaders/CPStarStreakShader.scala` | `prefabs/shaders/star_streak_shader.go` | todo |  |
+| 96 | `prefabs/shaders/CPSparkleShader.scala` | `prefabs/shaders/sparkle_shader.go` | done |  |
+| 97 | `prefabs/shaders/CPStarStreakShader.scala` | `prefabs/shaders/star_streak_shader.go` | done |  |
 
 ## Prefab images and videos
 
@@ -442,7 +442,7 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 ### CPCurve
 
 - `lagrangePoly(Seq(x1 -> y1, x2 -> y2))` is `LagrangePoly([][2]float32{{x1, y1}, {x2, y2}})`. It has the same steps as Apache Commons Math, so no dependency is needed.
-- As in Scala, two points with the same x are an error, and here it is a panic. When porting `CPConfettiParticle` and `CPParticleExample`, make sure that a particle never has a speed of 0 in one direction, because then all its points have the same x.
+- As in Scala, two points with the same x are an error, and here it is a panic. When porting `CPParticleExample`, make sure that a particle never has a speed of 0 in one direction, because then all its points have the same x. `ConfettiParticle` shows how to avoid it.
 - `linearGradient` is `LinearGradientFunc`. The Scala docs say that the end is inclusive, but the code stops one step before it. The Go version does the same, and its docs say so. It panics if the number of steps is not positive.
 - `colorGradient` is not ported, because it only calls `CPColor.gradientFun`. Use `ColorGradientFunc`.
 
@@ -807,6 +807,7 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - The engine doesn't have to exist before a sound is loaded. Without an audio device there is a warning in the log, and sounds play silently, so callbacks still work.
 - As in Scala, `Play` doesn't restart a sound that is playing, `Loop` goes on from the position where the sound was paused (the Scala docs say it starts from the beginning), and callbacks are called on another goroutine.
 - `Seek` also works when the sound is stopped, and sets where it will start.
+- `SampleRate` and `Samples` are new in Go. `BeatShader` needs them, because Scala reads the sound file a second time.
 - Bugs in Scala that are fixed here:
   - `dispose` calls `tracks.remove(src)`, but the sounds are stored by their random ID, so they are never removed.
   - `toggle` turns a paused loop into a sound that is played once.
@@ -861,7 +862,7 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 
 - `DurationShader` is a struct to embed. In Scala each shader with a number of frames (`CPFadeOutShader`, `CPFadeInShader`, `CPRandomFadeInShader`, `CPSlideInShader` and `CPSlideOutShader`) has its own copy of the frame counter, `start`, `setDuration`, `setOnFinish`, `isActive` and the loop over the pixels. In Go they are all in `DurationShader`, and the constructor arguments are in `DurationShaderOptions`.
 - `checkDuration` and `checkBgPixel` are part of `NewDurationShader` and `SetDuration`. They panic, where Scala throws.
-- `CPShimmerShader` and `CPSparkleShader` only use `checkDuration`. They measure time instead of counting frames, have no background pixel and can last forever, so they should not embed `DurationShader`.
+- `CPShimmerShader` and `CPSparkleShader` only use `checkDuration`. They measure time instead of counting frames, have no background pixel and can last forever, so they don't embed `DurationShader`. In Go they and `CPStarStreakShader` embed `timedShader` in `prefabs/shaders/timed_shader.go`, which has the duration, `Start`, `Stop`, `Toggle` and `IsActive`.
 - `AutoStart` is false by default. In Scala it is true by default for all shaders with a number of frames, except for the ones that fade or slide out. Set it when porting their callers.
 - `start(onFinish)` is `SetOnFinish(onFinish)` and then `Start()`.
 - Bug in Scala that is fixed here: if `setDuration` makes an active effect shorter than the time that has passed, the shader throws or never ends. In Go the next frame is the last one.
@@ -978,4 +979,95 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
   - The first frame is shown for only one frame of the game, and often so is the first one after a pause or `seek`.
   - The video is too slow: a frame of the video changes on the first frame of the game that is later than its time, and the delay is never made up for. At 30 FPS some frames are shown twice. In Go the average speed is right.
   - `seek` accepts an index outside of the video, and the next `render` throws. In Go `Seek` panics.
+- There is no Scala test.
+
+### CPParticle, CPParticleEmitter
+
+- `Particle` is an interface with `Update`, `X()`, `Y()`, `Z()`, `Pixel()` and `IsAlive()`.
+- `CPParticleEmitter` is the interface `ParticleEmitter` and the struct `BaseParticleEmitter`. An emitter embeds the struct and defines `Emit`, and `Reset` if it has a state. As in Scala it is paused at first, and `Emit` has to check `IsPaused()`.
+- `resume(reset = true)` is `Reset()` and then `Resume()`. An embedded struct can't call the `Reset` of the type that embeds it. This is the same for the sprite.
+- `Origin()` is `"code"`. In Scala it is the class name.
+- There is no Scala test.
+
+### CPParticleSprite
+
+- `new CPParticleSprite(id, emitters, collidable, shaders, tags)` is `NewParticleSprite(emitters, ParticleSpriteOptions{ID: id, ...})`. It doesn't take `SpriteOptions`, because the position comes from the particles.
+- `setOnStart(Option(f))` and `setOnEnd(Option(f))` are the options `OnStart` and `OnEnd`, or `SetOnStart(f)` and `SetOnEnd(f)`. `None` is `nil`.
+- `getX` and `getY` are the position of `Rect()`.
+- As in Scala, a particle that dies in `Update` is still drawn on that frame.
+- Bugs in Scala that are fixed here:
+  - The size of the sprite is 1 too small in both directions. If all particles are in one row or column, the size is 0, and the engine doesn't draw the sprite.
+  - `isPaused` returns `true` if no emitter is paused. In Go it is `true` if all are.
+  - The start callback is called again without an end if new particles come on the frame when the last ones are dropped. In Go this continues the effect.
+- There is no Scala test.
+
+### CPConfettiParticle, CPConfettiEmitter
+
+- The arguments `maxAge`, `colors`, `bgFg`, `chf` and `z` are in `ConfettiOptions`, which both take. `new CPConfettiEmitter(xf, yf, genSize, ...)` is `NewConfettiEmitter(pos, genSize, ConfettiOptions{...})`, with one function that returns both coordinates.
+- As in Scala, the emission always takes 15 frames. `MaxAge` is only the age of the particles.
+- Bugs in Scala that are fixed here:
+  - `genSize` is ignored, and there are always 11 particles per frame. In Go it is used. To keep the look of the Scala games, pass 11 when porting `CPSnakePlayScene` (10 there), `CPBirdGameScene` (10) and `CPPongPlayScene` (15).
+  - A particle with a speed of 0, or very close to it, in one direction throws an exception. In Go it doesn't move in this direction. The path of all other particles is the same.
+  - The color goes one step further on each call of `getPixel`, so it is wrong after the sprite was invisible. In Go it depends on the age.
+- There is no Scala test.
+
+### CPStarStreakShader
+
+- `new CPStarStreakShader(true, bg, streaks, autoStart = true, skip)` is `shaders.NewStarStreakShader(shaders.StarStreakOptions{EntireFrame: true, Bg: bg, Streaks: streaks, AutoStart: true, Skip: skip})`.
+- `CPStarStreak('.', cs, 0.025, 30, (-.5f, 0f), 0)` is `shaders.StarStreak{Char: '.', Colors: cs, Ratio: 0.025, Steps: 30, DX: -0.5}`. It is in the same file.
+- `durMs` is `Duration`, and 0 means that the effect has no end (`Long.MaxValue` in Scala). `onDuration` is `OnFinish`. `setStreaks` and `getStreaks` are `SetStreaks` and `Streaks`. `SetDuration` is new in Go, and the duration has the same minimum as for the shimmer and sparkle shaders.
+- The constructor and `SetStreaks` also panic if `Steps` is not positive. Scala throws later, in `render`.
+- As in Scala, `Ratio` is relative to the size of the canvas, also if the stars are only in the area of an object or in a smaller camera frame. `Skip` is only called for the positions of new stars, and stars can move out of the area.
+- Bugs in Scala that are fixed here:
+  - If `skip` returns `true` for all pixels, `render` never returns. In Go there are no new stars on that frame.
+  - If the object is partly outside of the canvas, a new star there throws an exception. In Go new stars appear only on the canvas.
+  - With `autoStart` and a duration, the effect ends on the first frame, because the start time is 0. In Go the duration is counted from the first frame.
+  - Two equal streaks have the stars of only one.
+- There is no Scala test.
+
+### CPSparkleShader
+
+- `new CPSparkleShader(true, colors, autoStart = true, skip)` is `shaders.NewSparkleShader(shaders.SparkleOptions{EntireFrame: true, Colors: colors, AutoStart: true, Skip: skip})`.
+- `Ratio` and `Steps` are 0.04 and 40 if they are 0, which are the defaults in Scala. A ratio of 0 is allowed in Scala, but then the shader does nothing.
+- `durMs` is `Duration`, and 0 means that the effect has no end (`Long.MaxValue` in Scala). `onDuration` is `OnFinish`.
+- The constructor panics if `Steps` is less than 2. Scala throws later, in `render`.
+- As in Scala, `Ratio` is relative to the size of the canvas, also if the shader is attached to a small object.
+- Not ported: the class `Sparkle`, which is public in Scala, but only the shader uses it.
+- Bugs in Scala that are fixed here:
+  - If there are fewer pixels to pick from than the ratio asks for, `render` never returns. This happens with a small object: on a canvas of 100x50 the default ratio needs 200 pixels. It also happens if `skip` returns `true` for too many pixels. In Go all pixels that are left sparkle.
+  - If the object is partly outside of the canvas, a pixel there throws an exception.
+  - A sparkle draws the pixel that was there when it started. If the object has moved or changed its image since then, the old pixel is drawn at the old place. In Go only the color is kept. It moves with the object, and `Skip` is called on each frame.
+  - With `autoStart` the duration is counted from the creation of the shader, as for CPShimmerShader.
+- There is no Scala test.
+
+### CPBeatShader
+
+- `new CPBeatShader(Some(snd), SMOOTH_NONE, 0.8f, 1000)` is `shaders.NewBeatShader(snd, shaders.BeatOptions{Smoothing: shaders.BeatSmoothNone, ThresholdGain: 0.8, ThresholdTail: time.Second})`. Without a sound `snd` is `nil`.
+- The zero values of the options are the defaults, which are the same as in Scala. A gain of 0, which turns the threshold off, can't be set. Use a very small one.
+- As in Scala, the level of the sound is the average of the samples in 10 ms, scaled so that the lowest one is 0 and the highest one is 1. Samples can be negative, so silence is usually about 0.5, and mostly low tones change the level. The Scala docs say that it is the amplitude.
+- As in Scala, the shader measures the time since `Start` and doesn't use the position of the sound.
+- Bugs in Scala that are fixed here:
+  - The threshold is calculated from the last frames of the game instead of the last 10 ms parts of the sound. At 30 FPS the default of 2 seconds is really more than 6. This may change the look a little.
+  - The number of samples in 10 ms is rounded down, so at 44100 Hz the effect is 0.2% too slow, so it is 0.4 seconds late after 3 minutes.
+  - The last part of the sound is usually shorter than 10 ms, and is calculated with old samples of the part before it. The result can be much too large, and then all other levels are too close together.
+  - A silent sound throws an exception.
+  - If the object is invisible, the shader changes the objects behind it.
+- There is no Scala test.
+
+### CPBorderShader
+
+- `new CPBorderShader(true, 5, true, -.03f, true)` is `shaders.NewBorderShader(shaders.BorderOptions{EntireFrame: true, Width: 5, MixPerStep: -0.03, AutoStart: true})`.
+- `compensateWidth` is true by default in Scala, so in Go it is the opposite option, `NarrowSides`.
+- The Scala docs say that `colorMixPerStep` is in `[0,1]`, but the code allows `[-1,1]`. A negative value makes the border darker. Go has the same range.
+- Bugs in Scala that are fixed here:
+  - If the object is so small that the opposite sides of the border meet or overlap, pixels there are changed more than once, and are too dark or too light. In Go each pixel is changed once, by its distance from the closest edge.
+  - If the object is partly outside of the canvas, `render` throws an exception.
+- There is no Scala test.
+
+### CPFlashlightShader
+
+- `new CPFlashlightShader(6, autoStart = true, skip)` is `shaders.NewFlashlightShader(shaders.FlashlightOptions{Radius: 6, AutoStart: true, Skip: skip})`.
+- The Scala shader imports `BG_PX` from the Pong game, and only changes pixels with its character, a dot. In Go it changes all pixels, and `Skip` can leave some out. When porting `CPPongPlayScene`, pass a `Skip` that returns `true` if the character is not the one of the background, to get the same look.
+- As in Scala, the light is also drawn if the object is outside the camera frame, and colors get at most 20% lighter.
+- The constructor panics if the radius is not positive. In Scala a radius of 0 throws later, in `render`, and a negative one does nothing.
 - There is no Scala test.

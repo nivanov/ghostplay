@@ -90,6 +90,25 @@ func TestSound(t *testing.T) {
 	}
 }
 
+func TestSoundSamples(t *testing.T) {
+	s := newTestSound(t, &audio.Mixer{}) // 440 Hz with peaks of 0.5 on the left and 0.25 on the right.
+	n := 0
+	var left, right float32
+	for l, r := range s.Samples() {
+		n++
+		left, right = max(left, l, -l), max(right, r, -r)
+	}
+	if s.SampleRate() != 44100 || n != 11025 {
+		t.Errorf("rate = %d, %d samples, want 44100 and 11025", s.SampleRate(), n)
+	}
+	if left < 0.49 || left > 0.51 || right < 0.24 || right > 0.26 {
+		t.Errorf("peaks = %v and %v, want about 0.5 and 0.25", left, right)
+	}
+	for range s.Samples() {
+		break // Must not panic.
+	}
+}
+
 func TestSoundsByTag(t *testing.T) {
 	var m audio.Mixer
 	music, step, hop := newTestSound(t, &m, "music"), newTestSound(t, &m, "fx"), newTestSound(t, &m, "fx", "hop")

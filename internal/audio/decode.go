@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"iter"
 	"time"
 
 	"github.com/gopxl/beep/v2"
@@ -55,6 +56,20 @@ type Clip struct {
 
 // Duration returns the duration at the normal playback rate.
 func (c *Clip) Duration() time.Duration { return c.timeAt(float64(len(c.frames))) }
+
+// Rate returns the number of frames per second.
+func (c *Clip) Rate() int { return c.rate }
+
+// Samples iterates over the left and right samples of all frames, from -1 to 1.
+func (c *Clip) Samples() iter.Seq2[float32, float32] {
+	return func(yield func(left, right float32) bool) {
+		for _, f := range c.frames {
+			if !yield(float32(f[0])/(1<<15), float32(f[1])/(1<<15)) {
+				return
+			}
+		}
+	}
+}
 
 func (c *Clip) timeAt(frame float64) time.Duration {
 	return time.Duration(frame / float64(c.rate) * float64(time.Second))
