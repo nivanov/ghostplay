@@ -42,7 +42,21 @@ func TestFrames(t *testing.T) {
 		img          *ghostplay.Image
 		w, h, frames int
 	}{
+		{"Biking", Biking, 66, 11, 63},
+		{"Bird", Bird, 5, 3, 2},
+		{"Cube", Cube, 13, 7, 8},
+		{"Curve", Curve, 14, 6, 5},
 		{"Dancer", Dancer, 6, 4, 5},
+		{"Hand", Hand, 25, 17, 8},
+		{"LogoCat", LogoCat, 9, 3, 5},
+		{"Macarena1", Macarena1, 3, 3, 9},
+		{"Macarena2", Macarena2, 3, 3, 9},
+		{"Macarena3", Macarena3, 3, 4, 10},
+		{"Macarena4", Macarena4, 3, 3, 8},
+		{"Macarena5", Macarena5, 3, 3, 8},
+		{"PointMan", PointMan, 6, 5, 2},
+		{"Runner", Runner, 7, 4, 4},
+		{"Somersault", Somersault, 6, 3, 9},
 		{"SpinningGlobe", SpinningGlobe, 47, 23, 30},
 	}
 	for _, tt := range tests {

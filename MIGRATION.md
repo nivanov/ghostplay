@@ -143,91 +143,91 @@ Public functions that are left out for now are "To port" entries in the notes be
 
 | # | Scala file | Go file | Status | Uses later files |
 | --- | --- | --- | --- | --- |
-| 98 | `prefabs/images/CPAardvarkImage.scala` | `prefabs/images/aardvark_image.go` | todo |  |
+| 98 | `prefabs/images/CPAardvarkImage.scala` | `prefabs/images/aardvark_image.go` | done |  |
 | 99 | `prefabs/images/CPAlienImage.scala` | `prefabs/images/alien_image.go` | done |  |
-| 100 | `prefabs/images/CPAlienPlanetImage.scala` | `prefabs/images/alien_planet_image.go` | todo |  |
-| 101 | `prefabs/images/CPAmigaImage.scala` | `prefabs/images/amiga_image.go` | todo |  |
-| 102 | `prefabs/images/CPArrowImage.scala` | `prefabs/images/arrow_image.go` | todo |  |
-| 103 | `prefabs/images/CPAstronaut1Image.scala` | `prefabs/images/astronaut1_image.go` | todo |  |
-| 104 | `prefabs/images/CPAstronaut2Image.scala` | `prefabs/images/astronaut2_image.go` | todo |  |
-| 105 | `prefabs/images/CPAtari2080STImage.scala` | `prefabs/images/atari2080st_image.go` | todo |  |
-| 106 | `prefabs/images/CPBananaImage.scala` | `prefabs/images/banana_image.go` | todo |  |
-| 107 | `prefabs/images/CPBatImage.scala` | `prefabs/images/bat_image.go` | todo |  |
-| 108 | `prefabs/images/CPBearImage.scala` | `prefabs/images/bear_image.go` | todo |  |
-| 109 | `prefabs/images/CPBedImage.scala` | `prefabs/images/bed_image.go` | todo |  |
-| 110 | `prefabs/images/CPBeetleImage.scala` | `prefabs/images/beetle_image.go` | todo |  |
-| 111 | `prefabs/images/CPBrickNImage.scala` | `prefabs/images/brick_nimage.go` | todo |  |
-| 112 | `prefabs/images/CPBrickWImage.scala` | `prefabs/images/brick_wimage.go` | todo |  |
-| 113 | `prefabs/images/CPCactusImage.scala` | `prefabs/images/cactus_image.go` | todo |  |
-| 114 | `prefabs/images/CPCalculatorImage.scala` | `prefabs/images/calculator_image.go` | todo |  |
-| 115 | `prefabs/images/CPCapsuleImage.scala` | `prefabs/images/capsule_image.go` | todo |  |
-| 116 | `prefabs/images/CPCarImage.scala` | `prefabs/images/car_image.go` | todo |  |
+| 100 | `prefabs/images/CPAlienPlanetImage.scala` | `prefabs/images/alien_planet_image.go` | done |  |
+| 101 | `prefabs/images/CPAmigaImage.scala` | `prefabs/images/amiga_image.go` | done |  |
+| 102 | `prefabs/images/CPArrowImage.scala` | `prefabs/images/arrow_image.go` | done |  |
+| 103 | `prefabs/images/CPAstronaut1Image.scala` | `prefabs/images/astronaut1_image.go` | done |  |
+| 104 | `prefabs/images/CPAstronaut2Image.scala` | `prefabs/images/astronaut2_image.go` | done |  |
+| 105 | `prefabs/images/CPAtari2080STImage.scala` | `prefabs/images/atari2080st_image.go` | done |  |
+| 106 | `prefabs/images/CPBananaImage.scala` | `prefabs/images/banana_image.go` | done |  |
+| 107 | `prefabs/images/CPBatImage.scala` | `prefabs/images/bat_image.go` | done |  |
+| 108 | `prefabs/images/CPBearImage.scala` | `prefabs/images/bear_image.go` | done |  |
+| 109 | `prefabs/images/CPBedImage.scala` | `prefabs/images/bed_image.go` | done |  |
+| 110 | `prefabs/images/CPBeetleImage.scala` | `prefabs/images/beetle_image.go` | done |  |
+| 111 | `prefabs/images/CPBrickNImage.scala` | `prefabs/images/brick_nimage.go` | done |  |
+| 112 | `prefabs/images/CPBrickWImage.scala` | `prefabs/images/brick_wimage.go` | done |  |
+| 113 | `prefabs/images/CPCactusImage.scala` | `prefabs/images/cactus_image.go` | done |  |
+| 114 | `prefabs/images/CPCalculatorImage.scala` | `prefabs/images/calculator_image.go` | done |  |
+| 115 | `prefabs/images/CPCapsuleImage.scala` | `prefabs/images/capsule_image.go` | done |  |
+| 116 | `prefabs/images/CPCarImage.scala` | `prefabs/images/car_image.go` | done |  |
 | 117 | `prefabs/images/CPCastleImage.scala` | `prefabs/images/castle_image.go` | done |  |
-| 118 | `prefabs/images/CPCloudImage.scala` | `prefabs/images/cloud_image.go` | todo |  |
-| 119 | `prefabs/images/CPCrownImage.scala` | `prefabs/images/crown_image.go` | todo |  |
-| 120 | `prefabs/images/CPCubesImage.scala` | `prefabs/images/cubes_image.go` | todo |  |
-| 121 | `prefabs/images/CPDogImage.scala` | `prefabs/images/dog_image.go` | todo |  |
-| 122 | `prefabs/images/CPDolphinImage.scala` | `prefabs/images/dolphin_image.go` | todo |  |
-| 123 | `prefabs/images/CPFlamingoImage.scala` | `prefabs/images/flamingo_image.go` | todo |  |
-| 124 | `prefabs/images/CPGameBoyImage.scala` | `prefabs/images/game_boy_image.go` | todo |  |
-| 125 | `prefabs/images/CPGingerbreadImage.scala` | `prefabs/images/gingerbread_image.go` | todo |  |
-| 126 | `prefabs/images/CPGitarImage.scala` | `prefabs/images/gitar_image.go` | todo |  |
-| 127 | `prefabs/images/CPGlobeImage.scala` | `prefabs/images/globe_image.go` | todo |  |
-| 128 | `prefabs/images/CPGrimReaperImage.scala` | `prefabs/images/grim_reaper_image.go` | todo |  |
-| 129 | `prefabs/images/CPHelicopterImage.scala` | `prefabs/images/helicopter_image.go` | todo |  |
-| 130 | `prefabs/images/CPIceCreamImage.scala` | `prefabs/images/ice_cream_image.go` | todo |  |
-| 131 | `prefabs/images/CPKnifeImage.scala` | `prefabs/images/knife_image.go` | todo |  |
-| 132 | `prefabs/images/CPLanderImage.scala` | `prefabs/images/lander_image.go` | todo |  |
-| 133 | `prefabs/images/CPMoon1Image.scala` | `prefabs/images/moon1_image.go` | todo |  |
-| 134 | `prefabs/images/CPMoon2Image.scala` | `prefabs/images/moon2_image.go` | todo |  |
-| 135 | `prefabs/images/CPMotorcycleImage.scala` | `prefabs/images/motorcycle_image.go` | todo |  |
-| 136 | `prefabs/images/CPMouseImage.scala` | `prefabs/images/mouse_image.go` | todo |  |
-| 137 | `prefabs/images/CPOceanLinerImage.scala` | `prefabs/images/ocean_liner_image.go` | todo |  |
-| 138 | `prefabs/images/CPPlaneImage.scala` | `prefabs/images/plane_image.go` | todo |  |
-| 139 | `prefabs/images/CPRocket1Image.scala` | `prefabs/images/rocket1_image.go` | todo |  |
-| 140 | `prefabs/images/CPRocket2Image.scala` | `prefabs/images/rocket2_image.go` | todo |  |
-| 141 | `prefabs/images/CPSatellite1Image.scala` | `prefabs/images/satellite1_image.go` | todo |  |
-| 142 | `prefabs/images/CPSatellite2Image.scala` | `prefabs/images/satellite2_image.go` | todo |  |
-| 143 | `prefabs/images/CPSatellite3Image.scala` | `prefabs/images/satellite3_image.go` | todo |  |
+| 118 | `prefabs/images/CPCloudImage.scala` | `prefabs/images/cloud_image.go` | done |  |
+| 119 | `prefabs/images/CPCrownImage.scala` | `prefabs/images/crown_image.go` | done |  |
+| 120 | `prefabs/images/CPCubesImage.scala` | `prefabs/images/cubes_image.go` | done |  |
+| 121 | `prefabs/images/CPDogImage.scala` | `prefabs/images/dog_image.go` | done |  |
+| 122 | `prefabs/images/CPDolphinImage.scala` | `prefabs/images/dolphin_image.go` | done |  |
+| 123 | `prefabs/images/CPFlamingoImage.scala` | `prefabs/images/flamingo_image.go` | done |  |
+| 124 | `prefabs/images/CPGameBoyImage.scala` | `prefabs/images/game_boy_image.go` | done |  |
+| 125 | `prefabs/images/CPGingerbreadImage.scala` | `prefabs/images/gingerbread_image.go` | done |  |
+| 126 | `prefabs/images/CPGitarImage.scala` | `prefabs/images/gitar_image.go` | done |  |
+| 127 | `prefabs/images/CPGlobeImage.scala` | `prefabs/images/globe_image.go` | done |  |
+| 128 | `prefabs/images/CPGrimReaperImage.scala` | `prefabs/images/grim_reaper_image.go` | done |  |
+| 129 | `prefabs/images/CPHelicopterImage.scala` | `prefabs/images/helicopter_image.go` | done |  |
+| 130 | `prefabs/images/CPIceCreamImage.scala` | `prefabs/images/ice_cream_image.go` | done |  |
+| 131 | `prefabs/images/CPKnifeImage.scala` | `prefabs/images/knife_image.go` | done |  |
+| 132 | `prefabs/images/CPLanderImage.scala` | `prefabs/images/lander_image.go` | done |  |
+| 133 | `prefabs/images/CPMoon1Image.scala` | `prefabs/images/moon1_image.go` | done |  |
+| 134 | `prefabs/images/CPMoon2Image.scala` | `prefabs/images/moon2_image.go` | done |  |
+| 135 | `prefabs/images/CPMotorcycleImage.scala` | `prefabs/images/motorcycle_image.go` | done |  |
+| 136 | `prefabs/images/CPMouseImage.scala` | `prefabs/images/mouse_image.go` | done |  |
+| 137 | `prefabs/images/CPOceanLinerImage.scala` | `prefabs/images/ocean_liner_image.go` | done |  |
+| 138 | `prefabs/images/CPPlaneImage.scala` | `prefabs/images/plane_image.go` | done |  |
+| 139 | `prefabs/images/CPRocket1Image.scala` | `prefabs/images/rocket1_image.go` | done |  |
+| 140 | `prefabs/images/CPRocket2Image.scala` | `prefabs/images/rocket2_image.go` | done |  |
+| 141 | `prefabs/images/CPSatellite1Image.scala` | `prefabs/images/satellite1_image.go` | done |  |
+| 142 | `prefabs/images/CPSatellite2Image.scala` | `prefabs/images/satellite2_image.go` | done |  |
+| 143 | `prefabs/images/CPSatellite3Image.scala` | `prefabs/images/satellite3_image.go` | done |  |
 | 144 | `prefabs/images/CPSaturnImage.scala` | `prefabs/images/saturn_image.go` | done |  |
-| 145 | `prefabs/images/CPShieldImage.scala` | `prefabs/images/shield_image.go` | todo |  |
-| 146 | `prefabs/images/CPSkullImage.scala` | `prefabs/images/skull_image.go` | todo |  |
-| 147 | `prefabs/images/CPSpaceShipImage.scala` | `prefabs/images/space_ship_image.go` | todo |  |
-| 148 | `prefabs/images/CPSpeckImage.scala` | `prefabs/images/speck_image.go` | todo |  |
-| 149 | `prefabs/images/CPSunGlassesImage.scala` | `prefabs/images/sun_glasses_image.go` | todo |  |
-| 150 | `prefabs/images/CPSwordImage.scala` | `prefabs/images/sword_image.go` | todo |  |
-| 151 | `prefabs/images/CPTelescopeImage.scala` | `prefabs/images/telescope_image.go` | todo |  |
-| 152 | `prefabs/images/CPTntImage.scala` | `prefabs/images/tnt_image.go` | todo |  |
-| 153 | `prefabs/images/CPTornadoImage.scala` | `prefabs/images/tornado_image.go` | todo |  |
-| 154 | `prefabs/images/CPTruckImage.scala` | `prefabs/images/truck_image.go` | todo |  |
-| 155 | `prefabs/images/CPUmbrellaImage.scala` | `prefabs/images/umbrella_image.go` | todo |  |
-| 156 | `prefabs/images/ani/CPBikingAniImage.scala` | `prefabs/images/ani/biking_ani_image.go` | todo |  |
-| 157 | `prefabs/images/ani/CPBirdAniImage.scala` | `prefabs/images/ani/bird_ani_image.go` | todo |  |
-| 158 | `prefabs/images/ani/CPCubeAniImage.scala` | `prefabs/images/ani/cube_ani_image.go` | todo |  |
-| 159 | `prefabs/images/ani/CPCurveAniImage.scala` | `prefabs/images/ani/curve_ani_image.go` | todo |  |
+| 145 | `prefabs/images/CPShieldImage.scala` | `prefabs/images/shield_image.go` | done |  |
+| 146 | `prefabs/images/CPSkullImage.scala` | `prefabs/images/skull_image.go` | done |  |
+| 147 | `prefabs/images/CPSpaceShipImage.scala` | `prefabs/images/space_ship_image.go` | done |  |
+| 148 | `prefabs/images/CPSpeckImage.scala` | `prefabs/images/speck_image.go` | done |  |
+| 149 | `prefabs/images/CPSunGlassesImage.scala` | `prefabs/images/sun_glasses_image.go` | done |  |
+| 150 | `prefabs/images/CPSwordImage.scala` | `prefabs/images/sword_image.go` | done |  |
+| 151 | `prefabs/images/CPTelescopeImage.scala` | `prefabs/images/telescope_image.go` | done |  |
+| 152 | `prefabs/images/CPTntImage.scala` | `prefabs/images/tnt_image.go` | done |  |
+| 153 | `prefabs/images/CPTornadoImage.scala` | `prefabs/images/tornado_image.go` | done |  |
+| 154 | `prefabs/images/CPTruckImage.scala` | `prefabs/images/truck_image.go` | done |  |
+| 155 | `prefabs/images/CPUmbrellaImage.scala` | `prefabs/images/umbrella_image.go` | done |  |
+| 156 | `prefabs/images/ani/CPBikingAniImage.scala` | `prefabs/images/ani/biking_ani_image.go` | done |  |
+| 157 | `prefabs/images/ani/CPBirdAniImage.scala` | `prefabs/images/ani/bird_ani_image.go` | done |  |
+| 158 | `prefabs/images/ani/CPCubeAniImage.scala` | `prefabs/images/ani/cube_ani_image.go` | done |  |
+| 159 | `prefabs/images/ani/CPCurveAniImage.scala` | `prefabs/images/ani/curve_ani_image.go` | done |  |
 | 160 | `prefabs/images/ani/CPDancerAniImage.scala` | `prefabs/images/ani/dancer_ani_image.go` | done |  |
-| 161 | `prefabs/images/ani/CPHandAniImage.scala` | `prefabs/images/ani/hand_ani_image.go` | todo |  |
-| 162 | `prefabs/images/ani/CPLogoCatAniImage.scala` | `prefabs/images/ani/logo_cat_ani_image.go` | todo |  |
-| 163 | `prefabs/images/ani/CPMacarena1AniImage.scala` | `prefabs/images/ani/macarena1_ani_image.go` | todo |  |
-| 164 | `prefabs/images/ani/CPMacarena2AniImage.scala` | `prefabs/images/ani/macarena2_ani_image.go` | todo |  |
-| 165 | `prefabs/images/ani/CPMacarena3AniImage.scala` | `prefabs/images/ani/macarena3_ani_image.go` | todo |  |
-| 166 | `prefabs/images/ani/CPMacarena4AniImage.scala` | `prefabs/images/ani/macarena4_ani_image.go` | todo |  |
-| 167 | `prefabs/images/ani/CPMacarena5AniImage.scala` | `prefabs/images/ani/macarena5_ani_image.go` | todo |  |
-| 168 | `prefabs/images/ani/CPPointManAniImage.scala` | `prefabs/images/ani/point_man_ani_image.go` | todo |  |
-| 169 | `prefabs/images/ani/CPRunnerAniImage.scala` | `prefabs/images/ani/runner_ani_image.go` | todo |  |
-| 170 | `prefabs/images/ani/CPSomersaultAniImage.scala` | `prefabs/images/ani/somersault_ani_image.go` | todo |  |
+| 161 | `prefabs/images/ani/CPHandAniImage.scala` | `prefabs/images/ani/hand_ani_image.go` | done |  |
+| 162 | `prefabs/images/ani/CPLogoCatAniImage.scala` | `prefabs/images/ani/logo_cat_ani_image.go` | done |  |
+| 163 | `prefabs/images/ani/CPMacarena1AniImage.scala` | `prefabs/images/ani/macarena1_ani_image.go` | done |  |
+| 164 | `prefabs/images/ani/CPMacarena2AniImage.scala` | `prefabs/images/ani/macarena2_ani_image.go` | done |  |
+| 165 | `prefabs/images/ani/CPMacarena3AniImage.scala` | `prefabs/images/ani/macarena3_ani_image.go` | done |  |
+| 166 | `prefabs/images/ani/CPMacarena4AniImage.scala` | `prefabs/images/ani/macarena4_ani_image.go` | done |  |
+| 167 | `prefabs/images/ani/CPMacarena5AniImage.scala` | `prefabs/images/ani/macarena5_ani_image.go` | done |  |
+| 168 | `prefabs/images/ani/CPPointManAniImage.scala` | `prefabs/images/ani/point_man_ani_image.go` | done |  |
+| 169 | `prefabs/images/ani/CPRunnerAniImage.scala` | `prefabs/images/ani/runner_ani_image.go` | done |  |
+| 170 | `prefabs/images/ani/CPSomersaultAniImage.scala` | `prefabs/images/ani/somersault_ani_image.go` | done |  |
 | 171 | `prefabs/images/ani/CPSpinningGlobeAniImage.scala` | `prefabs/images/ani/spinning_globe_ani_image.go` | done |  |
-| 172 | `prefabs/images/circles/CPCircle1aImage.scala` | `prefabs/images/circles/circle1a_image.go` | todo |  |
-| 173 | `prefabs/images/circles/CPCircle1bImage.scala` | `prefabs/images/circles/circle1b_image.go` | todo |  |
-| 174 | `prefabs/images/circles/CPCircle1cImage.scala` | `prefabs/images/circles/circle1c_image.go` | todo |  |
-| 175 | `prefabs/images/circles/CPCircle2aImage.scala` | `prefabs/images/circles/circle2a_image.go` | todo |  |
-| 176 | `prefabs/images/circles/CPCircle2bImage.scala` | `prefabs/images/circles/circle2b_image.go` | todo |  |
-| 177 | `prefabs/images/circles/CPCircle3Image.scala` | `prefabs/images/circles/circle3_image.go` | todo |  |
-| 178 | `prefabs/images/circles/CPCircle4Image.scala` | `prefabs/images/circles/circle4_image.go` | todo |  |
-| 179 | `prefabs/images/circles/CPCircle5Image.scala` | `prefabs/images/circles/circle5_image.go` | todo |  |
-| 180 | `prefabs/images/circles/CPCircle6Image.scala` | `prefabs/images/circles/circle6_image.go` | todo |  |
-| 181 | `prefabs/images/circles/CPCircle9Image.scala` | `prefabs/images/circles/circle9_image.go` | todo |  |
-| 182 | `prefabs/videos/CPMoonVideo.scala` | `prefabs/videos/moon_video.go` | todo |  |
+| 172 | `prefabs/images/circles/CPCircle1aImage.scala` | `prefabs/images/circles/circle1a_image.go` | done |  |
+| 173 | `prefabs/images/circles/CPCircle1bImage.scala` | `prefabs/images/circles/circle1b_image.go` | done |  |
+| 174 | `prefabs/images/circles/CPCircle1cImage.scala` | `prefabs/images/circles/circle1c_image.go` | done |  |
+| 175 | `prefabs/images/circles/CPCircle2aImage.scala` | `prefabs/images/circles/circle2a_image.go` | done |  |
+| 176 | `prefabs/images/circles/CPCircle2bImage.scala` | `prefabs/images/circles/circle2b_image.go` | done |  |
+| 177 | `prefabs/images/circles/CPCircle3Image.scala` | `prefabs/images/circles/circle3_image.go` | done |  |
+| 178 | `prefabs/images/circles/CPCircle4Image.scala` | `prefabs/images/circles/circle4_image.go` | done |  |
+| 179 | `prefabs/images/circles/CPCircle5Image.scala` | `prefabs/images/circles/circle5_image.go` | done |  |
+| 180 | `prefabs/images/circles/CPCircle6Image.scala` | `prefabs/images/circles/circle6_image.go` | done |  |
+| 181 | `prefabs/images/circles/CPCircle9Image.scala` | `prefabs/images/circles/circle9_image.go` | done |  |
+| 182 | `prefabs/videos/CPMoonVideo.scala` | `prefabs/videos/moon_video.go` | done |  |
 
 ## Examples
 
@@ -856,7 +856,14 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 
 - `CPAlienImage` is `images.Alien`, and `CPSpinningGlobeAniImage` is `ani.SpinningGlobe`. They are variables of the type `*ghostplay.Image`.
 - Some sizes in the Scala comments are wrong. The Go docs have the real ones.
+- `CPGuitarImage`, which is in `CPGitarImage.scala`, is `images.Guitar`. `images.Guitar` and `images.Speck` are loaded from embedded files. `speck.csv` is copied too, but nothing uses it in Go or in Scala.
 - The `preview...` main functions are replaced by `examples/preview`. Add each new image to its `previews` map, with the size of a frame for an animation.
+
+### CPMoonVideo
+
+- `CPMoonVideo` is `videos.Moon`. The frames are in `prefabs/videos/moon.txt`, with a form feed between them. They are decoded on first use.
+- `previewMoonVideo` is `go run ./examples/preview moon`.
+- There is no Scala test.
 
 ### CPDurationShader
 
