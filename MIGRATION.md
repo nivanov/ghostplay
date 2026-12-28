@@ -2,7 +2,7 @@
 
 Port of the Scala 3 engine (commit `509da63`) to Go. Scala paths are relative to the main package folder in the Scala source and test folders.
 
-Statuses: `todo`, `partial`, `done`. For files that are not `done`, the Go path is the plan and can change.
+Statuses: `todo`, `partial`, `done`, `not ported` (decided not to port). For files that are `todo` or `partial`, the Go path is the plan and can change.
 
 213 source files and 21 test files, listed in porting order.
 
@@ -16,7 +16,9 @@ Statuses: `todo`, `partial`, `done`. For files that are not `done`, the Go path 
 
 - `CPBubbleSprite` uses `CPFadeOutShader`, which uses `CPDurationShader`. If those shaders were in `prefabs/`, the engine and `prefabs/` would import each other, which Go does not allow. Both are planned for the root package.
 - `internal/` must not import the root package, but `CPJLineTerminal` and `CPLayoutCompiler` use engine types. Their Go versions need plain values or their own small types.
-- `CPEmuTerminal` and `CPGuiLog` are desktop GUI windows. Whether to port them, and with which GUI library, is undecided.
+- `CPEmuTerminal` and `CPGuiLog` will not be ported (decided 2026-12-27). They are desktop GUI windows, and GhostPlay runs only in a real terminal. When porting their callers, leave out the `emuTerm` argument of `CPEngine.init` and the `emuterm` argument of the examples and games. `CPJLineTerminal` uses `CPGuiLog` as the root log. In Go the root log is `RootLog()`, which writes to a file.
+- The engine and games must never print to stdout or stderr while the terminal is open, because it corrupts the screen. Use `Log`.
+- `golang.org/x/term` is used for raw mode and the terminal size (decided 2026-12-27).
 
 ## Engine
 
@@ -53,7 +55,7 @@ Statuses: `todo`, `partial`, `done`. For files that are not `done`, the Go path 
 | 29 | `CPZPixel.scala` | `zpixel.go` | todo |  |
 | 30 | `CPZPixelPane.scala` | `zpixel_pane.go` | todo |  |
 | 31 | `impl/CPContainer.scala` | `container.go` | todo |  |
-| 32 | `CPLog.scala` | `log.go` | todo | `CPAsciiTable`, `CPEngine` |
+| 32 | `CPLog.scala` | `log.go`, `log_file.go` | partial | `CPAsciiTable`, `CPEngine` |
 | 33 | `CPBaseContext.scala` | `base_context.go` | todo |  |
 | 34 | `CPImage.scala` | `image.go` | todo | `CPArrayImage`, `CPCanvas`, `CPScene`, `CPImageSprite`, `CPKeyboardSprite`, `CPAnimation`, `CPAnimationSprite`, `CPEngine` |
 | 35 | `CPArrayImage.scala` | `array_image.go` | todo |  |
@@ -76,9 +78,9 @@ Statuses: `todo`, `partial`, `done`. For files that are not `done`, the Go path 
 | 52 | `CPAnimation.scala` | `animation.go` | todo | `CPAnimationSprite`, `CPEngine` |
 | 53 | `CPAnimationSprite.scala` | `animation_sprite.go` | todo |  |
 | 54 | `CPSound.scala` | `sound.go` | todo | `CPEngine` |
-| 55 | `impl/guilog/CPGuiLog.scala` | undecided | todo | `CPEngine` |
-| 56 | `impl/jlineterm/CPJLineTerminal.scala` | `internal/term/term.go` | todo |  |
-| 57 | `impl/emuterm/CPEmuTerminal.scala` | undecided | todo | `CPEngine` |
+| 55 | `impl/guilog/CPGuiLog.scala` | none | not ported |  |
+| 56 | `impl/jlineterm/CPJLineTerminal.scala` | `internal/term/term.go` (raw terminal), `terminal.go` (rendering) | partial |  |
+| 57 | `impl/emuterm/CPEmuTerminal.scala` | none | not ported |  |
 | 58 | `CPEngine.scala` | `engine.go` | todo |  |
 | 59 | `CPCanvasSprite.scala` | `canvas_sprite.go` | todo |  |
 | 60 | `CPCenteredImageSprite.scala` | `centered_image_sprite.go` | todo |  |
@@ -275,7 +277,7 @@ Port each test file with the source file in the "Port with" column, which is the
 | `CPZPixelPaneTests.scala` | `CPZPixelPane.scala` |  | todo |
 | `CPAsciiTableTests.scala` | `CPAsciiTable.scala` |  | todo |
 | `CPScreenTests.scala` | `CPScreen.scala` |  | todo |
-| `impl/CPTerminalTests.scala` | `impl/jlineterm/CPJLineTerminal.scala` |  | todo |
+| `impl/CPTerminalTests.scala` | `impl/jlineterm/CPJLineTerminal.scala` | `internal/term/term_test.go` | done |
 | `CPEngineTests.scala` | `CPEngine.scala` |  | todo |
 | `CPTestEngine.scala` | `CPEngine.scala` |  | todo |
 | `CPArtPolylineApp.scala` | `CPCanvasSprite.scala` |  | todo |
@@ -320,4 +322,28 @@ Port each test file with the source file in the "Port with" column, which is the
 - `mixture`, `gradientSeq` and `gradientFun` are `MixColors`, `ColorGradient` and `ColorGradientFunc`.
 - `hue`, `saturation`, `brightness` and `hsb` are one method, `HSB`.
 - The setting for 8-bit colors is the environment variable `GHOSTPLAY_FORCE_8BIT_COLOR`, read once at start. In Scala it is `COSPLAY_FORCE_8BIT_COLOR`.
-- Not ported: `awt` and the `XTERM_COLORS` table that only `awt` uses (needed only for `CPEmuTerminal`), `color8Bit`, `color24Bit`, `isOne`, `isZero`, `isWhole`, `isPositive`, comparisons with a single int, value-by-value comparisons, and the functions in `CPColorTests` that print HTML color swatches. Add them when a caller needs them.
+- Not ported: `awt` and the `XTERM_COLORS` table that only `awt` uses (needed only for `CPEmuTerminal`, which will not be ported), `color8Bit`, `color24Bit`, `isOne`, `isZero`, `isWhole`, `isPositive`, comparisons with a single int, value-by-value comparisons, and the functions in `CPColorTests` that print HTML color swatches. Add them when a caller needs them.
+
+### CPLog
+
+- `Log` is a struct, and there is one implementation. It replaces `CPGuiLog`, and `Log4jMirrorLog` and `BufferedLog` from `CPEngine`.
+- `CPEngine.rootLog()` is `RootLog()`, with the category `ghostplay`. It works before the engine is initialized: messages are kept in memory until the file is open.
+- `getLog(category)` is `Sub(category)`. `trace(obj, ex)` is `Tracef(format, args...)`, and so on for the other levels. Errors are ordinary arguments: `log.Errorf("can't load %s: %v", name, err)`. `Fatalf` doesn't exit the program.
+- `tracex(n, obj)` and the other functions with `x` are `log.Every(n).Tracef(...)`.
+- The file is `~/.ghostplay/<game ID>/log/log.txt`. At 10 MB it is renamed to `log.txt.old`, and only one old file is kept. Scala starts a new file every day and at 250 MB, and compresses the old ones.
+- A line is the time, level, category and message. Unlike in Scala, there is no thread name.
+- Bug in Scala that is fixed here: `enable`, `disable` and `setThrottle` on a log from the engine don't affect the file, and `getLog` on it doesn't copy the levels and the throttle.
+- To do when porting `CPEngine`:
+  - Call `openLogFile(gameID)` in `init`, and `rootLog.out.close()` last when stopping.
+  - Call `rootLog.out.frame.Store(n)` on each frame. Without it throttling has no effect.
+  - Leave out `openLog`, `enableCtrlLog`, `isCtrlLog`, the `Ctrl-L` key and `PING_MSG`. They are only for the log window.
+- To do when `CPAsciiTable` and `CPRenderStats` are ported: `snapshot`.
+
+### CPJLineTerminal
+
+- `internal/term` has the part that doesn't need engine types: raw mode, the alternate screen, size, title, keyboard input and restoring the terminal. Rendering (`render`, `TermScreen` and the diff with the last frame) needs `CPScreen` and goes to `terminal.go` in the root package, with `CPTerminal`.
+- `nativeKbRead(timeoutMs)` is `ReadChar(timeout)`. It returns `ErrTimeout` or `io.EOF` where Scala returns -2 or -1.
+- `getDim` is `Size`, which asks the system on each call. There is no thread that polls the size.
+- The shutdown hook is a signal handler. It restores the terminal and exits on SIGINT, SIGTERM and SIGHUP. As in Scala, Ctrl-C is an ordinary key, so a game needs its own way to exit. After a panic the terminal is restored only if `Close` is deferred.
+- `TestOpen` needs a real terminal, so `go test` skips it. The comment on the test has the command to run it.
+- Not done: on Windows, escape sequences in the output may need to be turned on with `SetConsoleMode`. The code compiles for Windows but was not run there.
