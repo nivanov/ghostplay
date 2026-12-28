@@ -256,7 +256,7 @@ Public functions that are left out for now are "To port" entries in the notes be
 
 | # | Scala file | Go file | Status | Uses later files |
 | --- | --- | --- | --- | --- |
-| 201 | `games/CPColorPalette.scala` | `games/colorpalette/main.go` | todo |  |
+| 201 | `games/CPColorPalette.scala` | `games/palette/palette.go` | done |  |
 | 202 | `games/bird/CPBirdGameScene.scala` | `games/bird/bird_game_scene.go` | todo |  |
 | 203 | `games/bird/CPBirdTitleScene.scala` | `games/bird/bird_title_scene.go` | todo |  |
 | 204 | `games/bird/CPBirdGame.scala` | `games/bird/main.go` | todo |  |
@@ -266,9 +266,9 @@ Public functions that are left out for now are "To port" entries in the notes be
 | 208 | `games/pong/shaders/CPPongPaddleShader.scala` | `games/pong/pong_paddle_shader.go` | todo |  |
 | 209 | `games/pong/CPPongPlayScene.scala` | `games/pong/pong_play_scene.go` | todo |  |
 | 210 | `games/pong/CPPongGame.scala` | `games/pong/main.go` | todo |  |
-| 211 | `games/snake/CPSnakePlayScene.scala` | `games/snake/snake_play_scene.go` | todo |  |
-| 212 | `games/snake/CPSnakeTitleScene.scala` | `games/snake/snake_title_scene.go` | todo |  |
-| 213 | `games/snake/CPSnakeGame.scala` | `games/snake/main.go` | todo |  |
+| 211 | `games/snake/CPSnakePlayScene.scala` | `games/snake/snake_play_scene.go` | done |  |
+| 212 | `games/snake/CPSnakeTitleScene.scala` | `games/snake/snake_title_scene.go` | done |  |
+| 213 | `games/snake/CPSnakeGame.scala` | `games/snake/main.go` | done |  |
 
 ## Tests
 
@@ -1088,3 +1088,23 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - The line `[CTRL+L] Open Log` is left out of the help text, because `CPGuiLog` is not ported.
 - The light is a shader in the example, as in Scala, because it shows how to write one. `FlashlightShader` is similar, but its light is weaker.
 - Ctrl-C also exits, see CPCanvasExample.
+
+### CPColorPalette
+
+- It is a package, `games/palette`, because the games can't import a `main` package. `CS` is `Colors()`, which returns a new slice.
+- There is no Scala test.
+
+### CPSnakeGame, CPSnakeTitleScene, CPSnakePlayScene
+
+- `audioOn` and the sounds are in the `audio` struct, which both scenes use. All sounds are loaded before the game starts. In Scala the play scene loads its sounds each time it is created.
+- The snake and the first yam are created with the scene, whose size is fixed. In Scala this is done in the first `update`. The code that resets a scene on activation is left out, because there is a new play scene for each round.
+- The game needs a terminal of at least 80x24. Scala has no minimum, and throws in a very small terminal.
+- The line `[CTRL+L]  Log Console` is left out of the dialogs, because `CPGuiLog` is not ported. It is still on the title screen, because it is a part of `snake_logo.xp`. `FPD Overlay` is corrected to `FPS Overlay`.
+- Ctrl-C also exits, see CPCanvasExample.
+- The confetti emitter gets 11 particles per frame, see CPConfettiEmitter.
+- Bugs in Scala that are fixed here:
+  - After the 100th yam the player sees `YOU LOST` and hears the sound for it. In Go it is `YOU WON` with its own sound.
+  - All bubbles have the same ID, so the game throws if the snake eats two yams within a second. In Go the IDs are random.
+  - Each press of Space at the end starts the fade-out again, so it never ends while the key is held down. In Go only the first one counts.
+- As in Scala, a yam can appear on the snake, and two quick turns can make the snake bite itself.
+- There is no Scala test.
