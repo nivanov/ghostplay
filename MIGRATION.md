@@ -56,21 +56,21 @@ Statuses: `todo`, `partial`, `done`, `not ported` (decided not to port). For fil
 | 30 | `CPZPixelPane.scala` | `zpixel_pane.go` | done |  |
 | 31 | `impl/CPContainer.scala` | `container.go` | done |  |
 | 32 | `CPLog.scala` | `log.go`, `log_file.go` | partial | `CPEngine` |
-| 33 | `CPBaseContext.scala` | `base_context.go` | todo |  |
-| 34 | `CPImage.scala` | `image.go` | partial | `CPScene`, `CPImageSprite`, `CPKeyboardSprite`, `CPAnimation`, `CPAnimationSprite`, `CPEngine` |
+| 33 | `CPBaseContext.scala` | `base_context.go` | done |  |
+| 34 | `CPImage.scala` | `image.go` | partial | `CPAnimation`, `CPAnimationSprite`, `CPEngine` |
 | 35 | `CPArrayImage.scala` | `array_image.go` | done |  |
 | 36 | `CPCanvas.scala` | `canvas.go` | done |  |
 | 37 | `CPAsciiTable.scala` | `ascii_table.go` | done |  |
 | 38 | `CPScreen.scala` | `screen.go` | done |  |
 | 39 | `CPTerminal.scala` | `terminal.go` | done |  |
-| 40 | `CPSceneObjectContext.scala` | `scene_object_context.go` | todo | `CPSceneObject`, `CPScene` |
-| 41 | `CPShader.scala` | `shader.go` | todo |  |
-| 42 | `CPSceneObject.scala` | `scene_object.go` | todo |  |
-| 43 | `CPScene.scala` | `scene.go` | todo |  |
-| 44 | `CPDynamicSprite.scala` | `dynamic_sprite.go` | todo |  |
-| 45 | `CPImageSprite.scala` | `image_sprite.go` | todo |  |
-| 46 | `CPOffScreenSprite.scala` | `off_screen_sprite.go` | todo |  |
-| 47 | `CPKeyboardSprite.scala` | `keyboard_sprite.go` | todo |  |
+| 40 | `CPSceneObjectContext.scala` | `scene_object_context.go` | done |  |
+| 41 | `CPShader.scala` | `shader.go` | done |  |
+| 42 | `CPSceneObject.scala` | `scene_object.go` | done |  |
+| 43 | `CPScene.scala` | `scene.go` | done |  |
+| 44 | `CPDynamicSprite.scala` | `dynamic_sprite.go` | done |  |
+| 45 | `CPImageSprite.scala` | `image_sprite.go` | done |  |
+| 46 | `CPOffScreenSprite.scala` | `off_screen_sprite.go` | done |  |
+| 47 | `CPKeyboardSprite.scala` | `keyboard_sprite.go` | done |  |
 | 48 | `CPInputContext.scala` | `input_context.go` | todo |  |
 | 49 | `CPInput.scala` | `input.go` | todo |  |
 | 50 | `CPAnimationContext.scala` | `animation_context.go` | todo |  |
@@ -292,6 +292,7 @@ Port each test file with the source file in the "Port with" column, which is the
 
 - `Asset` is an interface with one method, `Origin()`. When porting the other assets, add a line such as `var _ Asset = (*Sound)(nil)` to `asset.go`.
 - For assets created in code the origin is `code`, as for images. Scala has the class name.
+- `Shader` is not an `Asset`. See CPShader.
 
 ### CPCache
 
@@ -501,6 +502,94 @@ When porting `CPEngine`, close the terminal in a `defer`, so that a panic in gam
 - The Scala docs for `addPixel` say that a pixel with a smaller z-index doesn't replace one with a larger z-index, but the code always replaces it. `CPCanvas` compares the z-indexes. The Go code does the same.
 - Outside the pane, `SetZPixel` of the array pane panics, as in Scala. `screen` ignores such pixels.
 - Not ported: `optPixel`. It has no callers in Scala.
+
+### CPBaseContext
+
+- `BaseContext` is an interface. The other contexts embed it.
+- `getLog`, `getGameCache` and `getSceneCache` are `Log()`, `GameCache()` and `SceneCache()`.
+- `getFrameCount` and `getSceneFrameCount` are `Frame()` and `SceneFrame()`, as in `RenderStats`. Both start at 0.
+- `getStartGameMs`, `getStartSceneMs` and `getFrameMs` are `GameStart()`, `SceneStart()` and `FrameStart()`. They return a `time.Time`, so `ctx.getFrameMs - startMs` is `ctx.FrameStart().Sub(start)`.
+
+### CPSceneObjectContext
+
+- `SceneObjectContext` is an interface that embeds `BaseContext`. `CPEngine` implements it.
+- `getId`, `getOwner`, `getCanvas` and so on have no `get`. `getKbEvent` is `KeyboardEvent()`, `isKbKey` is `IsKeyPressed` and `consumeKbEvent` is `ConsumeKeyboardEvent`. `receiveMessage` is `ReceiveMessages`.
+- `runLater(delayMs, f)` is `RunLater(delay, f)` with a `time.Duration`.
+- Methods that are written with other methods:
+
+| Scala | Go |
+| --- | --- |
+| `deleteMyself()` | `DeleteObject(ctx.ID())` |
+| `acquireMyFocus()`, `releaseMyFocus()` | `AcquireFocus(ctx.ID())`, `ReleaseFocus(ctx.ID())` |
+| `isFocusOwner(id)` | compare the result of `FocusOwner()` |
+| `grabObject(id)` | `Object(id)` with a check in the caller |
+| `countObjectsForTags(tags)` | `len(ctx.ObjectsWithAnyTag(tags...))` |
+| `deleteObjectsForTags(tags)` | a loop over `ObjectsWithAnyTag` with `DeleteObject` |
+| `addObject(obj, replace = true)` | `DeleteObject(obj.ID())`, then `AddObject(obj)` |
+| `addScene(sc, switchTo = true)` | `AddScene(sc)`, then `SwitchScene(sc.ID())` |
+| `addScene(sc, replace = true)` | `DeleteScene(sc.ID())`, then `AddScene(sc)` |
+| `switchScene(id, delCur = true)` | `DeleteAndSwitchScene(id)` |
+| `switchScene(id, delCur, props)` | `GameCache().Put(...)`, then a switch |
+| `collisions(rect, zs)` | `CollisionsWith(rect, zs...)` |
+| `collisions(x, y, zs)` | `CollisionsWith(NewRect(x, y, MustDim(1, 1)), zs...)` |
+
+- The Scala docs say that an object must have all of the given tags, but the code needs only one. The Go version does the same, and its name says so.
+- To do when porting `CPEngine`:
+  - Bug in Scala to fix: `collisions(zs)` returns the object itself too, because its shape overlaps itself. The Go docs say that it returns the other objects.
+  - `collisions` finds only visible objects. The Scala docs don't say it, the Go docs do.
+  - Functions for `runLater` and `runNextFrame` get a context without an owner, or with the owner that switched the scene. The Go docs say not to use the owner there.
+  - `doSwitchScene` runs the pending `runLater` functions immediately, and these can call `runLater` again. Take the list before running them.
+  - Panic, as the docs say, for a duplicate ID, an unknown scene in a switch, deleting or adding the current scene, and `Collisions` without a collision shape.
+
+### CPShader
+
+- `Shader` is an interface with only `Render`. It has no `Origin()`, because nothing in Scala reads the origin of a shader, and each shader would have to define it.
+- A shader without state, such as `new CPShader { ... }` in the games, can be a `ShaderFunc`.
+
+### CPSceneObject
+
+- `SceneObject` is an interface, and `BaseSceneObject` is the struct to embed, with the defaults of the Scala class. A type has to define `Rect()` and `Z()`.
+- `getX`, `getY`, `getDim`, `getWidth`, `getHeight`, `getX2` and `getY2` are all replaced by `Rect()`, for example `o.Rect().X` and `o.Rect().XMax()`.
+- `show()` and `hide()` are `SetVisible(true)` and `SetVisible(false)`.
+- A method of `BaseSceneObject` can't call `Rect()` of the type that embeds it. See `CollisionRect` in CPDynamicSprite.
+- An invalid ID panics. An empty one gives a random ID, where Scala throws.
+- `toExtStr` is `describeObject(o)`, for the log of `CPEngine`.
+
+### CPScene
+
+- `Scene` is an interface, and `BaseScene` is the struct. `new CPScene(id, None, bgPx, objs)` is `NewScene(id, Dim{}, bgPx, objs...)`. The zero `Dim` means the size of the terminal.
+- A Scala object or class that extends `CPScene` is a struct that embeds `*BaseScene`. It is only needed for fields or lifecycle callbacks.
+- `addObjects` is protected in Scala. In Go it is public, but it panics once the scene is started.
+- `getBgColor` is `BgPixel().Bg()`.
+- To do when porting `CPEngine`: use `sc.base()` for the objects, camera, dimension and background pixel, but pass `sc` itself to `startObject` and the other lifecycle functions. Otherwise the callbacks of the embedding type are not called.
+
+### CPDynamicSprite
+
+- `DynamicSprite` is a struct to embed, like `BaseSceneObject`. The common constructor arguments are in `SpriteOptions`, which the other dynamic sprites take too: `new CPXyzSprite("id", x, y, z, ..., collidable, shaders, tags)` is `NewXyzSprite(..., SpriteOptions{ID: "id", X: x, ...})`.
+- Each sprite type that embeds `DynamicSprite` has to define `Rect()` and also `CollisionRect()`, as `return s.Rect(), s.IsCollidable()`. If `CollisionRect()` is missing, the `Collidable` option has no effect.
+- `getX` and `getY` are `X()` and `Y()`. `incrX(d)` is `SetX(s.X() + d)`. `setXYZ` is `SetXY` and `SetZ`.
+- `resetXYZ` is `Reset()`. `resetXY` has no callers in Scala and is not ported.
+- `initX`, `initY` and `initZ` are not ported. Their callers are sprites with `float` positions, which can start with the same values that they pass in `SpriteOptions`.
+- Some Scala sprites override `getX` and `getY` to return a rounded `float`. In Go `Rect()` and `Render` of the embedded sprite don't call such overrides, so call `SetXY` with the rounded values in `Update`.
+- Random IDs have no prefix such as `img-spr-`. This is the same for all sprites.
+- To do when porting `CPLayoutSprite`: it needs a small interface with `Rect()` and `SetXY`, because it can't check for the type `DynamicSprite` in objects that embed it.
+
+### CPImageSprite
+
+- `new CPImageSprite(id, x, y, z, img)` is `NewImageSprite(img, SpriteOptions{...})`. `getImage` is `Image()`.
+- A Scala sprite that overrides `update` is a struct that embeds `*ImageSprite` and defines `Update`.
+- Not ported: `initImg` and `CPImageSprite(xf, yf, ...)`. They have no callers in Scala.
+
+### CPOffScreenSprite
+
+- `new CPOffScreenSprite(shaders)` is `NewOffScreenSprite("", shaders)`, and for one shader `NewOffScreenSprite("", []Shader{sh})`.
+- `CPOffScreenSprite(f)` is `NewUpdateSprite(f)`.
+
+### CPKeyboardSprite
+
+- There is no separate type. The constructors are functions that return an `*OffScreenSprite`:
+  - `new CPKeyboardSprite((ctx, key) => ...)` is `NewKeyboardSprite(f)`.
+  - `CPKeyboardSprite(_.exitGame(), KEY_LO_Q, KEY_UP_Q)` is `NewKeySprite(SceneObjectContext.ExitGame, KeyLoQ, KeyUpQ)`.
 
 ### CPImage
 

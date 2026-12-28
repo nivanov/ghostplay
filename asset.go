@@ -30,7 +30,7 @@ package ghostplay
                         All rights reserved.
 */
 
-// Asset is an image, animation, sound, video, font, shader or particle emitter.
+// Asset is an image, animation, sound, video, font or particle emitter.
 //
 // The engine doesn't manage assets, unlike scenes and scene objects. A game usually creates
 // them before it starts, and can share one asset between several scenes and scene objects.
