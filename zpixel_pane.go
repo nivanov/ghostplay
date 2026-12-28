@@ -54,7 +54,7 @@ type arrayPane struct {
 
 // newArrayPane returns a pane that draws on arr, without copying it. It panics if bgPx is
 // transparent.
-func newArrayPane(arr *Array2D[ZPixel], bgPx Pixel) zpixelPane {
+func newArrayPane(arr *Array2D[ZPixel], bgPx Pixel) arrayPane {
 	if bgPx.IsXRay() {
 		panic("ghostplay: background pixel can't be transparent")
 	}

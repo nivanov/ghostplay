@@ -55,14 +55,14 @@ Statuses: `todo`, `partial`, `done`, `not ported` (decided not to port). For fil
 | 29 | `CPZPixel.scala` | `zpixel.go` | done |  |
 | 30 | `CPZPixelPane.scala` | `zpixel_pane.go` | done |  |
 | 31 | `impl/CPContainer.scala` | `container.go` | done |  |
-| 32 | `CPLog.scala` | `log.go`, `log_file.go` | partial | `CPAsciiTable`, `CPEngine` |
+| 32 | `CPLog.scala` | `log.go`, `log_file.go` | partial | `CPEngine` |
 | 33 | `CPBaseContext.scala` | `base_context.go` | todo |  |
 | 34 | `CPImage.scala` | `image.go` | partial | `CPScene`, `CPImageSprite`, `CPKeyboardSprite`, `CPAnimation`, `CPAnimationSprite`, `CPEngine` |
 | 35 | `CPArrayImage.scala` | `array_image.go` | done |  |
 | 36 | `CPCanvas.scala` | `canvas.go` | done |  |
-| 37 | `CPAsciiTable.scala` | `ascii_table.go` | todo |  |
-| 38 | `CPScreen.scala` | `screen.go` | todo |  |
-| 39 | `CPTerminal.scala` | `terminal.go` | todo |  |
+| 37 | `CPAsciiTable.scala` | `ascii_table.go` | done |  |
+| 38 | `CPScreen.scala` | `screen.go` | done |  |
+| 39 | `CPTerminal.scala` | `terminal.go` | done |  |
 | 40 | `CPSceneObjectContext.scala` | `scene_object_context.go` | todo | `CPSceneObject`, `CPScene` |
 | 41 | `CPShader.scala` | `shader.go` | todo |  |
 | 42 | `CPSceneObject.scala` | `scene_object.go` | todo |  |
@@ -79,7 +79,7 @@ Statuses: `todo`, `partial`, `done`, `not ported` (decided not to port). For fil
 | 53 | `CPAnimationSprite.scala` | `animation_sprite.go` | todo |  |
 | 54 | `CPSound.scala` | `sound.go` | todo | `CPEngine` |
 | 55 | `impl/guilog/CPGuiLog.scala` | none | not ported |  |
-| 56 | `impl/jlineterm/CPJLineTerminal.scala` | `internal/term/term.go` (raw terminal), `terminal.go` (rendering) | partial |  |
+| 56 | `impl/jlineterm/CPJLineTerminal.scala` | `internal/term/term.go` (raw terminal), `terminal.go` (rendering) | done |  |
 | 57 | `impl/emuterm/CPEmuTerminal.scala` | none | not ported |  |
 | 58 | `CPEngine.scala` | `engine.go` | todo |  |
 | 59 | `CPCanvasSprite.scala` | `canvas_sprite.go` | todo |  |
@@ -275,8 +275,8 @@ Port each test file with the source file in the "Port with" column, which is the
 | `CPRectTests.scala` | `CPRect.scala` | `rect_test.go` | done |
 | `CPArray2DTests.scala` | `CPArray2D.scala` | `array2d_test.go` | done |
 | `CPZPixelPaneTests.scala` | `CPZPixelPane.scala` | `zpixel_pane_test.go` | done |
-| `CPAsciiTableTests.scala` | `CPAsciiTable.scala` |  | todo |
-| `CPScreenTests.scala` | `CPScreen.scala` |  | todo |
+| `CPAsciiTableTests.scala` | `CPAsciiTable.scala` | `ascii_table_test.go` | done |
+| `CPScreenTests.scala` | `CPScreen.scala` | `screen_test.go` | done |
 | `impl/CPTerminalTests.scala` | `impl/jlineterm/CPJLineTerminal.scala` | `internal/term/term_test.go` | done |
 | `CPEngineTests.scala` | `CPEngine.scala` |  | todo |
 | `CPTestEngine.scala` | `CPEngine.scala` |  | todo |
@@ -408,8 +408,8 @@ Port each test file with the source file in the "Port with" column, which is the
 - The interface is `zpixelPane`. It is private, because only `CPCanvas` and `CPScreen` use it. `CPZPixelPane(arr, bgPx)` is `newArrayPane`.
 - `getPixel(x, y)` is `ZPixel(x, y)`. Both `addPixel` functions are `SetZPixel(x, y, zpx)`, with the position first, as in `Array2D.Set`.
 - The Scala docs for `addPixel` say that a pixel with a smaller z-index doesn't replace one with a larger z-index, but the code always replaces it. `CPCanvas` compares the z-indexes. The Go code does the same.
-- Outside the pane, `SetZPixel` of the array pane panics, as in Scala. `CPScreen` ignores such pixels, so keep its check when porting it.
-- `optPixel` is not in the interface. Only `CPScreen` uses it, so add it to `Screen`.
+- Outside the pane, `SetZPixel` of the array pane panics, as in Scala. `screen` ignores such pixels.
+- Not ported: `optPixel`. It has no callers in Scala.
 
 ### CPImage
 
@@ -456,6 +456,34 @@ Port each test file with the source file in the "Port with" column, which is the
 - Lines, art lines, vectors, circles, `fill`, flips and the XP format were compared with the output of the compiled Scala code (2026-12-27), and they are the same.
 - Not ported: `copyRect` (it also uses the X offset for Y), `inversePixel`, `circlePixels`, `linePixels`, `vectorPixels`, `polylinePixels`, `artLinePixels`, `drawStyledString` and the line with separate end pixels. They have no callers in Scala. Add them when a caller needs them.
 
+### CPAsciiTable
+
+- `CPAsciiTable(hdrs*)` is `NewAsciiTable(header...)`, and `tbl += (a, b)` is `tbl.AddRow(a, b)`.
+- `tbl.info(log, Some("Header:"))` is `log.Infof("Header:\n%v", tbl)`, and so on for the other levels.
+- A cell with several lines is text with `\n`. In Scala it is a sequence.
+- The style string is replaced by `TableCell{Value, Align, MaxWidth}`. The alignments are the same constants as for `ImageFromText`.
+- A row with a wrong number of cells panics in `AddRow`. In Scala it fails when the table is converted to a string.
+- `nil` is written as `<nil>`, where Scala has `<null>`.
+- Bugs in Scala that are fixed here:
+  - With `maxWidth`, lines can be one character too long, and a word that is longer than `maxWidth` adds empty lines and is not split.
+  - A line with only spaces is dropped.
+- Tables without `maxWidth` were compared with the output of the compiled Scala code (2026-12-27), and they are the same.
+- `visLength` from `CPEngine` is `visLen`. `visOnly` is not ported, only the test uses it.
+- Not ported: margins, `leftPad`, `rightPad`, `insideBorder`, `multiLineAutoBorder` and `breakUpByWords` (the default values are used), `toImage` and `render`. They have no callers in Scala. Add them when a caller needs them.
+
+### CPScreen
+
+- `screen` is private, because only `CPEngine` and the terminal use it. `newCanvas()` is `canvas()` and `getRect` is `rect()`.
+- A transparent background pixel panics in `newScreen`. Scala doesn't check it, so check the background pixel when porting `CPScene`.
+- Not ported: `copy`, `copyTo`, `equals`, `apply`, `optPixel` and `newCanvas(clip)`. Only the tests use some of them, and `screen_test.go` uses the array of the screen.
+
+### CPTerminal
+
+- There is one terminal, so `terminal` is a private struct. The interface `terminalDevice` is the part that tests replace.
+- `render`, `getDim`, `setTitle`, `nativeKbRead` and `dispose` are `render`, `dim`, `SetTitle`, `ReadChar` and `Close`. All of them return an error.
+- When porting `CPEngine`, call `openTerminal(gameInfo.termBg)` and leave out the setting `COSPLAY_TERM_CLASSNAME`.
+- Not ported: `isNative` (it is always true), `kbRead` (only for `CPEmuTerminal`) and `getRootLog` (use `RootLog()`).
+
 ### CPLog
 
 - `Log` is a struct, and there is one implementation. It replaces `CPGuiLog`, and `Log4jMirrorLog` and `BufferedLog` from `CPEngine`.
@@ -469,11 +497,11 @@ Port each test file with the source file in the "Port with" column, which is the
   - Call `openLogFile(gameID)` in `init`, and `rootLog.out.close()` last when stopping.
   - Call `rootLog.out.frame.Store(n)` on each frame. Without it throttling has no effect.
   - Leave out `openLog`, `enableCtrlLog`, `isCtrlLog`, the `Ctrl-L` key and `PING_MSG`. They are only for the log window.
-- To do when `CPAsciiTable` and `CPRenderStats` are ported: `snapshot`.
+- To do when `CPRenderStats` and `CPEngine` are ported: `snapshot`.
 
 ### CPJLineTerminal
 
-- `internal/term` has the part that doesn't need engine types: raw mode, the alternate screen, size, title, keyboard input and restoring the terminal. Rendering (`render`, `TermScreen` and the diff with the last frame) needs `CPScreen` and goes to `terminal.go` in the root package, with `CPTerminal`.
+- `internal/term` has the part that doesn't need engine types: raw mode, the alternate screen, size, title, keyboard input and restoring the terminal. Rendering is in `terminal.go` in the root package. See CPTerminal.
 - `nativeKbRead(timeoutMs)` is `ReadChar(timeout)`. It returns `ErrTimeout` or `io.EOF` where Scala returns -2 or -1.
 - `getDim` is `Size`, which asks the system on each call. There is no thread that polls the size.
 - The shutdown hook is a signal handler. It restores the terminal and exits on SIGINT, SIGTERM and SIGHUP. As in Scala, Ctrl-C is an ordinary key, so a game needs its own way to exit. After a panic the terminal is restored only if `Close` is deferred.
