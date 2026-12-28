@@ -502,3 +502,34 @@ func fileLines(data []byte) []string {
 	}
 	return strings.Split(s, "\n")
 }
+
+const previewMargin = 4 // Around the image, on each side.
+
+var (
+	previewBgPx    = NewPixelBg('.', ColorGray2, ColorGray1)
+	previewOptions = SpriteOptions{X: previewMargin, Y: previewMargin}
+)
+
+// PreviewImage shows img in the terminal until Q or Ctrl-C is pressed. Like a game, it can be called
+// only once per process. See [NewEngine] and [PreviewAnimation].
+func PreviewImage(img *Image) error {
+	return preview("Image Preview", img.Dim(), NewImageSprite(img, previewOptions))
+}
+
+// preview plays a game that shows only obj, which has previewOptions and the size dim.
+func preview(name string, dim Dim, obj SceneObject) error {
+	info := NewGameInfo(name)
+	info.TermBg = previewBgPx.bg
+	eng, err := NewEngine(info)
+	if err != nil {
+		return err
+	}
+	defer eng.Close()
+	return eng.StartGame(newPreviewScene(dim, obj))
+}
+
+func newPreviewScene(dim Dim, obj SceneObject) *BaseScene {
+	margins := MustDim(2*previewMargin, 2*previewMargin)
+	quit := NewKeySprite(SceneObjectContext.ExitGame, KeyLoQ, KeyUpQ, KeyCtrlC)
+	return NewScene("preview", dim.Add(margins), previewBgPx, obj, quit)
+}

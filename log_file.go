@@ -47,11 +47,20 @@ const maxLogFileSize = 10 << 20
 // openLogFile opens the log file for the given game and writes the messages logged so
 // far to it. The engine calls it once, during initialization.
 func openLogFile(gameID string) error {
+	home, err := gameHome(gameID)
+	if err != nil {
+		return err
+	}
+	return rootLog.out.open(filepath.Join(home, "log", "log.txt"), maxLogFileSize)
+}
+
+// gameHome returns the folder with the files of the given game. It may not exist yet.
+func gameHome(gameID string) (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return fmt.Errorf("log file: %w", err)
+		return "", fmt.Errorf("game folder: %w", err)
 	}
-	return rootLog.out.open(filepath.Join(home, ".ghostplay", gameID, "log", "log.txt"), maxLogFileSize)
+	return filepath.Join(home, ".ghostplay", gameID), nil
 }
 
 // logOutput is where a root log and all the logs derived from it write.

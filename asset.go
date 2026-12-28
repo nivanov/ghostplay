@@ -40,4 +40,7 @@ type Asset interface {
 	Origin() string
 }
 
-var _ Asset = (*Image)(nil)
+var (
+	_ Asset = (*Image)(nil)
+	_ Asset = (*Sound)(nil)
+)

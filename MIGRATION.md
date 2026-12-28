@@ -19,6 +19,7 @@ Statuses: `todo`, `partial`, `done`, `not ported` (decided not to port). For fil
 - `CPEmuTerminal` and `CPGuiLog` will not be ported (decided 2026-12-27). They are desktop GUI windows, and GhostPlay runs only in a real terminal. When porting their callers, leave out the `emuTerm` argument of `CPEngine.init` and the `emuterm` argument of the examples and games. `CPJLineTerminal` uses `CPGuiLog` as the root log. In Go the root log is `RootLog()`, which writes to a file.
 - The engine and games must never print to stdout or stderr while the terminal is open, because it corrupts the screen. Use `Log`.
 - `golang.org/x/term` is used for raw mode and the terminal size (decided 2026-12-27).
+- `github.com/gopxl/beep/v2` is used to decode sound files, and `github.com/ebitengine/oto/v3`, which beep also uses, for the audio device (decided 2026-12-27). beep is pinned to commit `0ca406a247a7`, because the release v2.1.1 can't read WAV files with 32-bit floats, such as `games/pong/bg.wav`. Go back to a release when there is one after v2.1.1.
 
 ## Engine
 
@@ -55,9 +56,9 @@ Statuses: `todo`, `partial`, `done`, `not ported` (decided not to port). For fil
 | 29 | `CPZPixel.scala` | `zpixel.go` | done |  |
 | 30 | `CPZPixelPane.scala` | `zpixel_pane.go` | done |  |
 | 31 | `impl/CPContainer.scala` | `container.go` | done |  |
-| 32 | `CPLog.scala` | `log.go`, `log_file.go` | partial | `CPEngine` |
+| 32 | `CPLog.scala` | `log.go`, `log_file.go` | partial |  |
 | 33 | `CPBaseContext.scala` | `base_context.go` | done |  |
-| 34 | `CPImage.scala` | `image.go` | partial | `CPAnimation`, `CPAnimationSprite`, `CPEngine` |
+| 34 | `CPImage.scala` | `image.go` | done | `CPAnimation`, `CPAnimationSprite` |
 | 35 | `CPArrayImage.scala` | `array_image.go` | done |  |
 | 36 | `CPCanvas.scala` | `canvas.go` | done |  |
 | 37 | `CPAsciiTable.scala` | `ascii_table.go` | done |  |
@@ -71,17 +72,17 @@ Statuses: `todo`, `partial`, `done`, `not ported` (decided not to port). For fil
 | 45 | `CPImageSprite.scala` | `image_sprite.go` | done |  |
 | 46 | `CPOffScreenSprite.scala` | `off_screen_sprite.go` | done |  |
 | 47 | `CPKeyboardSprite.scala` | `keyboard_sprite.go` | done |  |
-| 48 | `CPInputContext.scala` | `input_context.go` | todo |  |
-| 49 | `CPInput.scala` | `input.go` | todo |  |
-| 50 | `CPAnimationContext.scala` | `animation_context.go` | todo |  |
-| 51 | `CPAnimationKeyFrame.scala` | `animation_key_frame.go` | todo |  |
-| 52 | `CPAnimation.scala` | `animation.go` | todo | `CPAnimationSprite`, `CPEngine` |
-| 53 | `CPAnimationSprite.scala` | `animation_sprite.go` | todo |  |
-| 54 | `CPSound.scala` | `sound.go` | todo | `CPEngine` |
+| 48 | `CPInputContext.scala` | `input_context.go` | done |  |
+| 49 | `CPInput.scala` | `input.go` | done |  |
+| 50 | `CPAnimationContext.scala` | `animation_context.go` | done |  |
+| 51 | `CPAnimationKeyFrame.scala` | `animation_key_frame.go` | done |  |
+| 52 | `CPAnimation.scala` | `animation.go` | done | `CPAnimationSprite` |
+| 53 | `CPAnimationSprite.scala` | `animation_sprite.go` | done |  |
+| 54 | `CPSound.scala` | `sound.go`, `internal/audio` | done |  |
 | 55 | `impl/guilog/CPGuiLog.scala` | none | not ported |  |
 | 56 | `impl/jlineterm/CPJLineTerminal.scala` | `internal/term/term.go` (raw terminal), `terminal.go` (rendering) | done |  |
 | 57 | `impl/emuterm/CPEmuTerminal.scala` | none | not ported |  |
-| 58 | `CPEngine.scala` | `engine.go` | todo |  |
+| 58 | `CPEngine.scala` | `engine.go`, `game_loop.go`, `game_context.go` | done |  |
 | 59 | `CPCanvasSprite.scala` | `canvas_sprite.go` | todo |  |
 | 60 | `CPCenteredImageSprite.scala` | `centered_image_sprite.go` | todo |  |
 | 61 | `CPFont.scala` | `font.go` | todo |  |
@@ -132,7 +133,7 @@ Statuses: `todo`, `partial`, `done`, `not ported` (decided not to port). For fil
 | # | Scala file | Go file | Status | Uses later files |
 | --- | --- | --- | --- | --- |
 | 98 | `prefabs/images/CPAardvarkImage.scala` | `prefabs/images/aardvark_image.go` | todo |  |
-| 99 | `prefabs/images/CPAlienImage.scala` | `prefabs/images/alien_image.go` | todo |  |
+| 99 | `prefabs/images/CPAlienImage.scala` | `prefabs/images/alien_image.go` | done |  |
 | 100 | `prefabs/images/CPAlienPlanetImage.scala` | `prefabs/images/alien_planet_image.go` | todo |  |
 | 101 | `prefabs/images/CPAmigaImage.scala` | `prefabs/images/amiga_image.go` | todo |  |
 | 102 | `prefabs/images/CPArrowImage.scala` | `prefabs/images/arrow_image.go` | todo |  |
@@ -150,7 +151,7 @@ Statuses: `todo`, `partial`, `done`, `not ported` (decided not to port). For fil
 | 114 | `prefabs/images/CPCalculatorImage.scala` | `prefabs/images/calculator_image.go` | todo |  |
 | 115 | `prefabs/images/CPCapsuleImage.scala` | `prefabs/images/capsule_image.go` | todo |  |
 | 116 | `prefabs/images/CPCarImage.scala` | `prefabs/images/car_image.go` | todo |  |
-| 117 | `prefabs/images/CPCastleImage.scala` | `prefabs/images/castle_image.go` | todo |  |
+| 117 | `prefabs/images/CPCastleImage.scala` | `prefabs/images/castle_image.go` | done |  |
 | 118 | `prefabs/images/CPCloudImage.scala` | `prefabs/images/cloud_image.go` | todo |  |
 | 119 | `prefabs/images/CPCrownImage.scala` | `prefabs/images/crown_image.go` | todo |  |
 | 120 | `prefabs/images/CPCubesImage.scala` | `prefabs/images/cubes_image.go` | todo |  |
@@ -177,7 +178,7 @@ Statuses: `todo`, `partial`, `done`, `not ported` (decided not to port). For fil
 | 141 | `prefabs/images/CPSatellite1Image.scala` | `prefabs/images/satellite1_image.go` | todo |  |
 | 142 | `prefabs/images/CPSatellite2Image.scala` | `prefabs/images/satellite2_image.go` | todo |  |
 | 143 | `prefabs/images/CPSatellite3Image.scala` | `prefabs/images/satellite3_image.go` | todo |  |
-| 144 | `prefabs/images/CPSaturnImage.scala` | `prefabs/images/saturn_image.go` | todo |  |
+| 144 | `prefabs/images/CPSaturnImage.scala` | `prefabs/images/saturn_image.go` | done |  |
 | 145 | `prefabs/images/CPShieldImage.scala` | `prefabs/images/shield_image.go` | todo |  |
 | 146 | `prefabs/images/CPSkullImage.scala` | `prefabs/images/skull_image.go` | todo |  |
 | 147 | `prefabs/images/CPSpaceShipImage.scala` | `prefabs/images/space_ship_image.go` | todo |  |
@@ -193,7 +194,7 @@ Statuses: `todo`, `partial`, `done`, `not ported` (decided not to port). For fil
 | 157 | `prefabs/images/ani/CPBirdAniImage.scala` | `prefabs/images/ani/bird_ani_image.go` | todo |  |
 | 158 | `prefabs/images/ani/CPCubeAniImage.scala` | `prefabs/images/ani/cube_ani_image.go` | todo |  |
 | 159 | `prefabs/images/ani/CPCurveAniImage.scala` | `prefabs/images/ani/curve_ani_image.go` | todo |  |
-| 160 | `prefabs/images/ani/CPDancerAniImage.scala` | `prefabs/images/ani/dancer_ani_image.go` | todo |  |
+| 160 | `prefabs/images/ani/CPDancerAniImage.scala` | `prefabs/images/ani/dancer_ani_image.go` | done |  |
 | 161 | `prefabs/images/ani/CPHandAniImage.scala` | `prefabs/images/ani/hand_ani_image.go` | todo |  |
 | 162 | `prefabs/images/ani/CPLogoCatAniImage.scala` | `prefabs/images/ani/logo_cat_ani_image.go` | todo |  |
 | 163 | `prefabs/images/ani/CPMacarena1AniImage.scala` | `prefabs/images/ani/macarena1_ani_image.go` | todo |  |
@@ -204,7 +205,7 @@ Statuses: `todo`, `partial`, `done`, `not ported` (decided not to port). For fil
 | 168 | `prefabs/images/ani/CPPointManAniImage.scala` | `prefabs/images/ani/point_man_ani_image.go` | todo |  |
 | 169 | `prefabs/images/ani/CPRunnerAniImage.scala` | `prefabs/images/ani/runner_ani_image.go` | todo |  |
 | 170 | `prefabs/images/ani/CPSomersaultAniImage.scala` | `prefabs/images/ani/somersault_ani_image.go` | todo |  |
-| 171 | `prefabs/images/ani/CPSpinningGlobeAniImage.scala` | `prefabs/images/ani/spinning_globe_ani_image.go` | todo |  |
+| 171 | `prefabs/images/ani/CPSpinningGlobeAniImage.scala` | `prefabs/images/ani/spinning_globe_ani_image.go` | done |  |
 | 172 | `prefabs/images/circles/CPCircle1aImage.scala` | `prefabs/images/circles/circle1a_image.go` | todo |  |
 | 173 | `prefabs/images/circles/CPCircle1bImage.scala` | `prefabs/images/circles/circle1b_image.go` | todo |  |
 | 174 | `prefabs/images/circles/CPCircle1cImage.scala` | `prefabs/images/circles/circle1c_image.go` | todo |  |
@@ -278,13 +279,13 @@ Port each test file with the source file in the "Port with" column, which is the
 | `CPAsciiTableTests.scala` | `CPAsciiTable.scala` | `ascii_table_test.go` | done |
 | `CPScreenTests.scala` | `CPScreen.scala` | `screen_test.go` | done |
 | `impl/CPTerminalTests.scala` | `impl/jlineterm/CPJLineTerminal.scala` | `internal/term/term_test.go` | done |
-| `CPEngineTests.scala` | `CPEngine.scala` |  | todo |
-| `CPTestEngine.scala` | `CPEngine.scala` |  | todo |
+| `CPEngineTests.scala` | `CPEngine.scala` | `engine_test.go` | done |
+| `CPTestEngine.scala` | `CPEngine.scala` | `engine_test.go` (`newTestEngine`) | done |
 | `CPArtPolylineApp.scala` | `CPCanvasSprite.scala` |  | todo |
 | `CPFIGLetFontTests.scala` | `CPFIGLetFont.scala` |  | todo |
 | `CPImageTests.scala` | `CPSystemFont.scala` | `image_test.go` | done |
 | `impl/layout/CPLayoutTests.scala` | `impl/layout/CPLayoutCompiler.scala` |  | todo |
-| `CPBackgroundFillTest.scala` | `prefabs/images/ani/CPSpinningGlobeAniImage.scala` |  | todo |
+| `CPBackgroundFillTest.scala` | `prefabs/images/ani/CPSpinningGlobeAniImage.scala` | `prefabs/images/ani/ani_test.go` | done |
 
 ## Notes on ported files
 
@@ -299,7 +300,7 @@ Port each test file with the source file in the "Port with" column, which is the
 - `get[T](key)` is `Get(key)`, which returns `any`. Use a type assertion for the type. `apply(key)` is the same with a check in the caller, and `contains(key)` is the second result.
 - `iterator` is `All()`.
 - `put`, `remove` and `clear` are delayed to the end of the frame, as in Scala. `reset` is immediate.
-- To do when porting `CPEngine`: pass `newCache` a function that adds to the same queue as scene switches (`delayedQ1`), so that the order of changes and switches stays the same. As in Scala, changes queued after a switch on the same frame are dropped.
+- The engine puts cache changes in the same queue as scene switches (`sceneChanges`, `delayedQ1` in Scala). As in Scala, changes queued after a switch on the same frame are dropped.
 - Not ported: `filterInPlace`, `mapValuesInPlace` and `isEmpty`. They have no callers in Scala. Add them when a caller needs them.
 
 ### CPException
@@ -313,7 +314,7 @@ Not ported (decided 2026-12-27). No Scala code catches it by type, except `CPMar
 | `!>(cond, msg)` for a mistake in the calling code, such as a panning step of 0 | `panic("ghostplay: ...")` |
 | An error that a caller needs to recognize | a package variable, such as `term.ErrTimeout` |
 
-When porting `CPEngine`, close the terminal in a `defer`, so that a panic in game code doesn't leave it in raw mode. Let the panic continue, so that the stack trace is printed.
+Games close the engine in a `defer`, so that a panic in game code doesn't leave the terminal in raw mode. The engine doesn't recover panics, so the stack trace is printed.
 
 ### CPDim
 
@@ -345,11 +346,9 @@ When porting `CPEngine`, close the terminal in a `defer`, so that a panic in gam
 - `KeyboardKey` is an integer constant. `KEY_LO_A`, `KEY_UP_A` and `KEY_CTRL_A` are `KeyLoA`, `KeyUpA` and `KeyCtrlA`. `KEY_UP`, the arrow, is `KeyUp`.
 - `isPrintable` and `ch` are one method, `Char()`, which returns false if the key doesn't print a character.
 - `rawCodes` is the private field `codes`, with strings.
-- To do when porting `CPEngine`:
-  - Build the map from codes to keys with a loop over `numKeyboardKeys`.
-  - Backspace, Tab and Enter have the same codes as `Ctrl-H`, `Ctrl-I` and `Ctrl-M`. Change these three to `KeyBackspace`, `KeyTab` and `KeyEnter`, as Scala does, also for keys from `CPInput`.
-  - `Ctrl-L` is not reserved, because there is no log window.
-- Not ported: `ofId`, which only `CPGuiLog` uses, and the map with metadata in each key, which nothing uses. `CPEngine` only clears it, so leave out `key.clear()`.
+- Backspace, Tab and Enter have the same codes as `Ctrl-H`, `Ctrl-I` and `Ctrl-M`. As in Scala, the engine changes these three to `KeyBackspace`, `KeyTab` and `KeyEnter`, also for keys from an `Input`.
+- `Ctrl-L` is not reserved, because there is no log window.
+- Not ported: `ofId`, which only `CPGuiLog` uses, and the map with metadata in each key, which nothing uses.
 
 ### CPKeyboardEvent
 
@@ -359,7 +358,7 @@ When porting `CPEngine`, close the terminal in a `defer`, so that a panic in gam
 
 - `Lifecycle` is a struct to embed. A type overrides a callback by defining a method with the same name on its pointer. There is no need to call the method of `Lifecycle`, because it does nothing.
 - `LF_INIT` is `StateInit`, and so on. `getState` is `State()`.
-- `x.onStartX()` is `startObject(x)`, and the others are `activateObject`, `deactivateObject` and `stopObject`. As in Scala, they don't check the current state. The checks are in `lifecycleStart` and `lifecycleStop` of `CPEngine`.
+- `x.onStartX()` is `startObject(x)`, and the others are `activateObject`, `deactivateObject` and `stopObject`. As in Scala, they don't check the current state. The checks are in `ensureActive`, `ensureInactive` and `ensureStopped` in `game_loop.go`.
 - The interface for scenes and scene objects should embed `lifecycleObject`. Types in other packages can satisfy it only by embedding `Lifecycle`.
 
 ### CPRenderStats and CPRenderStatsListener
@@ -405,10 +404,7 @@ When porting `CPEngine`, close the terminal in a `defer`, so that a panic in gam
 - `CPGameInfo(name = "My Game")` is `NewGameInfo("My Game")`. Other values are set as fields. `semVer` is `Version`, and `minDim = None` is `Dim{}`.
 - `id()` is the ID that `CPEngine.init` makes from the name for the folder of the game. Scala keeps only ASCII letters, digits and `_`, so a name such as "Змейка" gives an empty ID. Go keeps all letters and digits.
 - Not ported: `initDim`, which only `CPEmuTerminal` uses, and the field `id`. Scala only writes it to the log and sends it in the usage ping, which is not ported.
-- To do when porting `CPEngine`:
-  - Return an error from `init` if `info.id()` is empty.
-  - Bug in Scala to fix: the check of `minDim` fails only if the terminal is both narrower and lower. Use `!dim.GreaterOrEqual(info.MinDim)`.
-  - Leave out "Game ID" and "Initial Size" in the table that is logged at the start.
+- `NewEngine` returns an error if `id()` is empty.
 
 ### CPUtils
 
@@ -441,7 +437,6 @@ When porting `CPEngine`, close the terminal in a `defer`, so that a panic in gam
 - `add` returns an error for a duplicate ID. `getForTags` is `withAnyTag`, and `countForTags` is its length.
 - `apply(id)`, which throws for an unknown ID, is `get(id)` with a check in the caller.
 - `foreach` is a loop over `values()`, which is a copy.
-- Bug in Scala to fix when porting `CPSound`: `dispose` calls `tracks.remove(src)`, but the sounds are stored by their random ID, so they are never removed. Remove them by `ID()`.
 - Not ported: `clear`, `contains`, `containsForTags`, `removeForTags` and `isEmpty`. Add them when a caller needs them.
 
 ### CPPixel
@@ -534,12 +529,9 @@ When porting `CPEngine`, close the terminal in a `defer`, so that a panic in gam
 | `collisions(x, y, zs)` | `CollisionsWith(NewRect(x, y, MustDim(1, 1)), zs...)` |
 
 - The Scala docs say that an object must have all of the given tags, but the code needs only one. The Go version does the same, and its name says so.
-- To do when porting `CPEngine`:
-  - Bug in Scala to fix: `collisions(zs)` returns the object itself too, because its shape overlaps itself. The Go docs say that it returns the other objects.
-  - `collisions` finds only visible objects. The Scala docs don't say it, the Go docs do.
-  - Functions for `runLater` and `runNextFrame` get a context without an owner, or with the owner that switched the scene. The Go docs say not to use the owner there.
-  - `doSwitchScene` runs the pending `runLater` functions immediately, and these can call `runLater` again. Take the list before running them.
-  - Panic, as the docs say, for a duplicate ID, an unknown scene in a switch, deleting or adding the current scene, and `Collisions` without a collision shape.
+- Bug in Scala that is fixed here: `collisions(zs)` returns the object itself too, because its shape overlaps itself.
+- `collisions` finds only visible objects. The Scala docs don't say it, the Go docs do.
+- Functions for `runLater` and `runNextFrame` get a context without an owner, or with the owner that switched the scene. The Go docs say not to use the owner there.
 
 ### CPShader
 
@@ -561,7 +553,7 @@ When porting `CPEngine`, close the terminal in a `defer`, so that a panic in gam
 - A Scala object or class that extends `CPScene` is a struct that embeds `*BaseScene`. It is only needed for fields or lifecycle callbacks.
 - `addObjects` is protected in Scala. In Go it is public, but it panics once the scene is started.
 - `getBgColor` is `BgPixel().Bg()`.
-- To do when porting `CPEngine`: use `sc.base()` for the objects, camera, dimension and background pixel, but pass `sc` itself to `startObject` and the other lifecycle functions. Otherwise the callbacks of the embedding type are not called.
+- The engine uses `sc.base()` for the objects, camera, dimension and background pixel, but passes `sc` itself to `startObject` and the other lifecycle functions. Otherwise the callbacks of the embedding type are not called.
 
 ### CPDynamicSprite
 
@@ -591,6 +583,36 @@ When porting `CPEngine`, close the terminal in a `defer`, so that a panic in gam
   - `new CPKeyboardSprite((ctx, key) => ...)` is `NewKeyboardSprite(f)`.
   - `CPKeyboardSprite(_.exitGame(), KEY_LO_Q, KEY_UP_Q)` is `NewKeySprite(SceneObjectContext.ExitGame, KeyLoQ, KeyUpQ)`.
 
+### CPAnimationContext and CPAnimationKeyFrame
+
+- `AnimationContext` is an interface that embeds `BaseContext`. `getX` is `X()` and so on, and `receiveMessage` is `ReceiveMessages()`.
+- `AnimationKeyFrame` is a plain struct with the fields `AnimationID`, `Image` and `Index`.
+
+### CPAnimation
+
+- `Animation` is an interface. `keyFrame(ctx)` is `KeyFrame(ctx)`, which returns false for `None`. `getKeyFrameCount` is `KeyFrameCount()`.
+- `CPAnimation.filmStrip("ani", 100.ms, imgs = imgs)` is `NewFilmStrip("ani", 100*time.Millisecond, LoopForward, imgs...)`. `CPAnimation.timeBased("ani", frames = Seq(img -> 100.ms))` is `NewTimeBasedAnimation("ani", LoopForward, TimedImage{img, 100 * time.Millisecond})`.
+- `loop` and `bounce` are one argument: `LoopForward` is the default in Scala, `LoopBounce` is `bounce = true`, and `LoopNone` is `loop = false`. `bounce` without `loop`, which throws in Scala, can't be written.
+- As in Scala, an image changes on the first frame after its time has passed, so it is shown a little longer than its duration.
+- `CPAnimation.previewAnimation(ani, dim)` is `PreviewAnimation(ani, dim)`. `CPImage.previewAnimation(imgs)` is the same with a `NewFilmStrip` of 200 ms.
+- Bug in Scala that is fixed here: a bouncing animation with one image throws when the time of the image has passed.
+- Not ported: `isFirstFrame`, which has no callers in Scala. `isLastFrame` is a private method of `AnimationSprite`.
+
+### CPAnimationSprite
+
+- `new CPAnimationSprite("id", anis, x, y, z, "ani", collidable, shaders)` is `NewAnimationSprite(anis, "ani", SpriteOptions{ID: "id", X: x, ...})`.
+- `getCurrentAnimation` is `Animation()`.
+- `change(id)` is `Change(id)`, and `change(id, finish = false)` is `ChangeNow(id)`. `splice` is `Splice` and `SpliceNow` in the same way. `reset = false` has no callers in Scala and is not ported.
+- `setOnKeyFrameChange(id, Some(f))` is `SetOnKeyFrameChange(id, f)`, and `None` is `nil`. The function is called after the sprite has the new image. In Scala it is called before that.
+- A Scala sprite that overrides `update` is a struct that embeds `*AnimationSprite`. Its `Update` has to call `s.AnimationSprite.Update(ctx)`.
+- As in Scala, `Change` shows the last image of the old animation for only one frame of the game.
+- Bugs in Scala that are fixed here:
+  - After an animation without a loop ends, the sprite shows its last image forever. The docs of `keyFrame` say that the sprite is hidden, and here it is.
+  - For the same reason, the old animation never continues after `splice`.
+  - A change that waits for the last image is not canceled by later calls. After `change("a")` and `change("b", finish = false)`, the sprite still changes to `a` when `b` reaches its last image. In `CPAnimationExample` a call of `change` with the current animation doesn't cancel it either, so the player can stop walking while the key is held. In Go the last call wins.
+  - A waiting change never happens while the sprite is hidden or outside of the camera.
+- Not ported: `getAnimations`, `contains`, `rewind` and `resetAni`. They have no callers in Scala. `rewind()` is `Change` with the ID of the first animation, and `resetAni()` is `s.Animation().Reset()`.
+
 ### CPImage
 
 - `Image` is a struct with a function that returns the pixels, so there are no subclasses. `getPixel(x, y)` is `Pixel(x, y)`, `toArray2D` is `Array2D()`, `isSameAs` is `SamePixels` and `getOrigin` is `Origin()`.
@@ -603,7 +625,7 @@ When porting `CPEngine`, close the terminal in a `defer`, so that a panic in gam
   - `resizeByDim` ignores `bgPx`, and the result is one row or column off if the difference in size is odd.
   - `stitchBelow` and `stitchRight` throw with the default `bgPx`, because a canvas can't have a transparent background.
   - `horFlip` and `verFlip` don't change an image with one pixel.
-- To do when `CPEngine` and the sprites are ported: `previewImage` and `previewAnimation`.
+- `previewImage(img)` is `PreviewImage(img)`. For `previewAnimation(imgs)` see CPAnimation. They return an error. The background can't be changed, because no caller in Scala does it. Ctrl-C also exits.
 - Not ported: `vertImage`, `horImage` and `copyRect`. They have no callers in Scala.
 
 ### CPArrayImage
@@ -661,7 +683,7 @@ When porting `CPEngine`, close the terminal in a `defer`, so that a panic in gam
 
 - There is one terminal, so `terminal` is a private struct. The interface `terminalDevice` is the part that tests replace.
 - `render`, `getDim`, `setTitle`, `nativeKbRead` and `dispose` are `render`, `dim`, `SetTitle`, `ReadChar` and `Close`. All of them return an error.
-- When porting `CPEngine`, call `openTerminal(info.TermBg)` and leave out the setting `COSPLAY_TERM_CLASSNAME`.
+- The setting `COSPLAY_TERM_CLASSNAME` is not ported.
 - Not ported: `isNative` (it is always true), `kbRead` (only for `CPEmuTerminal`) and `getRootLog` (use `RootLog()`).
 
 ### CPLog
@@ -673,11 +695,7 @@ When porting `CPEngine`, close the terminal in a `defer`, so that a panic in gam
 - The file is `~/.ghostplay/<game ID>/log/log.txt`. At 10 MB it is renamed to `log.txt.old`, and only one old file is kept. Scala starts a new file every day and at 250 MB, and compresses the old ones.
 - A line is the time, level, category and message. Unlike in Scala, there is no thread name.
 - Bug in Scala that is fixed here: `enable`, `disable` and `setThrottle` on a log from the engine don't affect the file, and `getLog` on it doesn't copy the levels and the throttle.
-- To do when porting `CPEngine`:
-  - Call `openLogFile(info.id())` in `init`, and `rootLog.out.close()` last when stopping.
-  - Call `rootLog.out.frame.Store(n)` on each frame. Without it throttling has no effect.
-  - Leave out `openLog`, `enableCtrlLog`, `isCtrlLog`, the `Ctrl-L` key and `PING_MSG`. They are only for the log window.
-- To do when `CPEngine` is ported: `snapshot`.
+- To do: `snapshot`, which logs the rendering stats. `Log` doesn't know the engine, so it can be a method of `RenderStats` that returns the table.
 
 ### CPJLineTerminal
 
@@ -687,3 +705,75 @@ When porting `CPEngine`, close the terminal in a `defer`, so that a panic in gam
 - The shutdown hook is a signal handler. It restores the terminal and exits on SIGINT, SIGTERM and SIGHUP. As in Scala, Ctrl-C is an ordinary key, so a game needs its own way to exit. After a panic the terminal is restored only if `Close` is deferred.
 - `TestOpen` needs a real terminal, so `go test` skips it. The comment on the test has the command to run it.
 - Not done: on Windows, escape sequences in the output may need to be turned on with `SetConsoleMode`. The code compiles for Windows but was not run there.
+
+### CPInputContext and CPInput
+
+- `InputContext` is `BaseContext` with `RenderStats()`. `poll(ctx)` is `Poll(ctx)`, which returns a `KeyboardKey` and false if there is none.
+- As in Scala, all devices are polled on each frame. If several return a key, the one that was added first wins. In Scala the order is that of a hash set.
+
+### CPEngine
+
+- `CPEngine` is a singleton in Scala. In Go it is a struct, created with `NewEngine(info)`. A process can have only one, because there is one terminal and one log file.
+- `engine.go` has the public API and the keyboard reader, `game_loop.go` the loop (`gameLoop`), and `game_context.go` the `SceneObjectContext`.
+
+| Scala | Go |
+| --- | --- |
+| `init(gameInfo)`, `dispose()` | `NewEngine(info)`, `eng.Close()` |
+| `startGame(scs)`, `startGame(startSc, scs)` | `StartGame(scenes...)`, `StartGameAt(id, scenes...)` |
+| `initEff`, `startGameEff`, `disposeEff` | the same functions, which return an error |
+| `fps`, `frameMillis`, `frameMicros`, `frameNanos` | the constants `FPS` and `FrameTime` |
+| `enableCtrlFps`, `isCtrlFps`, `showFpsOverlay` | `EnableCtrlFPS`, `IsCtrlFPS`, `ShowFPSOverlay` |
+| `homeFile`, `homeDir`, `tempFile` | `HomeFile`, `HomeDir`, `TempFile`, which return a path |
+| `rootLog()` | `RootLog()`, see CPLog |
+
+- The files of a game are in `~/.ghostplay/<game ID>`. `HomeFile` and `HomeDir` return an error for a path that leads out of the `data` folder.
+- `StartGame` returns an error for bad arguments, a small terminal, a scene without objects and a failed terminal. Mistakes in game code during the game panic, as the docs of `SceneObjectContext` say.
+- After an escape character the keyboard reader waits 10 ms for the rest of the key, where Scala waits 1 ms. With 1 ms a busy computer could split an arrow key into Esc and other keys.
+- As in Scala, a panning step below 0.5 is rounded to 0, so the camera doesn't move.
+- Bugs in Scala that are fixed here:
+  - The check of `minDim` fails only if the terminal is both narrower and lower.
+  - When a scene is deleted, its objects are not stopped.
+  - An object that is added on the frame of a scene switch is deactivated without being started, and is never started later.
+  - `runLater` with no delay, called from a `runLater` function, is lost.
+  - A `runLater` function that switches the scene is called again by the switch, without end.
+  - The low 1% FPS misses new slow frames until an old one leaves the list.
+  - Messages from `CPEngine.sendMessage` arrive one frame later than the docs say.
+  - After a pause, the first frame has the time from before the pause.
+  - `releaseFocus` ignores an `acquireFocus` from the same frame.
+  - A failed screenshot ends the game. In Go it is logged.
+- Different from Scala: a panic in `OnStop` is not caught. In Scala it is logged.
+- Not ported: `openLog`, `enableCtrlLog`, `isCtrlLog`, `debugStep` and `startDebug`, which are only for the log window, the startup logo, `isInit`, which only `CPSound` and the tests use, the setting `COSPLAY_KB_LOG`, and the global helpers at the top of the file, such as `x.?` and `x.seq`.
+
+### CPSound
+
+| Scala | Go |
+| --- | --- |
+| `CPSound(src, tags)` | `LoadSound(fsys, name, tags...)`, which returns an error |
+| `CPSound(src, vol)` | `LoadSound`, then `SetVolume(vol)` |
+| `play(fadeInMs)`, `play(fadeInMs, endFun)` | `Play(fadeIn)`, `PlayFunc(fadeIn, onEnd)` |
+| `loop(fadeInMs)`, `loop(fadeInMs, endFun)` | `Loop(fadeIn)`, `LoopFunc(fadeIn, onEnd)` |
+| `replay`, `fadeIn`, `toggle`, `stop` | `Replay`, `FadeIn`, `Toggle`, `Stop`, with a `time.Duration`. Without a fade it is 0. |
+| `getTotalDuration`, `getCurrentTime` | `Duration()`, `Position()` |
+| `getVolume`, `getBalance`, `getRate` | `Volume()`, `Balance()`, `Rate()` |
+| `dispose()` | `Close()` |
+| `CPSound.stopAll(fadeOutMs, tags)` | `StopSounds(fadeOut, tags...)` |
+| `CPSound.foreach(f, tags)`, `CPSound.disposeAll(tags)` | a loop over `Sounds(tags...)` |
+
+- The formats are WAV, MP3, Ogg Vorbis and FLAC. AIFF, AU, MIDI and loading from a URL are not ported (decided 2026-12-27). All sounds of CosPlay are WAV files.
+- A sound is decoded into memory when it is loaded. Playback, fades, balance and rate are in `internal/audio`. beep is used only for decoding, because its speaker doesn't report a missing audio device on Linux.
+- The engine doesn't have to exist before a sound is loaded. Without an audio device there is a warning in the log, and sounds play silently, so callbacks still work.
+- As in Scala, `Play` doesn't restart a sound that is playing, `Loop` goes on from the position where the sound was paused (the Scala docs say it starts from the beginning), and callbacks are called on another goroutine.
+- `Seek` also works when the sound is stopped, and sets where it will start.
+- Bugs in Scala that are fixed here:
+  - `dispose` calls `tracks.remove(src)`, but the sounds are stored by their random ID, so they are never removed.
+  - `toggle` turns a paused loop into a sound that is played once.
+  - `play` or `loop` during a fade-out doesn't cancel it, so the sound stops soon after.
+  - `setVolume` during a fade is overwritten by the fade, and a second `fadeIn` during a fade-in makes the sound quieter for good.
+  - `getVolume` can be outside of the range from 0 to 1 after `adjustVolume`.
+- There is no Scala test. The example (`CPSoundExample`) needs `CPTitlePanelSprite` and the shaders first.
+
+### Prefab images
+
+- `CPAlienImage` is `images.Alien`, and `CPSpinningGlobeAniImage` is `ani.SpinningGlobe`. They are variables of the type `*ghostplay.Image`.
+- Some sizes in the Scala comments are wrong. The Go docs have the real ones.
+- The `preview...` main functions are replaced by `examples/preview`. Add each new image to its `previews` map, with the size of a frame for an animation.
