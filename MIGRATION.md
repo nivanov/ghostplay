@@ -25,7 +25,7 @@ Public functions that are left out for now are "To port" entries in the notes be
 
 ## Things to know before porting
 
-- `CPBubbleSprite` uses `CPFadeOutShader`, which uses `CPDurationShader`. If those shaders were in `prefabs/`, the engine and `prefabs/` would import each other, which Go does not allow. Both are planned for the root package.
+- `CPBubbleSprite` uses `CPFadeOutShader`, which uses `CPDurationShader`. If those shaders were in `prefabs/`, the engine and `prefabs/` would import each other, which Go does not allow. Both are in the root package.
 - `internal/` must not import the root package, but `CPJLineTerminal` and `CPLayoutCompiler` use engine types. Their Go versions need plain values or their own small types.
 - `CPEmuTerminal` and `CPGuiLog` will not be ported (decided 2026-12-27). They are desktop GUI windows, and GhostPlay runs only in a real terminal. When porting their callers, leave out the `emuTerm` argument of `CPEngine.init` and the `emuterm` argument of the examples and games. `CPJLineTerminal` uses `CPGuiLog` as the root log. In Go the root log is `RootLog()`, which writes to a file.
 - The engine and games must never print to stdout or stderr while the terminal is open, because it corrupts the screen. Use `Log`.
@@ -110,8 +110,8 @@ Public functions that are left out for now are "To port" entries in the notes be
 | 72 | `CPTextInputSprite.scala` | `text_input_sprite.go` | todo |  |
 | 73 | `CPTileMapper.scala` | `tile_mapper.go` | todo |  |
 | 74 | `CPTitlePanelSprite.scala` | `title_panel_sprite.go` | todo |  |
-| 75 | `prefabs/shaders/CPDurationShader.scala` | `duration_shader.go` | todo |  |
-| 76 | `prefabs/shaders/CPFadeOutShader.scala` | `fade_out_shader.go` | todo |  |
+| 75 | `prefabs/shaders/CPDurationShader.scala` | `duration_shader.go` | done |  |
+| 76 | `prefabs/shaders/CPFadeOutShader.scala` | `fade_out_shader.go` | done |  |
 | 77 | `CPBubbleSprite.scala` | `bubble_sprite.go` | todo |  |
 | 78 | `impl/layout/CPLayoutCompiler.scala` | `internal/layout/compiler.go` | todo | `CPLayoutSprite` |
 | 79 | `CPLayoutSprite.scala` | `layout_sprite.go` | todo |  |
@@ -127,15 +127,15 @@ Public functions that are left out for now are "To port" entries in the notes be
 | 84 | `prefabs/particles/CPConfettiEmitter.scala` | `prefabs/particles/confetti_emitter.go` | todo |  |
 | 85 | `prefabs/shaders/CPBeatShader.scala` | `prefabs/shaders/beat_shader.go` | todo |  |
 | 86 | `prefabs/shaders/CPBorderShader.scala` | `prefabs/shaders/border_shader.go` | todo |  |
-| 87 | `prefabs/shaders/CPFadeInShader.scala` | `prefabs/shaders/fade_in_shader.go` | todo |  |
+| 87 | `prefabs/shaders/CPFadeInShader.scala` | `prefabs/shaders/fade_in_shader.go` | done |  |
 | 88 | `prefabs/shaders/CPFlashlightShader.scala` | `prefabs/shaders/flashlight_shader.go` | todo |  |
 | 89 | `prefabs/shaders/CPRandomFadeInShader.scala` | `prefabs/shaders/random_fade_in_shader.go` | todo |  |
-| 90 | `prefabs/shaders/CPShimmerShader.scala` | `prefabs/shaders/shimmer_shader.go` | todo |  |
-| 91 | `prefabs/scenes/CPFadeShimmerLogoScene.scala` | `prefabs/scenes/fade_shimmer_logo_scene.go` | todo |  |
-| 92 | `prefabs/shaders/CPSlideDirection.scala` | `prefabs/shaders/slide_direction.go` | todo |  |
-| 93 | `prefabs/shaders/CPSlideInShader.scala` | `prefabs/shaders/slide_in_shader.go` | todo |  |
-| 94 | `prefabs/shaders/CPSlideOutShader.scala` | `prefabs/shaders/slide_out_shader.go` | todo |  |
-| 95 | `prefabs/scenes/CPSlideShimmerLogoScene.scala` | `prefabs/scenes/slide_shimmer_logo_scene.go` | todo |  |
+| 90 | `prefabs/shaders/CPShimmerShader.scala` | `prefabs/shaders/shimmer_shader.go` | done |  |
+| 91 | `prefabs/scenes/CPFadeShimmerLogoScene.scala` | `prefabs/scenes/fade_shimmer_logo_scene.go` | done |  |
+| 92 | `prefabs/shaders/CPSlideDirection.scala` | `prefabs/shaders/slide_direction.go` | done |  |
+| 93 | `prefabs/shaders/CPSlideInShader.scala` | `prefabs/shaders/slide_in_shader.go` | done |  |
+| 94 | `prefabs/shaders/CPSlideOutShader.scala` | `prefabs/shaders/slide_out_shader.go` | done |  |
+| 95 | `prefabs/scenes/CPSlideShimmerLogoScene.scala` | `prefabs/scenes/slide_shimmer_logo_scene.go` | done |  |
 | 96 | `prefabs/shaders/CPSparkleShader.scala` | `prefabs/shaders/sparkle_shader.go` | todo |  |
 | 97 | `prefabs/shaders/CPStarStreakShader.scala` | `prefabs/shaders/star_streak_shader.go` | todo |  |
 
@@ -235,7 +235,7 @@ Public functions that are left out for now are "To port" entries in the notes be
 | --- | --- | --- | --- | --- |
 | 183 | `examples/animation/CPAnimationExample.scala` | `examples/animation/main.go` | todo |  |
 | 184 | `examples/camera/CPCameraExample.scala` | `examples/camera/main.go` | todo |  |
-| 185 | `examples/canvas/CPCanvasExample.scala` | `examples/canvas/main.go` | todo |  |
+| 185 | `examples/canvas/CPCanvasExample.scala` | `examples/canvas/main.go` | done |  |
 | 186 | `examples/dialog/CPDialogSupport.scala` | `examples/dialog/dialog_support.go` | todo |  |
 | 187 | `examples/dialog/CPDialogExample.scala` | `examples/dialog/main.go` | todo |  |
 | 188 | `examples/fonts/CPFontsExample.scala` | `examples/fonts/main.go` | todo |  |
@@ -245,7 +245,7 @@ Public functions that are left out for now are "To port" entries in the notes be
 | 192 | `examples/listbox/CPListBoxExample.scala` | `examples/listbox/main.go` | todo |  |
 | 193 | `examples/particle/CPParticleExample.scala` | `examples/particle/main.go` | todo |  |
 | 194 | `examples/shader/CPShaderExample.scala` | `examples/shader/main.go` | todo |  |
-| 195 | `examples/shader/CPSlideShaderExample.scala` | `examples/slideshader/main.go` | todo |  |
+| 195 | `examples/shader/CPSlideShaderExample.scala` | `examples/slideshader/main.go` | done |  |
 | 196 | `examples/sound/CPSoundExample.scala` | `examples/sound/main.go` | todo |  |
 | 197 | `examples/textinput/CPTextInputExample.scala` | `examples/textinput/main.go` | todo |  |
 | 198 | `examples/tilemapper/CPTileMapperExample.scala` | `examples/tilemapper/main.go` | todo |  |
@@ -857,3 +857,80 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - `CPAlienImage` is `images.Alien`, and `CPSpinningGlobeAniImage` is `ani.SpinningGlobe`. They are variables of the type `*ghostplay.Image`.
 - Some sizes in the Scala comments are wrong. The Go docs have the real ones.
 - The `preview...` main functions are replaced by `examples/preview`. Add each new image to its `previews` map, with the size of a frame for an animation.
+
+### CPDurationShader
+
+- `DurationShader` is a struct to embed. In Scala each shader with a number of frames (`CPFadeOutShader`, `CPFadeInShader`, `CPRandomFadeInShader`, `CPSlideInShader` and `CPSlideOutShader`) has its own copy of the frame counter, `start`, `setDuration`, `setOnFinish`, `isActive` and the loop over the pixels. In Go they are all in `DurationShader`, and the constructor arguments are in `DurationShaderOptions`.
+- `checkDuration` and `checkBgPixel` are part of `NewDurationShader` and `SetDuration`. They panic, where Scala throws.
+- `CPShimmerShader` and `CPSparkleShader` only use `checkDuration`. They measure time instead of counting frames, have no background pixel and can last forever, so they should not embed `DurationShader`.
+- `AutoStart` is false by default. In Scala it is true by default for all shaders with a number of frames, except for the ones that fade or slide out. Set it when porting their callers.
+- `start(onFinish)` is `SetOnFinish(onFinish)` and then `Start()`.
+- Bug in Scala that is fixed here: if `setDuration` makes an active effect shorter than the time that has passed, the shader throws or never ends. In Go the next frame is the last one.
+
+### CPFadeOutShader
+
+- `new CPFadeOutShader(true, 300, bgPx, onFinish)` is `NewFadeOutShader(DurationShaderOptions{EntireFrame: true, Duration: 300 * time.Millisecond, BgPx: bgPx, OnFinish: onFinish})`.
+- The Scala docs for `balance` are the wrong way around for this shader: 0 is the color of the pixel, and 1 is the background.
+- There is no Scala test.
+
+### CPFadeInShader
+
+- `new CPFadeInShader(true, 500, bgPx)` is `shaders.NewFadeInShader(ghostplay.DurationShaderOptions{EntireFrame: true, Duration: 500 * time.Millisecond, BgPx: bgPx, AutoStart: true})`. In Scala `autoStart` is true by default, see CPDurationShader.
+- There is no Scala test.
+
+### CPShimmerShader
+
+- `new CPShimmerShader(false, colors, 7, autoStart = true, skip)` is `shaders.NewShimmerShader(shaders.ShimmerOptions{Colors: colors, KeyFrame: 7, AutoStart: true, Skip: skip})`.
+- `durMs` is `Duration`, and 0 means that the effect has no end (`Long.MaxValue` in Scala). `onDuration` is `OnFinish`.
+- The constructor panics if there are no colors or `KeyFrame` is not positive. Scala throws later, in `render`.
+- Bugs in Scala that are fixed here:
+  - Between key frames Scala draws the pixels of the last key frame again. If the object has moved or changed its image since then, the old pixels are drawn at the old place. In Go only the colors are kept, and they move with the object. `skip` is called on each frame.
+  - With `autoStart` the duration is counted from the creation of the shader, so it can be over before the scene starts. In Go it is counted from the first frame.
+- There is no Scala test.
+
+### CPFadeShimmerLogoScene
+
+- `new CPFadeShimmerLogoScene(id, dim, bgPx, colors, nextSc)` is `scenes.NewFadeShimmerLogoScene(id, scenes.FadeShimmerLogoOptions{Dim: dim, BgPx: bgPx, Colors: colors, NextScene: nextSc})`. It returns a `*ghostplay.BaseScene`.
+- `fadeInMs`, `fadeOutMs` and `shimmerKeyFrame` are `FadeIn`, `FadeOut` and `KeyFrame`. 0 means the default value, which is the same as in Scala.
+- The logo is the one of GhostPlay instead of CosPlay. It is 62 characters wide.
+- Not ported: `skipFn`, which is public in Scala, but only the shimmer shader of the scene uses it.
+- The sprite with the logo and the shimmer shader is in `logo.go`, because `CPSlideShimmerLogoScene` uses the same one.
+- There is no Scala test.
+
+### CPCanvasExample
+
+- The alien is `images.Alien`. Scala has a copy of the same image in the example.
+- Ctrl-C also exits, because it is an ordinary key in GhostPlay. As in Scala, no key works while the logo is shown.
+- The panel is filled together with its border area. In Scala the border is left out, but it is drawn over anyway.
+
+### CPSlideDirection
+
+- `CPSlideDirection.LEFT_TO_RIGHT` is `shaders.SlideLeftToRight`, and so on. It is the zero value, because it is the default of the logo scene. `CPSlideDirection.values` is `SlideDirections()`, in another order.
+- `mkMatrix(dir, dim, maxFrmCnt)` is `dir.Matrix(dim, frames)`, which returns an `Array2D[int]`.
+- Bugs in Scala that are fixed here:
+  - `TOP_TO_BOTTOM` and `BOTTOM_TO_TOP` divide the time by the width instead of the height. In an area that is wider than high, all rows finish near the end of the effect, so there is hardly a slide. In an area that is higher than wide, the rows at the start of the slide are finished on the first frame.
+  - If the height is odd, the middle row of `HOR_COLLAPSE` and `HOR_EXPAND` is finished on the first frame. For `HOR_COLLAPSE` it should be the last one. `VER_COLLAPSE` and `VER_EXPAND` have the same bug with the middle column.
+- The matrices of the directions that are not random were compared with the output of the compiled Scala code for 7 sizes (2026-12-27). Apart from the fixed bugs, they are the same, except that a few pixels are finished one frame earlier or later, because Scala adds up rounding errors.
+- There is no Scala test.
+
+### CPSlideInShader, CPSlideOutShader
+
+- `new CPSlideInShader(dir, false, 500, bgPx)` is `shaders.NewSlideInShader(dir, ghostplay.DurationShaderOptions{Duration: 500 * time.Millisecond, BgPx: bgPx, AutoStart: true})`. `AutoStart` is true by default in Scala for the slide in, see CPDurationShader.
+- `CPSlideInShader.sigmoid(...)` and `CPSlideOutShader.sigmoid(...)` are the same functions with `Balance: ghostplay.SigmoidBalance`. It also works for the other shaders with a number of frames.
+- As in Scala, the second argument of `Balance` is the frame on which the pixel is finished, instead of the number of frames of the effect.
+- The Scala docs for `balance` are the wrong way around for `CPSlideOutShader`, as for `CPFadeOutShader`.
+- Bug in Scala that is fixed here: after `setDuration` the pixels are still finished on the frames for the old duration, if the shader was already used.
+- There is no Scala test.
+
+### CPSlideShimmerLogoScene
+
+- `new CPSlideShimmerLogoScene(id, dim, bgPx, colors, nextSc)` is `scenes.NewSlideShimmerLogoScene(id, scenes.SlideShimmerLogoOptions{Dim: dim, BgPx: bgPx, Colors: colors, NextScene: nextSc})`.
+- `slideInMs`, `slideInDir`, `slideOutMs`, `slideOutDir` and `shimmerKeyFrame` are `SlideIn`, `SlideInDir`, `SlideOut`, `SlideOutDir` and `KeyFrame`. The zero values mean the defaults, which are the same as in Scala.
+- For the logo and `skipFn` see CPFadeShimmerLogoScene.
+- There is no Scala test.
+
+### CPSlideShaderExample
+
+- The directions are played in the order of `SlideDirections()`, which starts with `LEFT_TO_RIGHT`. In Scala the first one is `HOR_COLLAPSE`.
+- As in Scala, the image stays visible without a label after the last direction.
+- Ctrl-C also exits, see CPCanvasExample.
