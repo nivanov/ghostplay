@@ -1,0 +1,250 @@
+<div align="center">
+
+<img src="docs/media/hero.webp" width="100%" alt="The GhostPlay logo in ASCII art with three floating ghosts and a starry background">
+
+**Write games that run in the terminal: sprites, shaders, particles, cameras and sound, all in Go.**
+
+[![Go 1.27+](https://img.shields.io/badge/Go-1.27%2B-00ADD8?style=flat-square&logo=go&logoColor=white)](go.mod)
+[![No cgo](https://img.shields.io/badge/cgo-not%20needed-b79cff?style=flat-square)](#requirements)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-ff7ac6?style=flat-square)](LICENSE)
+
+[Play](#play-the-games) · [Examples](#explore-the-examples) · [Your first game](#write-your-first-game) · [What's in the engine](#whats-in-the-engine)
+
+</div>
+
+Everything on this page was recorded from a running GhostPlay program, including the banner. Each picture is a grid of colored characters that the engine draws 30 times per second.
+
+## Play the games
+
+```sh
+git clone https://github.com/nivanov/ghostplay.git
+cd ghostplay
+go run ./games/bird
+```
+
+<table>
+<tr>
+<td width="50%"><img src="docs/media/bird.webp" alt="Ascii Bird: a bird flies between pipes over a city at night"></td>
+<td width="50%"><img src="docs/media/snake.webp" alt="Ascii Snake: a snake chases yams, and confetti flies when it eats one"></td>
+</tr>
+<tr>
+<td align="center"><b>Bird</b><br><code>go run ./games/bird</code></td>
+<td align="center"><b>Snake</b><br><code>go run ./games/snake</code></td>
+</tr>
+<tr>
+<td><img src="docs/media/pong.webp" alt="Ascii Pong: two paddles, a glowing ball and a boost sign"></td>
+<td><img src="docs/media/macarena.webp" alt="ASCII Macarena: five stick figures dance below a title that flashes to the beat"></td>
+</tr>
+<tr>
+<td align="center"><b>Pong</b><br><code>go run ./games/pong</code></td>
+<td align="center"><b>Macarena</b><br><code>go run ./games/macarena</code></td>
+</tr>
+</table>
+
+All four have sound, so turn it up.
+
+| Game | Goal | Keys | Terminal size |
+| --- | --- | --- | --- |
+| Bird | Fly between the pipes | <kbd>Space</kbd> start and flap, <kbd>Enter</kbd> try again | 120x40 |
+| Snake | Eat 100 yams without biting yourself or the border | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> turn | 80x24 |
+| Pong | Get 10 points before the computer does | <kbd>Enter</kbd> start, <kbd>Space</kbd> serve, <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd> move | 80x24, or 80x37 to see the whole title screen |
+| Macarena | Get everybody dancing | <kbd>1</kbd> to <kbd>5</kbd> start and stop a dancer | 100x23 |
+
+<kbd>Q</kbd> quits every game. In Bird, Snake and Pong, <kbd>Ctrl</kbd>+<kbd>A</kbd> turns the sound on and off.
+
+> [!TIP]
+> Press <kbd>Ctrl</kbd>+<kbd>Q</kbd> in any game or example to see the frame rate, and <kbd>F12</kbd> to save the screen as a [REXPaint](https://www.gridsagegames.com/rexpaint/) `.xp` file.
+
+## Explore the examples
+
+There are 17 small programs in [`examples/`](examples). Each one is about one part of the engine, and is a good place to copy code from.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/media/camera.webp" alt="A UFO flies past palm trees and mountains while the camera follows it"></td>
+<td width="50%"><img src="docs/media/video.webp" alt="An ASCII video of a tunnel that changes colors with the music"></td>
+</tr>
+<tr>
+<td align="center">A camera that follows a UFO, with parallax mountains<br><code>go run ./examples/camera</code></td>
+<td align="center">ASCII video with colors that follow the music<br><code>go run ./examples/video</code></td>
+</tr>
+<tr>
+<td><img src="docs/media/particle.webp" alt="A TNT barrel explodes into colored characters"></td>
+<td><img src="docs/media/canvas.webp" alt="Filled shapes, a circle with a rotating radius, flickering text and a panel"></td>
+</tr>
+<tr>
+<td align="center">Particles. Press <kbd>Space</kbd> to blow up the TNT<br><code>go run ./examples/particle</code></td>
+<td align="center">Lines, fills, circles, text and borders on a canvas<br><code>go run ./examples/canvas</code></td>
+</tr>
+<tr>
+<td><img src="docs/media/shader.webp" alt="A lamp moves around and lights up the dots of the background"></td>
+<td><img src="docs/media/slideshader.webp" alt="A block of characters slides in and out in different directions"></td>
+</tr>
+<tr>
+<td align="center">A lamp with a custom light shader<br><code>go run ./examples/shader</code></td>
+<td align="center">Slide transitions in 13 directions<br><code>go run ./examples/slideshader</code></td>
+</tr>
+</table>
+
+<details>
+<summary><b>The other 11 examples</b></summary>
+<br>
+
+| Command | What you see | Terminal size |
+| --- | --- | --- |
+| `go run ./examples/animation` | A player that walks around with synchronized step sounds | 100x40 |
+| `go run ./examples/dialog` | A yes/no question, a login form and a confirmation | 100x40 |
+| `go run ./examples/fonts` | Multi-line text and a FIGlet font with three kinds of spacing | 100x36 |
+| `go run ./examples/imagecarousel` | The built-in images, one at a time | 100x45 |
+| `go run ./examples/imageformats` | Images from code, REXPaint files, text files and markup | 100x42 |
+| `go run ./examples/layout` | Panels that are placed relative to each other | 100x40 |
+| `go run ./examples/listbox` | A file chooser | 100x40 |
+| `go run ./examples/preview alien` | Any built-in image, animation or video. Run it without a name for the list | depends on the image |
+| `go run ./examples/sound` | A small music player | 85x11 |
+| `go run ./examples/textinput` | A login panel with a username and a password | 100x40 |
+| `go run ./examples/tilemapper` | A level that is built from a tile map | 80x42 |
+
+</details>
+
+The six examples with pictures need up to 100x50 characters. If something is cut off, make the window bigger or the font smaller.
+
+## Write your first game
+
+```sh
+mkdir boo && cd boo
+go mod init boo
+go get github.com/nivanov/ghostplay
+```
+
+Save this as `main.go`. It is a complete program: a ghost that moves with the arrow keys, a sparkling title, and confetti on <kbd>Space</kbd>.
+
+<img src="docs/media/hello.webp" width="640" alt="A ghost moves below the sparkling word BOO and throws confetti">
+
+```go
+package main
+
+import (
+	"log"
+
+	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/fonts"
+	"github.com/nivanov/ghostplay/prefabs/particles"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
+)
+
+var (
+	bgPx   = gp.NewPixelBg(' ', gp.ColorBlack, gp.ColorFromRGB(0x12101f))
+	colors = []gp.Color{gp.ColorCyan1, gp.ColorHotPink, gp.ColorGold1}
+
+	ghostImg = gp.ImageFromLines(gp.ArtLines(`
+		| .---.
+		|/ o o \
+		||  O  |
+		||     |
+		|'^v^v^'
+	`), func(ch rune, _, _ int) gp.Pixel { return gp.NewPixel(ch, gp.ColorWhite) }).TrimBg()
+)
+
+// ghost is a sprite that the player moves with the arrow keys.
+type ghost struct{ *gp.ImageSprite }
+
+func (g ghost) Update(ctx gp.SceneObjectContext) {
+	ev, _ := ctx.KeyboardEvent()
+	switch ev.Key {
+	case gp.KeyLeft:
+		g.SetX(g.X() - 2)
+	case gp.KeyRight:
+		g.SetX(g.X() + 2)
+	case gp.KeyUp:
+		g.SetY(g.Y() - 1)
+	case gp.KeyDown:
+		g.SetY(g.Y() + 1)
+	}
+}
+
+func main() {
+	eng, err := gp.NewEngine(gp.NewGameInfo("Boo"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer eng.Close() // Restores the terminal.
+
+	title := gp.NewCenteredImageSprite(
+		fonts.ANSIShadow().Render("BOO!", gp.ColorHotPink).TrimBg(), gp.CenterHor,
+		gp.SpriteOptions{Y: 2, Shaders: []gp.Shader{
+			shaders.NewSparkleShader(shaders.SparkleOptions{Colors: colors, AutoStart: true}),
+		}},
+	)
+	player := ghost{gp.NewImageSprite(ghostImg, gp.SpriteOptions{X: 36, Y: 13, Z: 1})}
+	confetti := gp.NewParticleSprite([]gp.ParticleEmitter{
+		particles.NewConfettiEmitter(
+			func() (x, y int) { return player.Rect().CenterX(), player.Rect().CenterY() },
+			12, // Particles per frame.
+			particles.ConfettiOptions{
+				MaxAge: 20, Colors: colors, BgFg: gp.ColorBlack,
+				Char: func(int) rune { return gp.RandSymbol() },
+			},
+		),
+	}, gp.ParticleSpriteOptions{})
+
+	err = eng.StartGame(gp.NewScene("play", gp.MustDim(80, 24), bgPx,
+		title, player, confetti,
+		gp.NewKeySprite(func(gp.SceneObjectContext) { confetti.Reset(); confetti.Resume() }, gp.KeySpace),
+		gp.NewKeySprite(gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyCtrlC),
+	))
+	if err != nil {
+		log.Print(err)
+	}
+}
+```
+
+```sh
+go run .
+```
+
+How the parts fit together:
+
+- A game is a list of **scenes**, such as a title screen and a level. One is played at a time.
+- A scene has **scene objects**. On each frame the engine calls `Update` on every object, and then `Render`. Most objects are ready-made sprites, and you embed one to add your own behavior, like `ghost` above.
+- **Shaders** run after an object is drawn and change the characters on the screen. Attach one to a sprite, or to an off-screen sprite to change the whole frame.
+
+When you want to see a whole game, read [`games/snake`](games/snake). To browse the API, run `go doc -all github.com/nivanov/ghostplay | less`.
+
+## What's in the engine
+
+| | |
+| --- | --- |
+| **Graphics** | 24-bit color, a canvas with z-order, lines, shapes, fills, antialiasing and borders |
+| **Sprites** | Images, labels, animations, videos, particles, speech bubbles, text inputs, list boxes and panels |
+| **Shaders** | Fade, slide, shimmer, sparkle, flashlight, border, star streak and beat, plus your own |
+| **Scenes** | Scene switching, collision detection, keyboard focus, layouts and tile maps |
+| **Camera** | Scenes bigger than the screen, and a camera that follows any object |
+| **Sound** | WAV, MP3, OGG and FLAC, many at once, with fades, loops, volume, balance and speed |
+| **Images** | REXPaint `.xp` and `.csv`, plain text, or art in your Go code |
+| **Debugging** | A log file for each game in `~/.ghostplay`, an FPS overlay and screenshots |
+
+These assets are in the module, so you can start without drawing anything:
+
+- **277 FIGlet fonts** in [`prefabs/fonts`](prefabs/fonts)
+- **68 images and 16 animations** in [`prefabs/images`](prefabs/images)
+- **Shaders, confetti, a video and intro scenes** in the other folders of [`prefabs`](prefabs)
+
+## Requirements
+
+- Go 1.27 or newer. You don't need a C compiler, because GhostPlay builds without cgo on macOS, Linux and Windows.
+- A terminal with 24-bit color. If yours has only 256 colors, set `GHOSTPLAY_FORCE_8BIT_COLOR=true`.
+- An audio device is optional. Without one the games run silently.
+
+## Development
+
+```sh
+gofmt -l .
+go vet ./...
+go test ./...
+```
+
+GhostPlay is a Go port of CosPlay, a [game engine for Scala 3](https://cosplayengine.com). [MIGRATION.md](MIGRATION.md) has the status of each file, and the reasons for everything that was left out.
+
+## License
+
+[Apache 2.0](LICENSE). Copyright (C) 2027 Rowan Games, Inc.
