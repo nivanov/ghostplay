@@ -98,18 +98,18 @@ Public functions that are left out for now are "To port" entries in the notes be
 | 60 | `CPCenteredImageSprite.scala` | `centered_image_sprite.go` | done |  |
 | 61 | `CPFont.scala` | `font.go` | done |  |
 | 62 | `CPFIGLetFont.scala` | `figlet_font.go`, `prefabs/fonts/fonts.go` | done |  |
-| 63 | `CPListBoxSprite.scala` | `list_box_sprite.go` | todo |  |
+| 63 | `CPListBoxSprite.scala` | `list_box_sprite.go` | done |  |
 | 64 | `CPParticle.scala` | `particle.go` | done |  |
 | 65 | `CPParticleEmitter.scala` | `particle_emitter.go` | done |  |
 | 66 | `CPParticleSprite.scala` | `particle_sprite.go` | done |  |
-| 67 | `CPSingletonSprite.scala` | `singleton_sprite.go` | todo |  |
-| 68 | `CPSpacerSprite.scala` | `spacer_sprite.go` | todo |  |
-| 69 | `CPStaticImageSprite.scala` | `static_image_sprite.go` | todo |  |
+| 67 | `CPSingletonSprite.scala` | `singleton_sprite.go` | done |  |
+| 68 | `CPSpacerSprite.scala` | `spacer_sprite.go` | done |  |
+| 69 | `CPStaticImageSprite.scala` | none (`ImageSprite`) | not ported |  |
 | 70 | `CPSystemFont.scala` | `system_font.go` | done |  |
-| 71 | `CPLabelSprite.scala` | `label_sprite.go` | todo |  |
-| 72 | `CPTextInputSprite.scala` | `text_input_sprite.go` | todo |  |
-| 73 | `CPTileMapper.scala` | `tile_mapper.go` | todo |  |
-| 74 | `CPTitlePanelSprite.scala` | `title_panel_sprite.go` | todo |  |
+| 71 | `CPLabelSprite.scala` | `label_sprite.go` | done |  |
+| 72 | `CPTextInputSprite.scala` | `text_input_sprite.go` | done |  |
+| 73 | `CPTileMapper.scala` | `tile_mapper.go` | done |  |
+| 74 | `CPTitlePanelSprite.scala` | `title_panel_sprite.go` | done |  |
 | 75 | `prefabs/shaders/CPDurationShader.scala` | `duration_shader.go` | done |  |
 | 76 | `prefabs/shaders/CPFadeOutShader.scala` | `fade_out_shader.go` | done |  |
 | 77 | `CPBubbleSprite.scala` | `bubble_sprite.go` | done |  |
@@ -233,24 +233,24 @@ Public functions that are left out for now are "To port" entries in the notes be
 
 | # | Scala file | Go file | Status | Uses later files |
 | --- | --- | --- | --- | --- |
-| 183 | `examples/animation/CPAnimationExample.scala` | `examples/animation/main.go` | todo |  |
-| 184 | `examples/camera/CPCameraExample.scala` | `examples/camera/main.go` | todo |  |
+| 183 | `examples/animation/CPAnimationExample.scala` | `examples/animation/main.go` | done |  |
+| 184 | `examples/camera/CPCameraExample.scala` | `examples/camera/main.go` | done |  |
 | 185 | `examples/canvas/CPCanvasExample.scala` | `examples/canvas/main.go` | done |  |
-| 186 | `examples/dialog/CPDialogSupport.scala` | `examples/dialog/dialog_support.go` | todo |  |
-| 187 | `examples/dialog/CPDialogExample.scala` | `examples/dialog/main.go` | todo |  |
-| 188 | `examples/fonts/CPFontsExample.scala` | `examples/fonts/main.go` | todo |  |
-| 189 | `examples/image/CPImageCarouselExample.scala` | `examples/imagecarousel/main.go` | todo |  |
-| 190 | `examples/image/CPImageFormatsExample.scala` | `examples/imageformats/main.go` | todo |  |
-| 191 | `examples/layout/CPLayoutExample.scala` | `examples/layout/main.go` | todo |  |
-| 192 | `examples/listbox/CPListBoxExample.scala` | `examples/listbox/main.go` | todo |  |
-| 193 | `examples/particle/CPParticleExample.scala` | `examples/particle/main.go` | todo |  |
+| 186 | `examples/dialog/CPDialogSupport.scala` | `examples/dialog/dialog_support.go` | done |  |
+| 187 | `examples/dialog/CPDialogExample.scala` | `examples/dialog/main.go` | done |  |
+| 188 | `examples/fonts/CPFontsExample.scala` | `examples/fonts/main.go` | done |  |
+| 189 | `examples/image/CPImageCarouselExample.scala` | `examples/imagecarousel/main.go` | done |  |
+| 190 | `examples/image/CPImageFormatsExample.scala` | `examples/imageformats/main.go` | done |  |
+| 191 | `examples/layout/CPLayoutExample.scala` | `examples/layout/main.go` | done |  |
+| 192 | `examples/listbox/CPListBoxExample.scala` | `examples/listbox/main.go` | done |  |
+| 193 | `examples/particle/CPParticleExample.scala` | `examples/particle/main.go` | done |  |
 | 194 | `examples/shader/CPShaderExample.scala` | `examples/shader/main.go` | done |  |
 | 195 | `examples/shader/CPSlideShaderExample.scala` | `examples/slideshader/main.go` | done |  |
-| 196 | `examples/sound/CPSoundExample.scala` | `examples/sound/main.go` | todo |  |
-| 197 | `examples/textinput/CPTextInputExample.scala` | `examples/textinput/main.go` | todo |  |
-| 198 | `examples/tilemapper/CPTileMapperExample.scala` | `examples/tilemapper/main.go` | todo |  |
-| 199 | `examples/video/CPVideoClip.scala` | `examples/video/video_clip.go` | todo |  |
-| 200 | `examples/video/CPVideoExample.scala` | `examples/video/main.go` | todo |  |
+| 196 | `examples/sound/CPSoundExample.scala` | `examples/sound/main.go` | done |  |
+| 197 | `examples/textinput/CPTextInputExample.scala` | `examples/textinput/main.go` | done |  |
+| 198 | `examples/tilemapper/CPTileMapperExample.scala` | `examples/tilemapper/main.go` | done |  |
+| 199 | `examples/video/CPVideoClip.scala` | `examples/video/video_clip.go` | done |  |
+| 200 | `examples/video/CPVideoExample.scala` | `examples/video/main.go` | done |  |
 
 ## Games
 
@@ -814,7 +814,7 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
   - `play` or `loop` during a fade-out doesn't cancel it, so the sound stops soon after.
   - `setVolume` during a fade is overwritten by the fade, and a second `fadeIn` during a fade-in makes the sound quieter for good.
   - `getVolume` can be outside of the range from 0 to 1 after `adjustVolume`.
-- There is no Scala test. The example (`CPSoundExample`) needs `CPTitlePanelSprite` and the shaders first.
+- There is no Scala test. The example is `examples/sound`.
 
 ### CPFont
 
@@ -1133,3 +1133,99 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
   - The position of the computer's score is calculated with the height of the image instead of its width.
   - Turning the sound off doesn't stop the sounds for a boost and a missed ball.
 - There is no Scala test.
+
+### CPStaticImageSprite
+
+- Not ported, because `ImageSprite` does the same. `CPStaticImageSprite(x, y, z, img)` is `NewImageSprite(img, SpriteOptions{X: x, Y: y, Z: z})`.
+
+### CPLabelSprite
+
+- `new CPLabelSprite(x, y, z, text, fg)` is `NewLabelSprite(text, fg, LabelOptions{}, SpriteOptions{X: x, Y: y, Z: z})`. With a background color it is `NewLabelSpriteBg(text, fg, bg, ...)`. `font` and `skin` are in `LabelOptions`.
+- Bug in Scala that is fixed here: the constructor with an ID, a text and two colors ignores the background color.
+- There is no Scala test.
+
+### CPSingletonSprite
+
+- `new CPSingletonSprite(fun = f)` is `NewSingletonSprite(f, SingletonOptions{})`. `isMon` is `InMonitor`, and `CPSingletonScope.GAME` is `SingletonGame`, and so on.
+- Bug in Scala that is fixed here: with `isMon` and the scope `OBJECT` the function is never called, because `update` marks the sprite as used before `monitor` is called.
+- There is no Scala test.
+
+### CPSpacerSprite
+
+- `CPSpacerSprite(w, h)` is `NewSpacerSprite(MustDim(w, h), SpriteOptions{})`. `setSize` is `SetDim(MustDim(w, h))`.
+- There is no Scala test.
+
+### CPTitlePanelSprite
+
+- It is `NewTitlePanelSprite(dim, TitlePanelOptions{Bg: bg, Border: border, Title: title, BorderSkin: skin}, SpriteOptions{...})`. The border characters and colors are in a `Border`, see `NewBorder`.
+- The skin gets the pixel first, then the coordinates, as in the other functions of the engine. It is not called for the title.
+- There is no Scala test.
+
+### CPTileMapper
+
+- `CPTileMapper.layout(x, y, map, tileDim, mapping)` is `LayoutTiles(x, y, tileMap, tileDim, tile)`.
+- There is no Scala test.
+
+### CPListBoxSprite
+
+- `CPListBoxElement` and `CPListBoxModel` are the generic interfaces `ListBoxElement[T]` and `ListBoxModel[T]`. `getSelectedValue` is the function `SelectedValue(m)`.
+- `NewListBoxSprite(model, dim, ListBoxOptions[T]{OnKey: f, SelSkin: skin}, SpriteOptions{...})`. Both functions are optional. It panics if the width or height is 0.
+- Bug in Scala that is fixed here: with a selection index of -1 the list starts at the element -1.
+- There is no Scala test.
+
+### CPTextInputSprite
+
+- `NewTextInputSprite(visLen, maxBuf, onSkin, offSkin, TextInputOptions{...}, SpriteOptions{...})`. The initial text, `next`, `prev`, the keys and the key filter are in `TextInputOptions`.
+- `getResult` is `Result()`, which returns the key, the text and whether it was submitted. `getCurrentText` is `Text()`. `clear(s)` is `SetInitText(s)` and `Clear()`. `Next()` and `Prev()` return "" if there is none.
+- As in Scala, all text inputs get the keys while no object has the focus.
+- Bug in Scala that is fixed here: if the buffer is full and the cursor is not at its end, typing makes the text longer than `maxBuf`.
+- There is no Scala test.
+
+### CPListBoxExample
+
+- Ctrl-C also exits, see CPCanvasExample.
+- Bugs in Scala that are fixed here: the example throws for an empty directory and for one that can't be read. In Go such a directory is not opened if it can't be read, and at the start this is an error.
+- The test is for reading a directory. There is no Scala test.
+
+### CPLayoutExample, CPFontsExample
+
+- The FIGlet text is `GhostPlay` instead of `CosPlay`.
+- Ctrl-C also exits, see CPCanvasExample.
+
+### CPTextInputExample
+
+- Ctrl-C exits. Scala has no key for it. The text inputs are embedded in a type that handles Ctrl-C, because other objects get no keys while a text input has the focus.
+
+### CPDialogSupport, CPDialogExample
+
+- The `onStart` arguments are left out, because the example doesn't use them.
+- Ctrl-C also exits, see CPTextInputExample.
+- Bug in Scala that is fixed here: `[ESC]` has no brackets in the dialog after a cancel.
+
+### CPAnimationExample, CPCameraExample
+
+- Ctrl-C also exits, but without the fade-out of Q.
+- For the animation of the player while a key is held down see CPAnimationSprite.
+
+### CPParticleExample
+
+- The explosion is a `particles.ConfettiEmitter` with the same numbers. Scala has its own particle and emitter in the example, with the same code as the confetti.
+- `[CTRL-L] Log` is left out of the help line, because `CPGuiLog` is not ported. This is also done in the image carousel and video examples.
+- Ctrl-C also exits, see CPCanvasExample.
+
+### CPSoundExample
+
+- The music is in FLAC files instead of WAV files (110 MB in Scala, 65 MB here). The samples are the same. The files are still large, because they are embedded in the binary.
+- Ctrl-C also exits, see CPCanvasExample.
+
+### CPImageCarouselExample, CPImageFormatsExample, CPTileMapperExample
+
+- `guitar.txt` is copied for the image formats example, because it uses other colors than `images.Guitar`.
+- The tiles are added in reverse order, as in Scala, so that the alien is in front of the bricks.
+- Ctrl-C also exits, see CPCanvasExample.
+
+### CPVideoClip, CPVideoExample
+
+- `CPVideoClip` is `tunnel`. The music is the same FLAC file as in the sound example.
+- The test checks that there are 40 frames of the same size. There is no Scala test.
+- Ctrl-C also exits, see CPCanvasExample.
