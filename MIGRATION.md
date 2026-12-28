@@ -57,9 +57,9 @@ Statuses: `todo`, `partial`, `done`, `not ported` (decided not to port). For fil
 | 31 | `impl/CPContainer.scala` | `container.go` | done |  |
 | 32 | `CPLog.scala` | `log.go`, `log_file.go` | partial | `CPAsciiTable`, `CPEngine` |
 | 33 | `CPBaseContext.scala` | `base_context.go` | todo |  |
-| 34 | `CPImage.scala` | `image.go` | todo | `CPArrayImage`, `CPCanvas`, `CPScene`, `CPImageSprite`, `CPKeyboardSprite`, `CPAnimation`, `CPAnimationSprite`, `CPEngine` |
-| 35 | `CPArrayImage.scala` | `array_image.go` | todo |  |
-| 36 | `CPCanvas.scala` | `canvas.go` | todo |  |
+| 34 | `CPImage.scala` | `image.go` | partial | `CPScene`, `CPImageSprite`, `CPKeyboardSprite`, `CPAnimation`, `CPAnimationSprite`, `CPEngine` |
+| 35 | `CPArrayImage.scala` | `array_image.go` | done |  |
+| 36 | `CPCanvas.scala` | `canvas.go` | done |  |
 | 37 | `CPAsciiTable.scala` | `ascii_table.go` | todo |  |
 | 38 | `CPScreen.scala` | `screen.go` | todo |  |
 | 39 | `CPTerminal.scala` | `terminal.go` | todo |  |
@@ -282,7 +282,7 @@ Port each test file with the source file in the "Port with" column, which is the
 | `CPTestEngine.scala` | `CPEngine.scala` |  | todo |
 | `CPArtPolylineApp.scala` | `CPCanvasSprite.scala` |  | todo |
 | `CPFIGLetFontTests.scala` | `CPFIGLetFont.scala` |  | todo |
-| `CPImageTests.scala` | `CPSystemFont.scala` |  | todo |
+| `CPImageTests.scala` | `CPSystemFont.scala` | `image_test.go` | done |
 | `impl/layout/CPLayoutTests.scala` | `impl/layout/CPLayoutCompiler.scala` |  | todo |
 | `CPBackgroundFillTest.scala` | `prefabs/images/ani/CPSpinningGlobeAniImage.scala` |  | todo |
 
@@ -410,6 +410,51 @@ Port each test file with the source file in the "Port with" column, which is the
 - The Scala docs for `addPixel` say that a pixel with a smaller z-index doesn't replace one with a larger z-index, but the code always replaces it. `CPCanvas` compares the z-indexes. The Go code does the same.
 - Outside the pane, `SetZPixel` of the array pane panics, as in Scala. `CPScreen` ignores such pixels, so keep its check when porting it.
 - `optPixel` is not in the interface. Only `CPScreen` uses it, so add it to `Screen`.
+
+### CPImage
+
+- `Image` is a struct with a function that returns the pixels, so there are no subclasses. `getPixel(x, y)` is `Pixel(x, y)`, `toArray2D` is `Array2D()`, `isSameAs` is `SamePixels` and `getOrigin` is `Origin()`.
+- `loop`, `loopHor`, `loopVert`, `foreach` and `exists` are loops over `img.Rect().Points()` or `PointsByColumn()`.
+- `load(path, skin)` is `LoadImage(fsys, name)` followed by `img.Skin(f)`. `fsys` is an `embed.FS` or `os.DirFS(dir)`. It also replaces `loadRexXp`, `loadRexCsv` and `loadTxt`, and picks the format by the file extension. Loading from a URL is not ported.
+- As in Scala, `Skin`, `HorFlip` and `VerFlip` don't store pixels. `copy(skin)` is `Skin(f).Copy()`.
+- `trimBg(isBgPx)` is `ReplaceBg(isBg, XRayPixel)`. There are no default background pixels, so pass `XRayPixel`.
+- Bugs in Scala that are fixed here:
+  - `isSameAs` returns true if only one pixel is the same.
+  - `resizeByDim` ignores `bgPx`, and the result is one row or column off if the difference in size is odd.
+  - `stitchBelow` and `stitchRight` throw with the default `bgPx`, because a canvas can't have a transparent background.
+  - `horFlip` and `verFlip` don't change an image with one pixel.
+- To do when `CPEngine` and the sprites are ported: `previewImage` and `previewAnimation`.
+- Not ported: `vertImage`, `horImage` and `copyRect`. They have no callers in Scala.
+
+### CPArrayImage
+
+- There is no separate type. The constructors are functions that return an `Image`:
+  - `new CPArrayImage(arr)` is `NewImage(arr)`.
+  - `new CPArrayImage(prepSeq(s), skin)` is `ImageFromLines(ArtLines(s), skin)`. `prepSeq('#', s, true)` is `ArtLinesMargin('#', s)`.
+  - `new CPArrayImage(s, fg)` is `ImageFromPixels(StyledString(s, fg))`, and with a background color `StyledStringBg`.
+  - `CPArrayImage(pxs, spacePx, align)` is `ImageFromText`. The alignments -1, 0, 1 and 2 are `AlignLeft`, `AlignCenter`, `AlignRight` and `AlignNone`.
+- A Go raw string can't contain a backtick. For art with backticks, join raw strings with the backtick in double quotes.
+- `prepPadSeq(len, s)` is `PadLines(ArtLines(s), len)`.
+- Not ported: `prepSeq` with `trim = false`. It has no callers in Scala.
+
+### CPCanvas
+
+- Overloads for one pixel, several pixels and a function are one method with a `PixelFunc`. `SolidPixel(px)` and `CyclePixels(pxs...)` return such functions. Overloads for coordinates and dimensions are one method with a `Rect`, for example `RectFromPoints(Int2{x1, y1}, Int2{x2, y2})`.
+- `CPCanvas(dim, bgPx)` is `NewCanvas`. `new CPCanvas(pane, clip)` is `newCanvas`, for `CPScreen`.
+- `getZPixel` is `ZPixel`. `isValid(x, y)` is `c.Rect().Contains(x, y)`, `xMax` is `c.Rect().XMax()` and `xCenter` is `c.Rect().CenterX()`.
+- `drawString(x, y, z, s, fg)` is `DrawPixels(StyledString(s, fg), x, y, z)`.
+- `drawArtVector` is `DrawArtLine(start, VectorEnd(start, deg, length, xFactor, yFactor), ...)`, and `drawVector` is the same with `DrawLine`.
+- The factors, `densFactor` and `fillGaps` of `drawCircle` are in `CircleStyle`. `DefaultCircle` has the values 2, 1, 0.5 and true, which the Scala docs recommend.
+- `drawRectBorder` is `DrawBorder` with `NewBorder(chars, f)`, and `drawSimpleBorder` is `DrawBorder` with `SimpleBorder(vert, hor, corner)`. The title is drawn separately with `DrawPixels`. The skin function takes the pixel first, as in `Image.Skin`.
+- `capture()` is `Capture(c.Rect())`. Z-indexes are optional arguments.
+- Pixel functions are called once per drawn point. In Scala art lines and circles call them twice, and `fill` can call them several times for one point. The function for art lines gets the pixel with the character of the line.
+- Polylines with fewer than two points draw nothing. In Scala they throw.
+- Bugs in Scala that are fixed here:
+  - `antialias` changes the canvas while it checks the neighbors, so a circle gets different characters on its left and right sides. The canvas example uses it.
+  - `antialias`, `fill` and art lines throw if they go outside the canvas.
+  - `antialias` ignores the clipping region.
+- Lines, art lines, vectors, circles, `fill`, flips and the XP format were compared with the output of the compiled Scala code (2026-12-27), and they are the same.
+- Not ported: `copyRect` (it also uses the X offset for Y), `inversePixel`, `circlePixels`, `linePixels`, `vectorPixels`, `polylinePixels`, `artLinePixels`, `drawStyledString` and the line with separate end pixels. They have no callers in Scala. Add them when a caller needs them.
 
 ### CPLog
 
