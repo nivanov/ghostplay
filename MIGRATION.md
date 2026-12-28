@@ -1,6 +1,6 @@
-# Migration from CosPlay
+# Migration from Scala
 
-Port of CosPlay (Scala 3, commit `509da63`) to Go. Scala paths are relative to `org/cosplay` in the CosPlay source and test folders.
+Port of the Scala 3 engine (commit `509da63`) to Go. Scala paths are relative to the main package folder in the Scala source and test folders.
 
 Statuses: `todo`, `partial`, `done`. For files that are not `done`, the Go path is the plan and can change.
 
@@ -25,12 +25,12 @@ Statuses: `todo`, `partial`, `done`. For files that are not `done`, the Go path 
 | 1 | `CPAsset.scala` | `asset.go` | todo |  |
 | 2 | `CPCache.scala` | `cache.go` | todo |  |
 | 3 | `CPException.scala` | `exception.go` | todo |  |
-| 4 | `CPIntTuple.scala` | none (methods go on each type) | partial: `Dim` |  |
+| 4 | `CPIntTuple.scala` | none (methods go on each type) | partial: `Color` left |  |
 | 5 | `CPDim.scala` | `dim.go` | done |  |
-| 6 | `CPInsets.scala` | `insets.go` | todo |  |
+| 6 | `CPInsets.scala` | `insets.go` | done |  |
 | 7 | `CPCamera.scala` | `camera.go` | todo |  |
-| 8 | `CPInt2.scala` | `int2.go` | todo |  |
-| 9 | `CPInt4.scala` | `int4.go` | todo |  |
+| 8 | `CPInt2.scala` | `int2.go` | done |  |
+| 9 | `CPInt4.scala` | `int4.go` | done |  |
 | 10 | `CPKeyboardKey.scala` | `keyboard_key.go` | todo |  |
 | 11 | `CPKeyboardEvent.scala` | `keyboard_event.go` | todo |  |
 | 12 | `CPLifecycle.scala` | `lifecycle.go` | todo |  |
@@ -263,9 +263,9 @@ Port each test file with the source file in the "Port with" column, which is the
 | Scala test | Port with | Go file | Status |
 | --- | --- | --- | --- |
 | `CPDimTests.scala` | `CPDim.scala` | `dim_test.go` | done |
-| `CPInsetsTests.scala` | `CPInsets.scala` |  | todo |
-| `CPInt2Tests.scala` | `CPInt2.scala` |  | todo |
-| `CPInt4Tests.scala` | `CPInt4.scala` |  | todo |
+| `CPInsetsTests.scala` | `CPInsets.scala` | `insets_test.go` | done |
+| `CPInt2Tests.scala` | `CPInt2.scala` | `int2_test.go` | done |
+| `CPInt4Tests.scala` | `CPInt4.scala` | `int4_test.go` | done |
 | `CPColorTests.scala` | `CPColor.scala` |  | todo |
 | `impl/CPUtilsTests.scala` | `impl/CPUtils.scala` |  | todo |
 | `CPPixelTest.scala` | `CPPixel.scala` |  | todo |
@@ -293,3 +293,12 @@ Port each test file with the source file in the "Port with" column, which is the
 - `Compare` orders by area, like `compare` in Scala.
 - `CPDim.ZERO` is `Dim{}`, `copy` is assignment, and `nonEmpty` is `!d.IsEmpty()`.
 - Not ported: `wF`, `hF`, `arity`, `ints`, `isOne`, `isWhole`, `isPositive`, comparisons with a single int, and arithmetic with other tuple types. Add them when a caller needs them.
+
+### CPInt2, CPInt4 and CPInsets
+
+- They are plain structs with exported fields, because any values are valid. Only `Div` and `DivInt` return an error, for division by zero.
+- `Int2` has `X` and `Y` only. In Scala they are the same values as `i1` and `i2`.
+- `ONE`, `NEG_ONE`, `ZERO` and `TWO_ONE` are written as values, such as `Int2{1, 1}`, `Insets{}` or `NewInsets(2, 1)`.
+- `horOffset` and `verOffset` are `Horizontal` and `Vertical`. `withHor` and `withVert` are `WithHorizontal` and `WithVertical`.
+- `Int2.Compare` and `Int4.Compare` go value by value, like `compare` in Scala.
+- Not ported: `arity`, `ints`, `isOne`, comparisons with a single int, value-by-value comparisons between tuples, arithmetic between different tuple types, and the `CPInt4` constructors and conversions that mix pairs and ints. Add them when a caller needs them.

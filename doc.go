@@ -15,7 +15,7 @@
  * limitations under the License.
  */
 
-// Package ghostplay is a 2D ASCII game engine, ported from CosPlay.
+// Package ghostplay is a 2D ASCII game engine.
 package ghostplay
 
 /*

@@ -118,7 +118,7 @@ func (d Dim) Mul(other Dim) Dim { return Dim{d.w * other.w, d.h * other.h} }
 // returns an error if either of them is zero.
 func (d Dim) Div(other Dim) (Dim, error) {
 	if other.IsEmpty() {
-		return Dim{}, errDimDivByZero
+		return Dim{}, errDivByZero
 	}
 	return Dim{d.w / other.w, d.h / other.h}, nil
 }
@@ -139,7 +139,7 @@ func (d Dim) MulInt(n int) (Dim, error) { return NewDim(d.w*n, d.h*n) }
 // an error if n is zero or either result is negative.
 func (d Dim) DivInt(n int) (Dim, error) {
 	if n == 0 {
-		return Dim{}, errDimDivByZero
+		return Dim{}, errDivByZero
 	}
 	return NewDim(d.w/n, d.h/n)
 }
@@ -147,4 +147,4 @@ func (d Dim) DivInt(n int) (Dim, error) {
 // String returns the dimension as "[WxH]".
 func (d Dim) String() string { return fmt.Sprintf("[%dx%d]", d.w, d.h) }
 
-var errDimDivByZero = errors.New("dimension division by zero")
+var errDivByZero = errors.New("division by zero")
