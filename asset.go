@@ -43,4 +43,5 @@ type Asset interface {
 var (
 	_ Asset = (*Image)(nil)
 	_ Asset = (*Sound)(nil)
+	_ Font  = (*FIGletFont)(nil)
 )

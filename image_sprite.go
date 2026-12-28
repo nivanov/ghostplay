@@ -31,16 +31,16 @@ package ghostplay
 */
 
 // ImageSprite is a sprite that shows an image. The image and the position can be changed at any
-// time. Create it with [NewImageSprite].
+// time. Create it with [NewImageSprite]. For an image in the center there is [CenteredImageSprite].
 //
 // To move the sprite or change it in other ways during the game, embed it and define Update. This
-// one is always in the center, also when the size of the scene changes:
+// one is always in the bottom right corner, also when the size of the scene changes:
 //
 //	type logo struct{ *ghostplay.ImageSprite }
 //
 //	func (l logo) Update(ctx ghostplay.SceneObjectContext) {
 //		canv, img := ctx.Canvas(), l.Image()
-//		l.SetXY((canv.Width()-img.Width())/2, (canv.Height()-img.Height())/2)
+//		l.SetXY(canv.Width()-img.Width(), canv.Height()-img.Height())
 //	}
 //
 //	obj := logo{ghostplay.NewImageSprite(img, ghostplay.SpriteOptions{ID: "logo"})}

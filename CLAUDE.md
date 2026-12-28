@@ -6,6 +6,8 @@ Port of CosPlay, the Scala 3 ASCII game engine in ../cosplay, to Go.
 - Scala source: ../cosplay/modules/cosplay/src/main/scala/org/cosplay
 - Scala tests: ../cosplay/modules/cosplay/src/test/scala/org/cosplay
 - Read the Scala file and its tests before porting. Match its behavior.
+- This is an engine for games that are not written yet. Port the whole public API and all built-in assets of a file, also those without callers in the Scala code. "No callers" is never a reason to leave something out.
+- Leave something out only if Go or the engine already has an equivalent, it is a Scala or JVM detail, it is private code that nothing needs, or the user decided it. Write the reason in MIGRATION.md.
 - Update MIGRATION.md after each file (Scala file -> Go file -> status). Create it if it is missing.
 
 ## Layout
@@ -13,7 +15,7 @@ Port of CosPlay, the Scala 3 ASCII game engine in ../cosplay, to Go.
 - Repo root: the engine, one flat package named `ghostplay`
 - internal/: term, ansi, audio, layout. Must not import the root package.
 - prefabs/, examples/, games/: each example and game has its own folder with a main.go
-- Assets go in or below the folder of the package that embeds them (`go:embed` can't read parent folders). Copy only the assets in use.
+- Assets go in or below the folder of the package that embeds them (`go:embed` can't read parent folders). Copy all assets of the engine and prefabs. An example or game has only its own assets.
 
 ## Go conventions
 
