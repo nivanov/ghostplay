@@ -544,8 +544,9 @@ func PreviewImageBg(img *Image, bgPx Pixel) error {
 	return preview("Image Preview", img.Dim(), bgPx, NewImageSprite(img, previewOptions))
 }
 
-// preview plays a game that shows only obj, which has previewOptions and the size dim.
-func preview(name string, dim Dim, bgPx Pixel, obj SceneObject) error {
+// preview plays a game that shows only the given objects. They are in an area with the size dim, whose
+// top left corner is the position in previewOptions.
+func preview(name string, dim Dim, bgPx Pixel, objs ...SceneObject) error {
 	info := NewGameInfo(name)
 	if bg, ok := bgPx.Bg(); ok {
 		info.TermBg = bg
@@ -555,11 +556,11 @@ func preview(name string, dim Dim, bgPx Pixel, obj SceneObject) error {
 		return err
 	}
 	defer eng.Close()
-	return eng.StartGame(newPreviewScene(dim, bgPx, obj))
+	return eng.StartGame(newPreviewScene(dim, bgPx, objs...))
 }
 
-func newPreviewScene(dim Dim, bgPx Pixel, obj SceneObject) *BaseScene {
+func newPreviewScene(dim Dim, bgPx Pixel, objs ...SceneObject) *BaseScene {
 	margins := MustDim(2*previewMargin, 2*previewMargin)
 	quit := NewKeySprite(SceneObjectContext.ExitGame, KeyLoQ, KeyUpQ, KeyCtrlC)
-	return NewScene("preview", dim.Add(margins), bgPx, obj, quit)
+	return NewScene("preview", dim.Add(margins), bgPx, append(objs, quit)...)
 }

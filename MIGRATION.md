@@ -112,12 +112,12 @@ Public functions that are left out for now are "To port" entries in the notes be
 | 74 | `CPTitlePanelSprite.scala` | `title_panel_sprite.go` | todo |  |
 | 75 | `prefabs/shaders/CPDurationShader.scala` | `duration_shader.go` | done |  |
 | 76 | `prefabs/shaders/CPFadeOutShader.scala` | `fade_out_shader.go` | done |  |
-| 77 | `CPBubbleSprite.scala` | `bubble_sprite.go` | todo |  |
-| 78 | `impl/layout/CPLayoutCompiler.scala` | `internal/layout/compiler.go` | todo | `CPLayoutSprite` |
-| 79 | `CPLayoutSprite.scala` | `layout_sprite.go` | todo |  |
-| 80 | `CPVideo.scala` | `video.go` | todo | `CPVideoSprite` |
-| 81 | `CPVideoSpriteListener.scala` | `video_sprite_listener.go` | todo |  |
-| 82 | `CPVideoSprite.scala` | `video_sprite.go` | todo |  |
+| 77 | `CPBubbleSprite.scala` | `bubble_sprite.go` | done |  |
+| 78 | `impl/layout/CPLayoutCompiler.scala` | `internal/layout/compiler.go` | done | `CPLayoutSprite` |
+| 79 | `CPLayoutSprite.scala` | `layout_sprite.go` | done |  |
+| 80 | `CPVideo.scala` | `video.go` | done | `CPVideoSprite` |
+| 81 | `CPVideoSpriteListener.scala` | `video_sprite.go` | done |  |
+| 82 | `CPVideoSprite.scala` | `video_sprite.go` | done |  |
 
 ## Prefab shaders, particles and scenes
 
@@ -295,7 +295,7 @@ Port each test file with the source file in the "Port with" column, which is the
 | `CPArtPolylineApp.scala` | `CPCanvasSprite.scala` | `canvas_sprite_test.go` (`TestCanvasSpriteArtPolyline`) | done |
 | `CPFIGLetFontTests.scala` | `CPFIGLetFont.scala` | `figlet_font_test.go`, `prefabs/fonts/fonts_test.go` | done |
 | `CPImageTests.scala` | `CPSystemFont.scala` | `image_test.go` | done |
-| `impl/layout/CPLayoutTests.scala` | `impl/layout/CPLayoutCompiler.scala` |  | todo |
+| `impl/layout/CPLayoutTests.scala` | `impl/layout/CPLayoutCompiler.scala` | `internal/layout/compiler_test.go` | done |
 | `CPBackgroundFillTest.scala` | `prefabs/images/ani/CPSpinningGlobeAniImage.scala` | `prefabs/images/ani/ani_test.go` | done |
 
 ## Notes on ported files
@@ -588,7 +588,6 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - `initX`, `initY` and `initZ` are `InitX()`, `InitY()` and `InitZ()`.
 - Some Scala sprites override `getX` and `getY` to return a rounded `float`. In Go `Rect()` and `Render` of the embedded sprite don't call such overrides, so call `SetXY` with the rounded values in `Update`.
 - Random IDs have no prefix such as `img-spr-`. This is the same for all sprites.
-- To do when porting `CPLayoutSprite`: it needs a small interface with `Rect()` and `SetXY`, because it can't check for the type `DynamicSprite` in objects that embed it.
 
 ### CPImageSprite
 
@@ -934,3 +933,49 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - The directions are played in the order of `SlideDirections()`, which starts with `LEFT_TO_RIGHT`. In Scala the first one is `HOR_COLLAPSE`.
 - As in Scala, the image stays visible without a label after the last direction.
 - Ctrl-C also exits, see CPCanvasExample.
+
+### CPBubbleSprite
+
+- `new CPBubbleSprite(id, img, x, y, z, dxf, dyf, bgPx, durMs, onFinish)` is `NewBubbleSprite(img, BubbleOptions{DX: dxf, DY: dyf, BgPx: bgPx, Duration: d, OnFinish: onFinish}, SpriteOptions{ID: id, X: x, ...})`. `DX` and `DY` can be nil.
+- `autoDelete = false` is `Keep: true`. Setting the variable `onFinish` is `SetOnFinish`.
+- New in Go: the sprite can have other shaders and a collision shape, because it takes `SpriteOptions`.
+- Bug in Scala that is fixed here: `setX`, `setY` and `reset` have no effect, because the next `update` overwrites the position.
+- There is no Scala test.
+
+### CPLayoutCompiler
+
+- `CPLayoutCompiler.compile(src)` is `layout.Compile(src)`, which returns an error. The parser is written by hand, so ANTLR is not needed. `CPLayoutSpec`, `CPLayoutRelation` and `CPLayoutDirection` are `Spec`, `Relation` and `Direction`, without `toString`, which only the test uses.
+- The specs are sorted so that each object comes after the ones it refers to. A cycle is an error here. In Scala it is found on the first frame.
+- Bugs in Scala that are fixed here:
+  - Keywords and numbers, such as `x`, `top` or `7`, can't be used as IDs.
+  - IDs with letters outside of ASCII are a syntax error, although a scene object can have such an ID.
+- 3000 generated specifications, most of them with syntax errors, were compared with the output of the compiled Scala code (2026-12-27). The results are the same, except for the IDs above.
+- `CPLayoutTests` is an `object`, and JUnit doesn't run those. Its specification has `offset` instead of `off`, which is a syntax error in both languages, so it is one of the error cases in Go.
+
+### CPLayoutSprite
+
+- `new CPLayoutSprite(id, spec, shaders, tags)` is `NewLayoutSprite(id, spec, shaders, tags...)`, which returns an error if the specification is wrong.
+- `updateSpec` is private in Scala, although the docs say to use it. In Go `UpdateSpec` is public. If it returns an error, the old specification is kept.
+- Any object with a `SetXY(x, y int)` method can be moved. In Scala it has to extend `CPDynamicSprite`.
+- A missing object or one that can't be moved is a panic in the game, where Scala throws.
+- As in Scala, `left`, `right`, `top` and `bottom` leave one column or row free, for the border of a panel. This is also the case at the edges of the scene. The Scala docs don't say this.
+- Bug in Scala that is fixed here: `y: same(id)` uses the object in the `x` item instead of `id`.
+
+### CPVideo
+
+- `Video` is an interface. `getFrameCount`, `getFrameDim` and `getFrame(i)` are `FrameCount()`, `FrameDim()` and `Frame(i)`. A Scala object that extends `CPVideo` is a struct that embeds `GameObject` and defines these methods and `Origin`.
+- `CPVideo.previewVideo(vid)` is `PreviewVideo(vid)`, and with another background `PreviewVideoBg`. They return an error. The help text has no entry for Ctrl-L, because there is no log window. Ctrl-C also exits. The line in the log about the video is left out.
+- There is no Scala test.
+
+### CPVideoSprite, CPVideoSpriteListener
+
+- `new CPVideoSprite(id, vid, x, y, z, fps, autoPlay, loop)` is `NewVideoSprite(vid, VideoOptions{FPS: fps, AutoPlay: true, Loop: true}, SpriteOptions{ID: id, X: x, ...})`.
+- `CPVideoSpriteListener` is an interface with the method `OnFrame`, also in `video_sprite.go`. Listeners are called in the order they were added.
+- `getFrameIndex` is `FrameIndex()`. `Video()` is new.
+- As in Scala, the playback pauses while the sprite is not drawn, and `IsPlaying()` stays true after the last frame of a video without a loop.
+- Bugs in Scala that are fixed here:
+  - The rectangle and the collision shape stay at the initial position when the sprite moves.
+  - The first frame is shown for only one frame of the game, and often so is the first one after a pause or `seek`.
+  - The video is too slow: a frame of the video changes on the first frame of the game that is later than its time, and the delay is never made up for. At 30 FPS some frames are shown twice. In Go the average speed is right.
+  - `seek` accepts an index outside of the video, and the next `render` throws. In Go `Seek` panics.
+- There is no Scala test.
