@@ -15,7 +15,7 @@ Statuses: `todo`, `partial`, `done`. For files that are not `done`, the Go path 
 ## Things to know before porting
 
 - `CPBubbleSprite` uses `CPFadeOutShader`, which uses `CPDurationShader`. If those shaders were in `prefabs/`, the engine and `prefabs/` would import each other, which Go does not allow. Both are planned for the root package.
-- `internal/` must not import the root package, but `CPAnsi`, `CPJLineTerminal` and `CPLayoutCompiler` use engine types. Their Go versions need plain values or their own small types.
+- `internal/` must not import the root package, but `CPJLineTerminal` and `CPLayoutCompiler` use engine types. Their Go versions need plain values or their own small types.
 - `CPEmuTerminal` and `CPGuiLog` are desktop GUI windows. Whether to port them, and with which GUI library, is undecided.
 
 ## Engine
@@ -25,7 +25,7 @@ Statuses: `todo`, `partial`, `done`. For files that are not `done`, the Go path 
 | 1 | `CPAsset.scala` | `asset.go` | todo |  |
 | 2 | `CPCache.scala` | `cache.go` | todo |  |
 | 3 | `CPException.scala` | `exception.go` | todo |  |
-| 4 | `CPIntTuple.scala` | none (methods go on each type) | partial: `Color` left |  |
+| 4 | `CPIntTuple.scala` | none (methods go on each type) | done |  |
 | 5 | `CPDim.scala` | `dim.go` | done |  |
 | 6 | `CPInsets.scala` | `insets.go` | done |  |
 | 7 | `CPCamera.scala` | `camera.go` | todo |  |
@@ -37,8 +37,8 @@ Statuses: `todo`, `partial`, `done`. For files that are not `done`, the Go path 
 | 13 | `CPRenderStats.scala` | `render_stats.go` | todo |  |
 | 14 | `CPRenderStatsListener.scala` | `render_stats_listener.go` | todo |  |
 | 15 | `impl/CPVersion.scala` | `version.go` | todo |  |
-| 16 | `impl/CPAnsi.scala` | `internal/ansi/ansi.go` | todo | `CPColor` |
-| 17 | `CPColor.scala` | `color.go` | todo | `impl/CPUtils` |
+| 16 | `impl/CPAnsi.scala` | `internal/ansi/ansi.go` | done |  |
+| 17 | `CPColor.scala` | `color.go`, `color_names.go` | done |  |
 | 18 | `CPRand.scala` | `rand.go` | todo |  |
 | 19 | `CPGameInfo.scala` | `game_info.go` | todo | `impl/CPUtils` |
 | 20 | `impl/CPUtils.scala` | `utils.go` | todo |  |
@@ -266,7 +266,7 @@ Port each test file with the source file in the "Port with" column, which is the
 | `CPInsetsTests.scala` | `CPInsets.scala` | `insets_test.go` | done |
 | `CPInt2Tests.scala` | `CPInt2.scala` | `int2_test.go` | done |
 | `CPInt4Tests.scala` | `CPInt4.scala` | `int4_test.go` | done |
-| `CPColorTests.scala` | `CPColor.scala` |  | todo |
+| `CPColorTests.scala` | `CPColor.scala` | `color_test.go` | done |
 | `impl/CPUtilsTests.scala` | `impl/CPUtils.scala` |  | todo |
 | `CPPixelTest.scala` | `CPPixel.scala` |  | todo |
 | `CPMarkupTests.scala` | `CPMarkup.scala` |  | todo |
@@ -302,3 +302,22 @@ Port each test file with the source file in the "Port with" column, which is the
 - `horOffset` and `verOffset` are `Horizontal` and `Vertical`. `withHor` and `withVert` are `WithHorizontal` and `WithVertical`.
 - `Int2.Compare` and `Int4.Compare` go value by value, like `compare` in Scala.
 - Not ported: `arity`, `ints`, `isOne`, comparisons with a single int, value-by-value comparisons between tuples, arithmetic between different tuple types, and the `CPInt4` constructors and conversions that mix pairs and ints. Add them when a caller needs them.
+
+### CPAnsi
+
+- Names are spelled out: `CLR_SCR` is `ClearScreen`, `CUR_REST` is `CursorRestore`, `USE_PRI_SCR_BUF` is `UsePrimaryScreen`, `WIN_TERM_RESET` is `WindowsTermReset`.
+- Not ported: both `str` functions. They take a `CPColor` and have no callers.
+
+### CPColor
+
+- `Color` is a plain struct with `uint8` fields, so every value is valid. `NewColor` has no error to return.
+- Colors have no name. In Scala two colors with the same RGB values are equal even if their names differ, and with a name field `==` would not work like that. `String` always returns the RGB values.
+- `C_RED` is `ColorRed`, `C_X11_RED` is `ColorX11Red`, `CS_X11_REDS` is `ColorsX11Reds`, `C_X11_GROUPS` is `ColorsX11Groups` and `C_SYS_GROUP` is `ColorsSystem`.
+- `ColorGray1F` is 0x1f1f1f. In Scala `C_GRAY1F` is 0x1fbf1f, a green, which is a typo.
+- `CPColor(Int)` is `ColorFromRGB` and `CPColor(String)` is `ParseColor`, which returns an error for invalid text. As in Scala, text without `0x` or `#` is decimal.
+- `TransformRGB` with three factors replaces both `transformRGB` functions and `mult`: `c.mult(c.delta(d))` is `c.TransformRGB(c.Delta(d))`.
+- `TransformRGB`, `Map` and the arithmetic return an error for an invalid color. `Darker`, `Lighter`, `MixColors` and `ColorGradientFunc` panic on invalid arguments, so that they can be used in expressions.
+- `mixture`, `gradientSeq` and `gradientFun` are `MixColors`, `ColorGradient` and `ColorGradientFunc`.
+- `hue`, `saturation`, `brightness` and `hsb` are one method, `HSB`.
+- The setting for 8-bit colors is the environment variable `GHOSTPLAY_FORCE_8BIT_COLOR`, read once at start. In Scala it is `COSPLAY_FORCE_8BIT_COLOR`.
+- Not ported: `awt` and the `XTERM_COLORS` table that only `awt` uses (needed only for `CPEmuTerminal`), `color8Bit`, `color24Bit`, `isOne`, `isZero`, `isWhole`, `isPositive`, comparisons with a single int, value-by-value comparisons, and the functions in `CPColorTests` that print HTML color swatches. Add them when a caller needs them.
