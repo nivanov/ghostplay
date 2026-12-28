@@ -24,30 +24,30 @@ Statuses: `todo`, `partial`, `done`, `not ported` (decided not to port). For fil
 
 | # | Scala file | Go file | Status | Uses later files |
 | --- | --- | --- | --- | --- |
-| 1 | `CPAsset.scala` | `asset.go` | todo |  |
-| 2 | `CPCache.scala` | `cache.go` | todo |  |
-| 3 | `CPException.scala` | `exception.go` | todo |  |
+| 1 | `CPAsset.scala` | `asset.go` | done |  |
+| 2 | `CPCache.scala` | `cache.go` | done |  |
+| 3 | `CPException.scala` | none | not ported |  |
 | 4 | `CPIntTuple.scala` | none (methods go on each type) | done |  |
 | 5 | `CPDim.scala` | `dim.go` | done |  |
 | 6 | `CPInsets.scala` | `insets.go` | done |  |
-| 7 | `CPCamera.scala` | `camera.go` | todo |  |
+| 7 | `CPCamera.scala` | `camera.go` | done |  |
 | 8 | `CPInt2.scala` | `int2.go` | done |  |
 | 9 | `CPInt4.scala` | `int4.go` | done |  |
-| 10 | `CPKeyboardKey.scala` | `keyboard_key.go` | todo |  |
-| 11 | `CPKeyboardEvent.scala` | `keyboard_event.go` | todo |  |
-| 12 | `CPLifecycle.scala` | `lifecycle.go` | todo |  |
-| 13 | `CPRenderStats.scala` | `render_stats.go` | todo |  |
-| 14 | `CPRenderStatsListener.scala` | `render_stats_listener.go` | todo |  |
-| 15 | `impl/CPVersion.scala` | `version.go` | todo |  |
+| 10 | `CPKeyboardKey.scala` | `keyboard_key.go` | done |  |
+| 11 | `CPKeyboardEvent.scala` | `keyboard_event.go` | done |  |
+| 12 | `CPLifecycle.scala` | `lifecycle.go` | done |  |
+| 13 | `CPRenderStats.scala` | `render_stats.go` | done |  |
+| 14 | `CPRenderStatsListener.scala` | `render_stats.go` | done |  |
+| 15 | `impl/CPVersion.scala` | none | not ported |  |
 | 16 | `impl/CPAnsi.scala` | `internal/ansi/ansi.go` | done |  |
 | 17 | `CPColor.scala` | `color.go`, `color_names.go` | done |  |
 | 18 | `CPRand.scala` | `rand.go` | done |  |
-| 19 | `CPGameInfo.scala` | `game_info.go` | todo | `impl/CPUtils` |
+| 19 | `CPGameInfo.scala` | `game_info.go` | done | `impl/CPUtils` |
 | 20 | `impl/CPUtils.scala` | `utils.go` | done |  |
-| 21 | `CPCurve.scala` | `curve.go` | todo |  |
+| 21 | `CPCurve.scala` | `curve.go` | done |  |
 | 22 | `CPGameObject.scala` | `game_object.go` | done |  |
 | 23 | `CPPixel.scala` | `pixel.go` | done |  |
-| 24 | `CPMarkup.scala` | `markup.go` | todo |  |
+| 24 | `CPMarkup.scala` | `markup.go` | done |  |
 | 25 | `CPPosPixel.scala` | `pos_pixel.go` | done |  |
 | 26 | `CPRect.scala` | `rect.go` | done |  |
 | 27 | `CPArray2D.scala` | `array2d.go` | done |  |
@@ -271,7 +271,7 @@ Port each test file with the source file in the "Port with" column, which is the
 | `CPColorTests.scala` | `CPColor.scala` | `color_test.go` | done |
 | `impl/CPUtilsTests.scala` | `impl/CPUtils.scala` | `utils_test.go` | done |
 | `CPPixelTest.scala` | `CPPixel.scala` | `pixel_test.go` | done |
-| `CPMarkupTests.scala` | `CPMarkup.scala` |  | todo |
+| `CPMarkupTests.scala` | `CPMarkup.scala` | `markup_test.go` | done |
 | `CPRectTests.scala` | `CPRect.scala` | `rect_test.go` | done |
 | `CPArray2DTests.scala` | `CPArray2D.scala` | `array2d_test.go` | done |
 | `CPZPixelPaneTests.scala` | `CPZPixelPane.scala` | `zpixel_pane_test.go` | done |
@@ -287,6 +287,32 @@ Port each test file with the source file in the "Port with" column, which is the
 | `CPBackgroundFillTest.scala` | `prefabs/images/ani/CPSpinningGlobeAniImage.scala` |  | todo |
 
 ## Notes on ported files
+
+### CPAsset
+
+- `Asset` is an interface with one method, `Origin()`. When porting the other assets, add a line such as `var _ Asset = (*Sound)(nil)` to `asset.go`.
+- For assets created in code the origin is `code`, as for images. Scala has the class name.
+
+### CPCache
+
+- `get[T](key)` is `Get(key)`, which returns `any`. Use a type assertion for the type. `apply(key)` is the same with a check in the caller, and `contains(key)` is the second result.
+- `iterator` is `All()`.
+- `put`, `remove` and `clear` are delayed to the end of the frame, as in Scala. `reset` is immediate.
+- To do when porting `CPEngine`: pass `newCache` a function that adds to the same queue as scene switches (`delayedQ1`), so that the order of changes and switches stays the same. As in Scala, changes queued after a switch on the same frame are dropped.
+- Not ported: `filterInPlace`, `mapValuesInPlace` and `isEmpty`. They have no callers in Scala. Add them when a caller needs them.
+
+### CPException
+
+Not ported (decided 2026-12-27). No Scala code catches it by type, except `CPMarkupTests`, where the Go test checks for a panic. Use these instead:
+
+| Scala | Go |
+| --- | --- |
+| `raise(msg)` for bad input or a failed operation (files, terminal, parsing) | return `fmt.Errorf(...)` |
+| `raise(msg, cause)` | return `fmt.Errorf("...: %w", err)` |
+| `!>(cond, msg)` for a mistake in the calling code, such as a panning step of 0 | `panic("ghostplay: ...")` |
+| An error that a caller needs to recognize | a package variable, such as `term.ErrTimeout` |
+
+When porting `CPEngine`, close the terminal in a `defer`, so that a panic in game code doesn't leave it in raw mode. Let the panic continue, so that the stack trace is printed.
 
 ### CPDim
 
@@ -304,6 +330,47 @@ Port each test file with the source file in the "Port with" column, which is the
 - `horOffset` and `verOffset` are `Horizontal` and `Vertical`. `withHor` and `withVert` are `WithHorizontal` and `WithVertical`.
 - `Int2.Compare` and `Int4.Compare` go value by value, like `compare` in Scala.
 - Not ported: `arity`, `ints`, `isOne`, comparisons with a single int, value-by-value comparisons between tuples, arithmetic between different tuple types, and the `CPInt4` constructors and conversions that mix pairs and ints. Add them when a caller needs them.
+
+### CPCamera
+
+- `getX` is `X()`. `getFocusTrackId` is `FocusTrackID()`, which returns false if tracking is off, and `setFocusTrackId(None)` is `SetFocusTrackID("")`.
+- The setters panic for invalid values, where Scala throws.
+- `newCamera` is private, because only `CPScene` creates cameras. The constructor with an ID and insets has no callers in Scala and is not ported.
+- Bug in Scala that is fixed here: `setFocusFrameInsets` checks the old insets, so negative ones are accepted.
+- The Scala docs for `minPanningX` and `minPanningY` don't say which value is which. In `CPEngine`, `true` stops panning when the object is inside the focus frame, and `false` when it is in the center.
+
+### CPKeyboardKey
+
+- `KeyboardKey` is an integer constant. `KEY_LO_A`, `KEY_UP_A` and `KEY_CTRL_A` are `KeyLoA`, `KeyUpA` and `KeyCtrlA`. `KEY_UP`, the arrow, is `KeyUp`.
+- `isPrintable` and `ch` are one method, `Char()`, which returns false if the key doesn't print a character.
+- `rawCodes` is the private field `codes`, with strings.
+- To do when porting `CPEngine`:
+  - Build the map from codes to keys with a loop over `numKeyboardKeys`.
+  - Backspace, Tab and Enter have the same codes as `Ctrl-H`, `Ctrl-I` and `Ctrl-M`. Change these three to `KeyBackspace`, `KeyTab` and `KeyEnter`, as Scala does, also for keys from `CPInput`.
+  - `Ctrl-L` is not reserved, because there is no log window.
+- Not ported: `ofId`, which only `CPGuiLog` uses, and the map with metadata in each key, which nothing uses. `CPEngine` only clears it, so leave out `key.clear()`.
+
+### CPKeyboardEvent
+
+- `eventFrame` and `lastEventFrame` are `Frame` and `LastFrame`. `eventMs` and `lastEventMs` are `Time` and `LastTime`, of type `time.Time`. Without a last event `LastTime` is the zero time, where Scala has 0.
+
+### CPLifecycle
+
+- `Lifecycle` is a struct to embed. A type overrides a callback by defining a method with the same name on its pointer. There is no need to call the method of `Lifecycle`, because it does nothing.
+- `LF_INIT` is `StateInit`, and so on. `getState` is `State()`.
+- `x.onStartX()` is `startObject(x)`, and the others are `activateObject`, `deactivateObject` and `stopObject`. As in Scala, they don't check the current state. The checks are in `lifecycleStart` and `lifecycleStop` of `CPEngine`.
+- The interface for scenes and scene objects should embed `lifecycleObject`. Types in other packages can satisfy it only by embedding `Lifecycle`.
+
+### CPRenderStats and CPRenderStatsListener
+
+- `frameCount` and `sceneFrameCount` are `Frame` and `SceneFrame`. `userTimeNs` and `sysTimeNs` are `UserTime` and `SysTime`, of type `time.Duration`. `objCount` and `visObjCount` are `Objects` and `RenderedObjects`.
+- `kbEvent` is the method `KeyboardEvent()`, which returns false if there is none. `CPEngine` sets the private fields.
+- The Scala docs say that `sysTimeNs` is an average and `visObjCount` is the number of visible objects. In `CPEngine` the time is for the current frame, and only visible objects inside the camera frame are counted. The Go docs describe the code.
+- `CPEngine` creates new stats on every third frame, on the first frame of a scene and after a pause, but calls the listeners on every frame. A listener can miss key presses because of this.
+
+### CPVersion
+
+- Not ported (decided 2026-12-27). When porting `CPEngine`, leave the version, tagline and copyright of `CPVersion` out of its startup banner, or write the text there directly.
 
 ### CPAnsi
 
@@ -332,6 +399,16 @@ Port each test file with the source file in the "Port with" column, which is the
 - Invalid ranges and empty slices panic. In Scala they throw.
 - Not ported: `randInt()`, `randDouble`, `between` for doubles, `randLetter`, `randLoLetter`, `randUpLetter` and `randDigit`. Add them when a caller needs them.
 
+### CPGameInfo
+
+- `CPGameInfo(name = "My Game")` is `NewGameInfo("My Game")`. Other values are set as fields. `semVer` is `Version`, and `minDim = None` is `Dim{}`.
+- `id()` is the ID that `CPEngine.init` makes from the name for the folder of the game. Scala keeps only ASCII letters, digits and `_`, so a name such as "Змейка" gives an empty ID. Go keeps all letters and digits.
+- Not ported: `initDim`, which only `CPEmuTerminal` uses, and the field `id`. Scala only writes it to the log and sends it in the usage ping, which is not ported.
+- To do when porting `CPEngine`:
+  - Return an error from `init` if `info.id()` is empty.
+  - Bug in Scala to fix: the check of `minDim` fails only if the terminal is both narrower and lower. Use `!dim.GreaterOrEqual(info.MinDim)`.
+  - Leave out "Game ID" and "Initial Size" in the table that is logged at the start.
+
 ### CPUtils
 
 - All functions are private. `aaChar`, `splitBy` and `trimBy` have the same names. `splitByNewLine` is `splitLines`, `zipBytes` is `gzipBytes` and `unzipBytes` is `gunzipBytes`.
@@ -340,9 +417,16 @@ Port each test file with the source file in the "Port with" column, which is the
 - Not ported, because Go has them:
   - `readStrings`, `readBytes`, `isResource`, `getStream` and the functions they use. They read a file, a classpath resource or a URL. Embedded assets and files can both be read with `fs.ReadFile`, so `CPImage`, `CPFIGLetFont` and `CPSound` can take an `fs.FS`. Loading from a URL would need its own code.
   - `par` is a `go` statement, and `sysEnv`, `sysEnvBool` and `isSysEnvSet` are `os.Getenv` and `os.LookupEnv`.
-  - `hasDups` has one caller, `CPMarkup`. Check for duplicates there.
+  - `hasDups` has one caller, `CPMarkup`. `newMarkup` compares the tags itself.
 - Not ported: `startPing`, which sends usage data to Mixpanel when a game starts (game name, version and ID, OS, locale, time zone and a hash of the MAC address). GhostPlay has no usage tracking (decided 2026-12-27), so leave out the call in `CPEngine.init`.
 - Not ported: `initLaF`, `PING_MSG` and the memory and CPU functions, which are only for the GUI windows, and the functions without callers, such as `gzipFile`, `capitalize` and `mapStream`.
+
+### CPCurve
+
+- `lagrangePoly(Seq(x1 -> y1, x2 -> y2))` is `LagrangePoly([][2]float32{{x1, y1}, {x2, y2}})`. It has the same steps as Apache Commons Math, so no dependency is needed.
+- As in Scala, two points with the same x are an error, and here it is a panic. When porting `CPConfettiParticle` and `CPParticleExample`, make sure that a particle never has a speed of 0 in one direction, because then all its points have the same x.
+- `linearGradient` is `LinearGradientFunc`. The Scala docs say that the end is inclusive, but the code stops one step before it. The Go version does the same, and its docs say so. It panics if the number of steps is not positive.
+- `colorGradient` is not ported, because it only calls `CPColor.gradientFun`. Use `ColorGradientFunc`.
 
 ### CPGameObject
 
@@ -367,6 +451,13 @@ Port each test file with the source file in the "Port with" column, which is the
 - `CPPixel.XRAY` is `XRayPixel`, which is also the zero value `Pixel{}`.
 - `CPPixel.seq` is `PixelRange` for a range of characters and `PixelSeq` for a string. Both take one function that returns the pixel for a character, instead of separate colors or color functions.
 - `ansi` is the method `ANSI()`, built on each call. In Scala it is built once per pixel.
+
+### CPMarkup
+
+- `CPMarkup(fg, None, elements)` is `NewMarkup(fg, elements...)` and `CPMarkup(fg, Some(bg), elements)` is `NewMarkupBg(fg, bg, elements...)`. They replace the constructors with tuples and with a single element.
+- Invalid tags panic, because they are mistakes in the calling code.
+- `Process` panics for a closing tag without an opening one, where Scala throws `NoSuchElementException`. As in Scala, any closing tag ends the last opened element, and elements can be left open.
+- Not ported: access to `fg`, `bg` and `elements`. It has no callers in Scala.
 
 ### CPPosPixel
 
@@ -481,7 +572,7 @@ Port each test file with the source file in the "Port with" column, which is the
 
 - There is one terminal, so `terminal` is a private struct. The interface `terminalDevice` is the part that tests replace.
 - `render`, `getDim`, `setTitle`, `nativeKbRead` and `dispose` are `render`, `dim`, `SetTitle`, `ReadChar` and `Close`. All of them return an error.
-- When porting `CPEngine`, call `openTerminal(gameInfo.termBg)` and leave out the setting `COSPLAY_TERM_CLASSNAME`.
+- When porting `CPEngine`, call `openTerminal(info.TermBg)` and leave out the setting `COSPLAY_TERM_CLASSNAME`.
 - Not ported: `isNative` (it is always true), `kbRead` (only for `CPEmuTerminal`) and `getRootLog` (use `RootLog()`).
 
 ### CPLog
@@ -494,10 +585,10 @@ Port each test file with the source file in the "Port with" column, which is the
 - A line is the time, level, category and message. Unlike in Scala, there is no thread name.
 - Bug in Scala that is fixed here: `enable`, `disable` and `setThrottle` on a log from the engine don't affect the file, and `getLog` on it doesn't copy the levels and the throttle.
 - To do when porting `CPEngine`:
-  - Call `openLogFile(gameID)` in `init`, and `rootLog.out.close()` last when stopping.
+  - Call `openLogFile(info.id())` in `init`, and `rootLog.out.close()` last when stopping.
   - Call `rootLog.out.frame.Store(n)` on each frame. Without it throttling has no effect.
   - Leave out `openLog`, `enableCtrlLog`, `isCtrlLog`, the `Ctrl-L` key and `PING_MSG`. They are only for the log window.
-- To do when `CPRenderStats` and `CPEngine` are ported: `snapshot`.
+- To do when `CPEngine` is ported: `snapshot`.
 
 ### CPJLineTerminal
 
