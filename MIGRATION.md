@@ -41,16 +41,16 @@ Statuses: `todo`, `partial`, `done`, `not ported` (decided not to port). For fil
 | 15 | `impl/CPVersion.scala` | `version.go` | todo |  |
 | 16 | `impl/CPAnsi.scala` | `internal/ansi/ansi.go` | done |  |
 | 17 | `CPColor.scala` | `color.go`, `color_names.go` | done |  |
-| 18 | `CPRand.scala` | `rand.go` | todo |  |
+| 18 | `CPRand.scala` | `rand.go` | done |  |
 | 19 | `CPGameInfo.scala` | `game_info.go` | todo | `impl/CPUtils` |
 | 20 | `impl/CPUtils.scala` | `utils.go` | todo |  |
 | 21 | `CPCurve.scala` | `curve.go` | todo |  |
 | 22 | `CPGameObject.scala` | `game_object.go` | todo |  |
-| 23 | `CPPixel.scala` | `pixel.go` | todo |  |
+| 23 | `CPPixel.scala` | `pixel.go` | done |  |
 | 24 | `CPMarkup.scala` | `markup.go` | todo |  |
-| 25 | `CPPosPixel.scala` | `pos_pixel.go` | todo |  |
-| 26 | `CPRect.scala` | `rect.go` | todo |  |
-| 27 | `CPArray2D.scala` | `array2d.go` | todo |  |
+| 25 | `CPPosPixel.scala` | `pos_pixel.go` | done |  |
+| 26 | `CPRect.scala` | `rect.go` | done |  |
+| 27 | `CPArray2D.scala` | `array2d.go` | done |  |
 | 28 | `CPStyledString.scala` | `styled_string.go` | todo |  |
 | 29 | `CPZPixel.scala` | `zpixel.go` | todo |  |
 | 30 | `CPZPixelPane.scala` | `zpixel_pane.go` | todo |  |
@@ -270,10 +270,10 @@ Port each test file with the source file in the "Port with" column, which is the
 | `CPInt4Tests.scala` | `CPInt4.scala` | `int4_test.go` | done |
 | `CPColorTests.scala` | `CPColor.scala` | `color_test.go` | done |
 | `impl/CPUtilsTests.scala` | `impl/CPUtils.scala` |  | todo |
-| `CPPixelTest.scala` | `CPPixel.scala` |  | todo |
+| `CPPixelTest.scala` | `CPPixel.scala` | `pixel_test.go` | done |
 | `CPMarkupTests.scala` | `CPMarkup.scala` |  | todo |
-| `CPRectTests.scala` | `CPRect.scala` |  | todo |
-| `CPArray2DTests.scala` | `CPZPixel.scala` |  | todo |
+| `CPRectTests.scala` | `CPRect.scala` | `rect_test.go` | done |
+| `CPArray2DTests.scala` | `CPArray2D.scala` | `array2d_test.go` | done |
 | `CPZPixelPaneTests.scala` | `CPZPixelPane.scala` |  | todo |
 | `CPAsciiTableTests.scala` | `CPAsciiTable.scala` |  | todo |
 | `CPScreenTests.scala` | `CPScreen.scala` |  | todo |
@@ -323,6 +323,49 @@ Port each test file with the source file in the "Port with" column, which is the
 - `hue`, `saturation`, `brightness` and `hsb` are one method, `HSB`.
 - The setting for 8-bit colors is the environment variable `GHOSTPLAY_FORCE_8BIT_COLOR`, read once at start. In Scala it is `COSPLAY_FORCE_8BIT_COLOR`.
 - Not ported: `awt` and the `XTERM_COLORS` table that only `awt` uses (needed only for `CPEmuTerminal`, which will not be ported), `color8Bit`, `color24Bit`, `isOne`, `isZero`, `isWhole`, `isPositive`, comparisons with a single int, value-by-value comparisons, and the functions in `CPColorTests` that print HTML color swatches. Add them when a caller needs them.
+
+### CPRand
+
+- `rand(seq)` and `seq.rand` are `Rand(s)`. The functions for random colors are calls like `Rand(ColorsX11Reds)` or `Rand(ColorsXtermAll)`.
+- `RandInt(a, b)` replaces `randInt(from, to)`, `randIntExcl`, `randLong`, `randLongExcl` and `between` for ints and longs. The upper end is exclusive. The Scala docs for `randInt(from, to)` and `randLong` say it is inclusive, but the code excludes it.
+- `RandFloat(a, b)` is `between` for floats. For `randFloat()` without arguments, call `rand.Float32()` from `math/rand/v2`.
+- Invalid ranges and empty slices panic. In Scala they throw.
+- Not ported: `randInt()`, `randDouble`, `between` for doubles, `randLetter`, `randLoLetter`, `randUpLetter` and `randDigit`. Add them when a caller needs them.
+
+### CPPixel
+
+- `Pixel` is a plain value that can be compared with `==`. `Char`, `Fg` and `Tag` are fields. The background is private, because it is optional: `Bg()` returns the color and whether there is one.
+- `'x'&fg` is `NewPixel('x', fg)` and `'x'&&(fg, bg)` is `NewPixelBg('x', fg, bg)`. For a tag, add `.WithTag(tag)`.
+- `withBg(Some(c))` is `WithBg(c)` and `withBg(None)` is `WithoutBg()`. `withFgBg` is `WithFg` followed by one of them.
+- `CPPixel.XRAY` is `XRayPixel`, which is also the zero value `Pixel{}`.
+- `CPPixel.seq` is `PixelRange` for a range of characters and `PixelSeq` for a string. Both take one function that returns the pixel for a character, instead of separate colors or color functions.
+- `ansi` is the method `ANSI()`, built on each call. In Scala it is built once per pixel.
+
+### CPPosPixel
+
+- `PosPixel` is a plain struct with the fields `Px`, `X` and `Y`. `char`, `fg`, `bg` and `tag` are `Px.Char`, `Px.Fg`, `Px.Bg()` and `Px.Tag`. `p.withChar(ch)` is `p.Px = p.Px.WithChar(ch)`.
+- Not ported: `pos`, `toInt2` and the functions that compare positions, such as `isTopOf` and `isSameRow`. They have no callers in Scala.
+
+### CPRect
+
+- `new CPRect(x, y, dim)` is `NewRect(x, y, dim)`, and there is no constructor with a separate width and height. `Dim` can't be negative, so there is no error to return. `CPRect.ZERO` is `Rect{}`.
+- `loop`, `loopHor` and `exists` are loops: `for x, y := range r.Points()`. `loopVert` is the same with `PointsByColumn`.
+- `intersectWith` is `Intersect`, and `contains` for a rectangle is `ContainsRect`.
+- Bugs in Scala that are fixed here:
+  - `growTo` and `union` return a wrong size if the result doesn't start at 0. The union of (1,1,2,2) and (4,5,2,2) has size 6x7 in Scala, and the right size is 5x6.
+  - `randX` and `randY` never return the last column or row, and throw if the width or height is 1. `CPSparkleShader` and `CPStarStreakShader` use them.
+  - The constructor with two `CPInt2` points always sets the height to 1. The constructors with two points also need the top left corner first. `RectFromPoints` takes any two opposite corners.
+- Not ported: `xMin`, `yMin`, `w` and `h` (duplicates of `x`, `y`, `width` and `height`), the float versions, `randXY`, and everything inherited from `CPInt4`. Add them when a caller needs them.
+
+### CPArray2D
+
+- `NewArray2D` fills the array with zero values, where Scala has `null`. For pixels the zero value is `XRayPixel`, so the `null` checks in `CPArrayImage` and `CPFIGLetFont` need to be changed when porting them.
+- The factory functions are `Array2DFromSlice` (pixels and width), `Array2DFromPosPixels` and `Array2DFromLines`. Lines are split into runes.
+- `loop`, `foreach`, `contains`, `count` and the folds are loops over `a.Rect().Points()`. `isValid(x, y)` is `a.Rect().Contains(x, y)`.
+- `Map` is one method, and its function always gets the position. `trim(blank)` is `Trim` with a function.
+- As in Scala, `Extract` returns the array itself if the rectangle is not fully inside, and `Get` and `Set` fail outside the array (here with a panic).
+- Bugs in Scala that are fixed here: `trim` throws if all values are blank, and doesn't trim the bottom if only one row is left and nothing else is trimmed.
+- Not ported: `column` and `split(num)`. They have no callers in Scala.
 
 ### CPLog
 
