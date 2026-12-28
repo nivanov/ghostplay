@@ -1,0 +1,295 @@
+# Migration from CosPlay
+
+Port of CosPlay (Scala 3, commit `509da63`) to Go. Scala paths are relative to `org/cosplay` in the CosPlay source and test folders.
+
+Statuses: `todo`, `partial`, `done`. For files that are not `done`, the Go path is the plan and can change.
+
+213 source files and 21 test files, listed in porting order.
+
+## How the order was made
+
+- A file comes after the files it uses. References were found by searching the code for `CP` names, so a few may be missing or unneeded.
+- Some files use each other in a loop. Their order was picked by hand, and "Uses later files" lists what is not ported yet at that point. Stub those parts or port the files together. Many of these references are in image and animation preview code or in logging.
+- The engine comes first, then prefabs, examples and games.
+
+## Things to know before porting
+
+- `CPBubbleSprite` uses `CPFadeOutShader`, which uses `CPDurationShader`. If those shaders were in `prefabs/`, the engine and `prefabs/` would import each other, which Go does not allow. Both are planned for the root package.
+- `internal/` must not import the root package, but `CPAnsi`, `CPJLineTerminal` and `CPLayoutCompiler` use engine types. Their Go versions need plain values or their own small types.
+- `CPEmuTerminal` and `CPGuiLog` are desktop GUI windows. Whether to port them, and with which GUI library, is undecided.
+
+## Engine
+
+| # | Scala file | Go file | Status | Uses later files |
+| --- | --- | --- | --- | --- |
+| 1 | `CPAsset.scala` | `asset.go` | todo |  |
+| 2 | `CPCache.scala` | `cache.go` | todo |  |
+| 3 | `CPException.scala` | `exception.go` | todo |  |
+| 4 | `CPIntTuple.scala` | none (methods go on each type) | partial: `Dim` |  |
+| 5 | `CPDim.scala` | `dim.go` | done |  |
+| 6 | `CPInsets.scala` | `insets.go` | todo |  |
+| 7 | `CPCamera.scala` | `camera.go` | todo |  |
+| 8 | `CPInt2.scala` | `int2.go` | todo |  |
+| 9 | `CPInt4.scala` | `int4.go` | todo |  |
+| 10 | `CPKeyboardKey.scala` | `keyboard_key.go` | todo |  |
+| 11 | `CPKeyboardEvent.scala` | `keyboard_event.go` | todo |  |
+| 12 | `CPLifecycle.scala` | `lifecycle.go` | todo |  |
+| 13 | `CPRenderStats.scala` | `render_stats.go` | todo |  |
+| 14 | `CPRenderStatsListener.scala` | `render_stats_listener.go` | todo |  |
+| 15 | `impl/CPVersion.scala` | `version.go` | todo |  |
+| 16 | `impl/CPAnsi.scala` | `internal/ansi/ansi.go` | todo | `CPColor` |
+| 17 | `CPColor.scala` | `color.go` | todo | `impl/CPUtils` |
+| 18 | `CPRand.scala` | `rand.go` | todo |  |
+| 19 | `CPGameInfo.scala` | `game_info.go` | todo | `impl/CPUtils` |
+| 20 | `impl/CPUtils.scala` | `utils.go` | todo |  |
+| 21 | `CPCurve.scala` | `curve.go` | todo |  |
+| 22 | `CPGameObject.scala` | `game_object.go` | todo |  |
+| 23 | `CPPixel.scala` | `pixel.go` | todo |  |
+| 24 | `CPMarkup.scala` | `markup.go` | todo |  |
+| 25 | `CPPosPixel.scala` | `pos_pixel.go` | todo |  |
+| 26 | `CPRect.scala` | `rect.go` | todo |  |
+| 27 | `CPArray2D.scala` | `array2d.go` | todo |  |
+| 28 | `CPStyledString.scala` | `styled_string.go` | todo |  |
+| 29 | `CPZPixel.scala` | `zpixel.go` | todo |  |
+| 30 | `CPZPixelPane.scala` | `zpixel_pane.go` | todo |  |
+| 31 | `impl/CPContainer.scala` | `container.go` | todo |  |
+| 32 | `CPLog.scala` | `log.go` | todo | `CPAsciiTable`, `CPEngine` |
+| 33 | `CPBaseContext.scala` | `base_context.go` | todo |  |
+| 34 | `CPImage.scala` | `image.go` | todo | `CPArrayImage`, `CPCanvas`, `CPScene`, `CPImageSprite`, `CPKeyboardSprite`, `CPAnimation`, `CPAnimationSprite`, `CPEngine` |
+| 35 | `CPArrayImage.scala` | `array_image.go` | todo |  |
+| 36 | `CPCanvas.scala` | `canvas.go` | todo |  |
+| 37 | `CPAsciiTable.scala` | `ascii_table.go` | todo |  |
+| 38 | `CPScreen.scala` | `screen.go` | todo |  |
+| 39 | `CPTerminal.scala` | `terminal.go` | todo |  |
+| 40 | `CPSceneObjectContext.scala` | `scene_object_context.go` | todo | `CPSceneObject`, `CPScene` |
+| 41 | `CPShader.scala` | `shader.go` | todo |  |
+| 42 | `CPSceneObject.scala` | `scene_object.go` | todo |  |
+| 43 | `CPScene.scala` | `scene.go` | todo |  |
+| 44 | `CPDynamicSprite.scala` | `dynamic_sprite.go` | todo |  |
+| 45 | `CPImageSprite.scala` | `image_sprite.go` | todo |  |
+| 46 | `CPOffScreenSprite.scala` | `off_screen_sprite.go` | todo |  |
+| 47 | `CPKeyboardSprite.scala` | `keyboard_sprite.go` | todo |  |
+| 48 | `CPInputContext.scala` | `input_context.go` | todo |  |
+| 49 | `CPInput.scala` | `input.go` | todo |  |
+| 50 | `CPAnimationContext.scala` | `animation_context.go` | todo |  |
+| 51 | `CPAnimationKeyFrame.scala` | `animation_key_frame.go` | todo |  |
+| 52 | `CPAnimation.scala` | `animation.go` | todo | `CPAnimationSprite`, `CPEngine` |
+| 53 | `CPAnimationSprite.scala` | `animation_sprite.go` | todo |  |
+| 54 | `CPSound.scala` | `sound.go` | todo | `CPEngine` |
+| 55 | `impl/guilog/CPGuiLog.scala` | undecided | todo | `CPEngine` |
+| 56 | `impl/jlineterm/CPJLineTerminal.scala` | `internal/term/term.go` | todo |  |
+| 57 | `impl/emuterm/CPEmuTerminal.scala` | undecided | todo | `CPEngine` |
+| 58 | `CPEngine.scala` | `engine.go` | todo |  |
+| 59 | `CPCanvasSprite.scala` | `canvas_sprite.go` | todo |  |
+| 60 | `CPCenteredImageSprite.scala` | `centered_image_sprite.go` | todo |  |
+| 61 | `CPFont.scala` | `font.go` | todo |  |
+| 62 | `CPFIGLetFont.scala` | `figlet_font.go` | todo |  |
+| 63 | `CPListBoxSprite.scala` | `list_box_sprite.go` | todo |  |
+| 64 | `CPParticle.scala` | `particle.go` | todo |  |
+| 65 | `CPParticleEmitter.scala` | `particle_emitter.go` | todo |  |
+| 66 | `CPParticleSprite.scala` | `particle_sprite.go` | todo |  |
+| 67 | `CPSingletonSprite.scala` | `singleton_sprite.go` | todo |  |
+| 68 | `CPSpacerSprite.scala` | `spacer_sprite.go` | todo |  |
+| 69 | `CPStaticImageSprite.scala` | `static_image_sprite.go` | todo |  |
+| 70 | `CPSystemFont.scala` | `system_font.go` | todo |  |
+| 71 | `CPLabelSprite.scala` | `label_sprite.go` | todo |  |
+| 72 | `CPTextInputSprite.scala` | `text_input_sprite.go` | todo |  |
+| 73 | `CPTileMapper.scala` | `tile_mapper.go` | todo |  |
+| 74 | `CPTitlePanelSprite.scala` | `title_panel_sprite.go` | todo |  |
+| 75 | `prefabs/shaders/CPDurationShader.scala` | `duration_shader.go` | todo |  |
+| 76 | `prefabs/shaders/CPFadeOutShader.scala` | `fade_out_shader.go` | todo |  |
+| 77 | `CPBubbleSprite.scala` | `bubble_sprite.go` | todo |  |
+| 78 | `impl/layout/CPLayoutCompiler.scala` | `internal/layout/compiler.go` | todo | `CPLayoutSprite` |
+| 79 | `CPLayoutSprite.scala` | `layout_sprite.go` | todo |  |
+| 80 | `CPVideo.scala` | `video.go` | todo | `CPVideoSprite` |
+| 81 | `CPVideoSpriteListener.scala` | `video_sprite_listener.go` | todo |  |
+| 82 | `CPVideoSprite.scala` | `video_sprite.go` | todo |  |
+
+## Prefab shaders, particles and scenes
+
+| # | Scala file | Go file | Status | Uses later files |
+| --- | --- | --- | --- | --- |
+| 83 | `prefabs/particles/CPConfettiParticle.scala` | `prefabs/particles/confetti_particle.go` | todo |  |
+| 84 | `prefabs/particles/CPConfettiEmitter.scala` | `prefabs/particles/confetti_emitter.go` | todo |  |
+| 85 | `prefabs/shaders/CPBeatShader.scala` | `prefabs/shaders/beat_shader.go` | todo |  |
+| 86 | `prefabs/shaders/CPBorderShader.scala` | `prefabs/shaders/border_shader.go` | todo |  |
+| 87 | `prefabs/shaders/CPFadeInShader.scala` | `prefabs/shaders/fade_in_shader.go` | todo |  |
+| 88 | `prefabs/shaders/CPFlashlightShader.scala` | `prefabs/shaders/flashlight_shader.go` | todo |  |
+| 89 | `prefabs/shaders/CPRandomFadeInShader.scala` | `prefabs/shaders/random_fade_in_shader.go` | todo |  |
+| 90 | `prefabs/shaders/CPShimmerShader.scala` | `prefabs/shaders/shimmer_shader.go` | todo |  |
+| 91 | `prefabs/scenes/CPFadeShimmerLogoScene.scala` | `prefabs/scenes/fade_shimmer_logo_scene.go` | todo |  |
+| 92 | `prefabs/shaders/CPSlideDirection.scala` | `prefabs/shaders/slide_direction.go` | todo |  |
+| 93 | `prefabs/shaders/CPSlideInShader.scala` | `prefabs/shaders/slide_in_shader.go` | todo |  |
+| 94 | `prefabs/shaders/CPSlideOutShader.scala` | `prefabs/shaders/slide_out_shader.go` | todo |  |
+| 95 | `prefabs/scenes/CPSlideShimmerLogoScene.scala` | `prefabs/scenes/slide_shimmer_logo_scene.go` | todo |  |
+| 96 | `prefabs/shaders/CPSparkleShader.scala` | `prefabs/shaders/sparkle_shader.go` | todo |  |
+| 97 | `prefabs/shaders/CPStarStreakShader.scala` | `prefabs/shaders/star_streak_shader.go` | todo |  |
+
+## Prefab images and videos
+
+| # | Scala file | Go file | Status | Uses later files |
+| --- | --- | --- | --- | --- |
+| 98 | `prefabs/images/CPAardvarkImage.scala` | `prefabs/images/aardvark_image.go` | todo |  |
+| 99 | `prefabs/images/CPAlienImage.scala` | `prefabs/images/alien_image.go` | todo |  |
+| 100 | `prefabs/images/CPAlienPlanetImage.scala` | `prefabs/images/alien_planet_image.go` | todo |  |
+| 101 | `prefabs/images/CPAmigaImage.scala` | `prefabs/images/amiga_image.go` | todo |  |
+| 102 | `prefabs/images/CPArrowImage.scala` | `prefabs/images/arrow_image.go` | todo |  |
+| 103 | `prefabs/images/CPAstronaut1Image.scala` | `prefabs/images/astronaut1_image.go` | todo |  |
+| 104 | `prefabs/images/CPAstronaut2Image.scala` | `prefabs/images/astronaut2_image.go` | todo |  |
+| 105 | `prefabs/images/CPAtari2080STImage.scala` | `prefabs/images/atari2080st_image.go` | todo |  |
+| 106 | `prefabs/images/CPBananaImage.scala` | `prefabs/images/banana_image.go` | todo |  |
+| 107 | `prefabs/images/CPBatImage.scala` | `prefabs/images/bat_image.go` | todo |  |
+| 108 | `prefabs/images/CPBearImage.scala` | `prefabs/images/bear_image.go` | todo |  |
+| 109 | `prefabs/images/CPBedImage.scala` | `prefabs/images/bed_image.go` | todo |  |
+| 110 | `prefabs/images/CPBeetleImage.scala` | `prefabs/images/beetle_image.go` | todo |  |
+| 111 | `prefabs/images/CPBrickNImage.scala` | `prefabs/images/brick_nimage.go` | todo |  |
+| 112 | `prefabs/images/CPBrickWImage.scala` | `prefabs/images/brick_wimage.go` | todo |  |
+| 113 | `prefabs/images/CPCactusImage.scala` | `prefabs/images/cactus_image.go` | todo |  |
+| 114 | `prefabs/images/CPCalculatorImage.scala` | `prefabs/images/calculator_image.go` | todo |  |
+| 115 | `prefabs/images/CPCapsuleImage.scala` | `prefabs/images/capsule_image.go` | todo |  |
+| 116 | `prefabs/images/CPCarImage.scala` | `prefabs/images/car_image.go` | todo |  |
+| 117 | `prefabs/images/CPCastleImage.scala` | `prefabs/images/castle_image.go` | todo |  |
+| 118 | `prefabs/images/CPCloudImage.scala` | `prefabs/images/cloud_image.go` | todo |  |
+| 119 | `prefabs/images/CPCrownImage.scala` | `prefabs/images/crown_image.go` | todo |  |
+| 120 | `prefabs/images/CPCubesImage.scala` | `prefabs/images/cubes_image.go` | todo |  |
+| 121 | `prefabs/images/CPDogImage.scala` | `prefabs/images/dog_image.go` | todo |  |
+| 122 | `prefabs/images/CPDolphinImage.scala` | `prefabs/images/dolphin_image.go` | todo |  |
+| 123 | `prefabs/images/CPFlamingoImage.scala` | `prefabs/images/flamingo_image.go` | todo |  |
+| 124 | `prefabs/images/CPGameBoyImage.scala` | `prefabs/images/game_boy_image.go` | todo |  |
+| 125 | `prefabs/images/CPGingerbreadImage.scala` | `prefabs/images/gingerbread_image.go` | todo |  |
+| 126 | `prefabs/images/CPGitarImage.scala` | `prefabs/images/gitar_image.go` | todo |  |
+| 127 | `prefabs/images/CPGlobeImage.scala` | `prefabs/images/globe_image.go` | todo |  |
+| 128 | `prefabs/images/CPGrimReaperImage.scala` | `prefabs/images/grim_reaper_image.go` | todo |  |
+| 129 | `prefabs/images/CPHelicopterImage.scala` | `prefabs/images/helicopter_image.go` | todo |  |
+| 130 | `prefabs/images/CPIceCreamImage.scala` | `prefabs/images/ice_cream_image.go` | todo |  |
+| 131 | `prefabs/images/CPKnifeImage.scala` | `prefabs/images/knife_image.go` | todo |  |
+| 132 | `prefabs/images/CPLanderImage.scala` | `prefabs/images/lander_image.go` | todo |  |
+| 133 | `prefabs/images/CPMoon1Image.scala` | `prefabs/images/moon1_image.go` | todo |  |
+| 134 | `prefabs/images/CPMoon2Image.scala` | `prefabs/images/moon2_image.go` | todo |  |
+| 135 | `prefabs/images/CPMotorcycleImage.scala` | `prefabs/images/motorcycle_image.go` | todo |  |
+| 136 | `prefabs/images/CPMouseImage.scala` | `prefabs/images/mouse_image.go` | todo |  |
+| 137 | `prefabs/images/CPOceanLinerImage.scala` | `prefabs/images/ocean_liner_image.go` | todo |  |
+| 138 | `prefabs/images/CPPlaneImage.scala` | `prefabs/images/plane_image.go` | todo |  |
+| 139 | `prefabs/images/CPRocket1Image.scala` | `prefabs/images/rocket1_image.go` | todo |  |
+| 140 | `prefabs/images/CPRocket2Image.scala` | `prefabs/images/rocket2_image.go` | todo |  |
+| 141 | `prefabs/images/CPSatellite1Image.scala` | `prefabs/images/satellite1_image.go` | todo |  |
+| 142 | `prefabs/images/CPSatellite2Image.scala` | `prefabs/images/satellite2_image.go` | todo |  |
+| 143 | `prefabs/images/CPSatellite3Image.scala` | `prefabs/images/satellite3_image.go` | todo |  |
+| 144 | `prefabs/images/CPSaturnImage.scala` | `prefabs/images/saturn_image.go` | todo |  |
+| 145 | `prefabs/images/CPShieldImage.scala` | `prefabs/images/shield_image.go` | todo |  |
+| 146 | `prefabs/images/CPSkullImage.scala` | `prefabs/images/skull_image.go` | todo |  |
+| 147 | `prefabs/images/CPSpaceShipImage.scala` | `prefabs/images/space_ship_image.go` | todo |  |
+| 148 | `prefabs/images/CPSpeckImage.scala` | `prefabs/images/speck_image.go` | todo |  |
+| 149 | `prefabs/images/CPSunGlassesImage.scala` | `prefabs/images/sun_glasses_image.go` | todo |  |
+| 150 | `prefabs/images/CPSwordImage.scala` | `prefabs/images/sword_image.go` | todo |  |
+| 151 | `prefabs/images/CPTelescopeImage.scala` | `prefabs/images/telescope_image.go` | todo |  |
+| 152 | `prefabs/images/CPTntImage.scala` | `prefabs/images/tnt_image.go` | todo |  |
+| 153 | `prefabs/images/CPTornadoImage.scala` | `prefabs/images/tornado_image.go` | todo |  |
+| 154 | `prefabs/images/CPTruckImage.scala` | `prefabs/images/truck_image.go` | todo |  |
+| 155 | `prefabs/images/CPUmbrellaImage.scala` | `prefabs/images/umbrella_image.go` | todo |  |
+| 156 | `prefabs/images/ani/CPBikingAniImage.scala` | `prefabs/images/ani/biking_ani_image.go` | todo |  |
+| 157 | `prefabs/images/ani/CPBirdAniImage.scala` | `prefabs/images/ani/bird_ani_image.go` | todo |  |
+| 158 | `prefabs/images/ani/CPCubeAniImage.scala` | `prefabs/images/ani/cube_ani_image.go` | todo |  |
+| 159 | `prefabs/images/ani/CPCurveAniImage.scala` | `prefabs/images/ani/curve_ani_image.go` | todo |  |
+| 160 | `prefabs/images/ani/CPDancerAniImage.scala` | `prefabs/images/ani/dancer_ani_image.go` | todo |  |
+| 161 | `prefabs/images/ani/CPHandAniImage.scala` | `prefabs/images/ani/hand_ani_image.go` | todo |  |
+| 162 | `prefabs/images/ani/CPLogoCatAniImage.scala` | `prefabs/images/ani/logo_cat_ani_image.go` | todo |  |
+| 163 | `prefabs/images/ani/CPMacarena1AniImage.scala` | `prefabs/images/ani/macarena1_ani_image.go` | todo |  |
+| 164 | `prefabs/images/ani/CPMacarena2AniImage.scala` | `prefabs/images/ani/macarena2_ani_image.go` | todo |  |
+| 165 | `prefabs/images/ani/CPMacarena3AniImage.scala` | `prefabs/images/ani/macarena3_ani_image.go` | todo |  |
+| 166 | `prefabs/images/ani/CPMacarena4AniImage.scala` | `prefabs/images/ani/macarena4_ani_image.go` | todo |  |
+| 167 | `prefabs/images/ani/CPMacarena5AniImage.scala` | `prefabs/images/ani/macarena5_ani_image.go` | todo |  |
+| 168 | `prefabs/images/ani/CPPointManAniImage.scala` | `prefabs/images/ani/point_man_ani_image.go` | todo |  |
+| 169 | `prefabs/images/ani/CPRunnerAniImage.scala` | `prefabs/images/ani/runner_ani_image.go` | todo |  |
+| 170 | `prefabs/images/ani/CPSomersaultAniImage.scala` | `prefabs/images/ani/somersault_ani_image.go` | todo |  |
+| 171 | `prefabs/images/ani/CPSpinningGlobeAniImage.scala` | `prefabs/images/ani/spinning_globe_ani_image.go` | todo |  |
+| 172 | `prefabs/images/circles/CPCircle1aImage.scala` | `prefabs/images/circles/circle1a_image.go` | todo |  |
+| 173 | `prefabs/images/circles/CPCircle1bImage.scala` | `prefabs/images/circles/circle1b_image.go` | todo |  |
+| 174 | `prefabs/images/circles/CPCircle1cImage.scala` | `prefabs/images/circles/circle1c_image.go` | todo |  |
+| 175 | `prefabs/images/circles/CPCircle2aImage.scala` | `prefabs/images/circles/circle2a_image.go` | todo |  |
+| 176 | `prefabs/images/circles/CPCircle2bImage.scala` | `prefabs/images/circles/circle2b_image.go` | todo |  |
+| 177 | `prefabs/images/circles/CPCircle3Image.scala` | `prefabs/images/circles/circle3_image.go` | todo |  |
+| 178 | `prefabs/images/circles/CPCircle4Image.scala` | `prefabs/images/circles/circle4_image.go` | todo |  |
+| 179 | `prefabs/images/circles/CPCircle5Image.scala` | `prefabs/images/circles/circle5_image.go` | todo |  |
+| 180 | `prefabs/images/circles/CPCircle6Image.scala` | `prefabs/images/circles/circle6_image.go` | todo |  |
+| 181 | `prefabs/images/circles/CPCircle9Image.scala` | `prefabs/images/circles/circle9_image.go` | todo |  |
+| 182 | `prefabs/videos/CPMoonVideo.scala` | `prefabs/videos/moon_video.go` | todo |  |
+
+## Examples
+
+| # | Scala file | Go file | Status | Uses later files |
+| --- | --- | --- | --- | --- |
+| 183 | `examples/animation/CPAnimationExample.scala` | `examples/animation/main.go` | todo |  |
+| 184 | `examples/camera/CPCameraExample.scala` | `examples/camera/main.go` | todo |  |
+| 185 | `examples/canvas/CPCanvasExample.scala` | `examples/canvas/main.go` | todo |  |
+| 186 | `examples/dialog/CPDialogSupport.scala` | `examples/dialog/dialog_support.go` | todo |  |
+| 187 | `examples/dialog/CPDialogExample.scala` | `examples/dialog/main.go` | todo |  |
+| 188 | `examples/fonts/CPFontsExample.scala` | `examples/fonts/main.go` | todo |  |
+| 189 | `examples/image/CPImageCarouselExample.scala` | `examples/imagecarousel/main.go` | todo |  |
+| 190 | `examples/image/CPImageFormatsExample.scala` | `examples/imageformats/main.go` | todo |  |
+| 191 | `examples/layout/CPLayoutExample.scala` | `examples/layout/main.go` | todo |  |
+| 192 | `examples/listbox/CPListBoxExample.scala` | `examples/listbox/main.go` | todo |  |
+| 193 | `examples/particle/CPParticleExample.scala` | `examples/particle/main.go` | todo |  |
+| 194 | `examples/shader/CPShaderExample.scala` | `examples/shader/main.go` | todo |  |
+| 195 | `examples/shader/CPSlideShaderExample.scala` | `examples/slideshader/main.go` | todo |  |
+| 196 | `examples/sound/CPSoundExample.scala` | `examples/sound/main.go` | todo |  |
+| 197 | `examples/textinput/CPTextInputExample.scala` | `examples/textinput/main.go` | todo |  |
+| 198 | `examples/tilemapper/CPTileMapperExample.scala` | `examples/tilemapper/main.go` | todo |  |
+| 199 | `examples/video/CPVideoClip.scala` | `examples/video/video_clip.go` | todo |  |
+| 200 | `examples/video/CPVideoExample.scala` | `examples/video/main.go` | todo |  |
+
+## Games
+
+| # | Scala file | Go file | Status | Uses later files |
+| --- | --- | --- | --- | --- |
+| 201 | `games/CPColorPalette.scala` | `games/colorpalette/main.go` | todo |  |
+| 202 | `games/bird/CPBirdGameScene.scala` | `games/bird/bird_game_scene.go` | todo |  |
+| 203 | `games/bird/CPBirdTitleScene.scala` | `games/bird/bird_title_scene.go` | todo |  |
+| 204 | `games/bird/CPBirdGame.scala` | `games/bird/main.go` | todo |  |
+| 205 | `games/macarena/CPMacarenaGame.scala` | `games/macarena/main.go` | todo |  |
+| 206 | `games/pong/CPPongTitleScene.scala` | `games/pong/pong_title_scene.go` | todo |  |
+| 207 | `games/pong/shaders/CPPongBallBoostShader.scala` | `games/pong/pong_ball_boost_shader.go` | todo |  |
+| 208 | `games/pong/shaders/CPPongPaddleShader.scala` | `games/pong/pong_paddle_shader.go` | todo |  |
+| 209 | `games/pong/CPPongPlayScene.scala` | `games/pong/pong_play_scene.go` | todo |  |
+| 210 | `games/pong/CPPongGame.scala` | `games/pong/main.go` | todo |  |
+| 211 | `games/snake/CPSnakePlayScene.scala` | `games/snake/snake_play_scene.go` | todo |  |
+| 212 | `games/snake/CPSnakeTitleScene.scala` | `games/snake/snake_title_scene.go` | todo |  |
+| 213 | `games/snake/CPSnakeGame.scala` | `games/snake/main.go` | todo |  |
+
+## Tests
+
+Port each test file with the source file in the "Port with" column, which is the last file in the order that the test uses.
+
+| Scala test | Port with | Go file | Status |
+| --- | --- | --- | --- |
+| `CPDimTests.scala` | `CPDim.scala` | `dim_test.go` | done |
+| `CPInsetsTests.scala` | `CPInsets.scala` |  | todo |
+| `CPInt2Tests.scala` | `CPInt2.scala` |  | todo |
+| `CPInt4Tests.scala` | `CPInt4.scala` |  | todo |
+| `CPColorTests.scala` | `CPColor.scala` |  | todo |
+| `impl/CPUtilsTests.scala` | `impl/CPUtils.scala` |  | todo |
+| `CPPixelTest.scala` | `CPPixel.scala` |  | todo |
+| `CPMarkupTests.scala` | `CPMarkup.scala` |  | todo |
+| `CPRectTests.scala` | `CPRect.scala` |  | todo |
+| `CPArray2DTests.scala` | `CPZPixel.scala` |  | todo |
+| `CPZPixelPaneTests.scala` | `CPZPixelPane.scala` |  | todo |
+| `CPAsciiTableTests.scala` | `CPAsciiTable.scala` |  | todo |
+| `CPScreenTests.scala` | `CPScreen.scala` |  | todo |
+| `impl/CPTerminalTests.scala` | `impl/jlineterm/CPJLineTerminal.scala` |  | todo |
+| `CPEngineTests.scala` | `CPEngine.scala` |  | todo |
+| `CPTestEngine.scala` | `CPEngine.scala` |  | todo |
+| `CPArtPolylineApp.scala` | `CPCanvasSprite.scala` |  | todo |
+| `CPFIGLetFontTests.scala` | `CPFIGLetFont.scala` |  | todo |
+| `CPImageTests.scala` | `CPSystemFont.scala` |  | todo |
+| `impl/layout/CPLayoutTests.scala` | `impl/layout/CPLayoutCompiler.scala` |  | todo |
+| `CPBackgroundFillTest.scala` | `prefabs/images/ani/CPSpinningGlobeAniImage.scala` |  | todo |
+
+## Notes on ported files
+
+### CPDim
+
+- The constructor and the arithmetic that can produce an invalid size return an error where Scala throws. `MustDim` panics and is meant for constants.
+- `<@`, `<=@`, `>@` and `>=@` are `Less`, `LessOrEqual`, `Greater` and `GreaterOrEqual`. They check both width and height.
+- `Compare` orders by area, like `compare` in Scala.
+- `CPDim.ZERO` is `Dim{}`, `copy` is assignment, and `nonEmpty` is `!d.IsEmpty()`.
+- Not ported: `wF`, `hF`, `arity`, `ints`, `isOne`, `isWhole`, `isPositive`, comparisons with a single int, and arithmetic with other tuple types. Add them when a caller needs them.

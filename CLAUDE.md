@@ -21,5 +21,6 @@ Port of CosPlay, the Scala 3 ASCII game engine in ../cosplay, to Go.
 - Overloads and default arguments -> separate functions or option structs.
 - Operators -> named methods. Option -> (value, bool). Exceptions -> errors.
 - Port the tests with each file.
+- Start every Go file with the license header, then a blank line. Put the logo comment after the imports, or after the package line if there are none. Copy both from `dim.go` exactly, including the logo alignment.
 - Ask before adding a dependency.
 - Before finishing: `gofmt -l .`, `go vet ./...`, `go test ./...`
