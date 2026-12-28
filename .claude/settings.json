@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "additionalDirectories": ["../cosplay"],
+    "deny": ["Edit(//Users/nivanov/rowangames/cosplay/**)"]
+  }
+}
