@@ -129,7 +129,7 @@ Public functions that are left out for now are "To port" entries in the notes be
 | 86 | `prefabs/shaders/CPBorderShader.scala` | `prefabs/shaders/border_shader.go` | done |  |
 | 87 | `prefabs/shaders/CPFadeInShader.scala` | `prefabs/shaders/fade_in_shader.go` | done |  |
 | 88 | `prefabs/shaders/CPFlashlightShader.scala` | `prefabs/shaders/flashlight_shader.go` | done |  |
-| 89 | `prefabs/shaders/CPRandomFadeInShader.scala` | `prefabs/shaders/random_fade_in_shader.go` | todo |  |
+| 89 | `prefabs/shaders/CPRandomFadeInShader.scala` | `prefabs/shaders/random_fade_in_shader.go` | done |  |
 | 90 | `prefabs/shaders/CPShimmerShader.scala` | `prefabs/shaders/shimmer_shader.go` | done |  |
 | 91 | `prefabs/scenes/CPFadeShimmerLogoScene.scala` | `prefabs/scenes/fade_shimmer_logo_scene.go` | done |  |
 | 92 | `prefabs/shaders/CPSlideDirection.scala` | `prefabs/shaders/slide_direction.go` | done |  |
@@ -244,7 +244,7 @@ Public functions that are left out for now are "To port" entries in the notes be
 | 191 | `examples/layout/CPLayoutExample.scala` | `examples/layout/main.go` | todo |  |
 | 192 | `examples/listbox/CPListBoxExample.scala` | `examples/listbox/main.go` | todo |  |
 | 193 | `examples/particle/CPParticleExample.scala` | `examples/particle/main.go` | todo |  |
-| 194 | `examples/shader/CPShaderExample.scala` | `examples/shader/main.go` | todo |  |
+| 194 | `examples/shader/CPShaderExample.scala` | `examples/shader/main.go` | done |  |
 | 195 | `examples/shader/CPSlideShaderExample.scala` | `examples/slideshader/main.go` | done |  |
 | 196 | `examples/sound/CPSoundExample.scala` | `examples/sound/main.go` | todo |  |
 | 197 | `examples/textinput/CPTextInputExample.scala` | `examples/textinput/main.go` | todo |  |
@@ -878,6 +878,17 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - `new CPFadeInShader(true, 500, bgPx)` is `shaders.NewFadeInShader(ghostplay.DurationShaderOptions{EntireFrame: true, Duration: 500 * time.Millisecond, BgPx: bgPx, AutoStart: true})`. In Scala `autoStart` is true by default, see CPDurationShader.
 - There is no Scala test.
 
+### CPRandomFadeInShader
+
+- `new CPRandomFadeInShader(true, 2500, bgPx, keyFrame = 3)` is `shaders.NewRandomFadeInShader(shaders.RandomFadeInOptions{DurationShaderOptions: ghostplay.DurationShaderOptions{EntireFrame: true, Duration: 2500 * time.Millisecond, BgPx: bgPx, AutoStart: true}, KeyFrame: 3})`. In Scala `autoStart` is true by default, see CPDurationShader.
+- The constructor panics if `KeyFrame` is not positive. Scala throws later, in `render`, if it is 0.
+- As in Scala, a pixel never gets a random character if its foreground color is the same as the one of the background pixel.
+- Bugs in Scala that are fixed here:
+  - Between key frames Scala draws all characters of the last key frame again, also the real ones. If the image has changed since then, the old characters are drawn, and a pixel that was background on the key frame gets the character 0. In Go only the random characters are kept.
+  - If the object moves, Scala picks new characters on each frame and ignores `keyFrame`. In Go the characters move with the object, as for CPShimmerShader.
+  - If the effect is started again between key frames, it starts with the characters from the end of the last effect. In Go it starts with new ones.
+- There is no Scala test.
+
 ### CPShimmerShader
 
 - `new CPShimmerShader(false, colors, 7, autoStart = true, skip)` is `shaders.NewShimmerShader(shaders.ShimmerOptions{Colors: colors, KeyFrame: 7, AutoStart: true, Skip: skip})`.
@@ -1071,3 +1082,9 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - As in Scala, the light is also drawn if the object is outside the camera frame, and colors get at most 20% lighter.
 - The constructor panics if the radius is not positive. In Scala a radius of 0 throws later, in `render`, and a negative one does nothing.
 - There is no Scala test.
+
+### CPShaderExample
+
+- The line `[CTRL+L] Open Log` is left out of the help text, because `CPGuiLog` is not ported.
+- The light is a shader in the example, as in Scala, because it shows how to write one. `FlashlightShader` is similar, but its light is weaker.
+- Ctrl-C also exits, see CPCanvasExample.
