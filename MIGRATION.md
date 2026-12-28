@@ -261,11 +261,11 @@ Public functions that are left out for now are "To port" entries in the notes be
 | 203 | `games/bird/CPBirdTitleScene.scala` | `games/bird/bird_title_scene.go` | todo |  |
 | 204 | `games/bird/CPBirdGame.scala` | `games/bird/main.go` | todo |  |
 | 205 | `games/macarena/CPMacarenaGame.scala` | `games/macarena/main.go` | todo |  |
-| 206 | `games/pong/CPPongTitleScene.scala` | `games/pong/pong_title_scene.go` | todo |  |
-| 207 | `games/pong/shaders/CPPongBallBoostShader.scala` | `games/pong/pong_ball_boost_shader.go` | todo |  |
-| 208 | `games/pong/shaders/CPPongPaddleShader.scala` | `games/pong/pong_paddle_shader.go` | todo |  |
-| 209 | `games/pong/CPPongPlayScene.scala` | `games/pong/pong_play_scene.go` | todo |  |
-| 210 | `games/pong/CPPongGame.scala` | `games/pong/main.go` | todo |  |
+| 206 | `games/pong/CPPongTitleScene.scala` | `games/pong/pong_title_scene.go` | done |  |
+| 207 | `games/pong/shaders/CPPongBallBoostShader.scala` | `games/pong/pong_ball_boost_shader.go` | done |  |
+| 208 | `games/pong/shaders/CPPongPaddleShader.scala` | `games/pong/pong_paddle_shader.go` | done |  |
+| 209 | `games/pong/CPPongPlayScene.scala` | `games/pong/pong_play_scene.go` | done |  |
+| 210 | `games/pong/CPPongGame.scala` | `games/pong/main.go` | done |  |
 | 211 | `games/snake/CPSnakePlayScene.scala` | `games/snake/snake_play_scene.go` | done |  |
 | 212 | `games/snake/CPSnakeTitleScene.scala` | `games/snake/snake_title_scene.go` | done |  |
 | 213 | `games/snake/CPSnakeGame.scala` | `games/snake/main.go` | done |  |
@@ -1107,4 +1107,22 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
   - All bubbles have the same ID, so the game throws if the snake eats two yams within a second. In Go the IDs are random.
   - Each press of Space at the end starts the fade-out again, so it never ends while the key is held down. In Go only the first one counts.
 - As in Scala, a yam can appear on the snake, and two quick turns can make the snake bite itself.
+- There is no Scala test.
+
+### CPPongGame, CPPongTitleScene, CPPongPlayScene, CPPongBallBoostShader, CPPongPaddleShader
+
+- `audioOn` and the sounds are in the `audio` struct, which both scenes use, as in the snake game.
+- The state is in `playScene`, `paddle` and `ball`. Both paddles have the same type, with a different `move` function. As in Scala there is only one play scene, and it starts over in `OnActivate`.
+- `ballBoostShader` is a type with a field `active` instead of a global object with `start` and `stop`. `stop` of `CPPongPaddleShader` is left out, because only the shader uses it.
+- The game needs a terminal of at least 80x24. Scala has no minimum. As in Scala, the title screen is cut off if there are fewer than 37 rows.
+- As in Scala, the ball and the computer are a little slower on Windows. This was not tested.
+- The line `[CTRL+L]  Log Console` is left out of the dialogs, because `CPGuiLog` is not ported. It is still on the title screen, because it is a part of `pong_logo.xp`.
+- Ctrl-C also exits, see CPCanvasExample.
+- The confetti emitters get 11 particles per frame, see CPConfettiEmitter. The light of the ball has a `Skip`, see CPFlashlightShader.
+- Bugs in Scala that are fixed here:
+  - A ball that is still outside the top or bottom on the frame after a bounce turns around again, so it can get stuck at the wall. This can happen after a paddle hits the ball in a corner. In Go it bounces only if it moves outward.
+  - The background of the title screen sparkles only the first time, because the shader is stopped and never started again.
+  - Each press of Enter on the title screen starts the slide-out again, so it never ends while the key is held down. In Go only the first one counts.
+  - The position of the computer's score is calculated with the height of the image instead of its width.
+  - Turning the sound off doesn't stop the sounds for a boost and a missed ball.
 - There is no Scala test.
