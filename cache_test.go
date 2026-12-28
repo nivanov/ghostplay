@@ -18,6 +18,7 @@
 package ghostplay
 
 import (
+	"fmt"
 	"maps"
 	"testing"
 )
@@ -80,6 +81,20 @@ func TestCache(t *testing.T) {
 		t.Error("Get should find a nil value")
 	}
 
+	c.Put("a", 1)
+	c.Put("b", 2)
+	c.RemoveFunc(func(key string, value any) bool { return key == "a" || value == nil })
+	c.MapValues(func(key string, value any) any { return fmt.Sprint(key, value) })
+	check("before the end of the frame", map[string]any{"d": nil})
+	endFrame()
+	check("after RemoveFunc and MapValues", map[string]any{"b": "b2"})
+
+	if c.IsEmpty() {
+		t.Error("the cache should not be empty")
+	}
 	c.reset()
 	check("after reset", nil)
+	if !c.IsEmpty() {
+		t.Error("the cache should be empty")
+	}
 }

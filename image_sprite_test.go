@@ -92,3 +92,20 @@ func TestEmbeddedImageSprite(t *testing.T) {
 		t.Errorf("Rect = %v, want %v", got, want)
 	}
 }
+
+func TestImageSpriteFunc(t *testing.T) {
+	img := textImage("ab")
+	s := NewImageSpriteFunc(img, func(c *Canvas) (x, y int) {
+		return c.Width() - 2, c.Height() - 1
+	}, SpriteOptions{Z: 3})
+	s.SetImage(textImage("cd"))
+	if s.InitImage() != img {
+		t.Error("InitImage should be the first image")
+	}
+	for _, dim := range []Dim{MustDim(5, 4), MustDim(9, 2)} {
+		s.Update(&testContext{canvas: newTestCanvas(dim.w, dim.h)})
+		if s.X() != dim.w-2 || s.Y() != dim.h-1 || s.Z() != 3 {
+			t.Errorf("position on %v = (%d, %d, %d)", dim, s.X(), s.Y(), s.Z())
+		}
+	}
+}

@@ -125,6 +125,10 @@ func (img *Image) Skin(f func(px Pixel, x, y int) Pixel) *Image {
 // Copy returns an image with its own copy of the pixels.
 func (img *Image) Copy() *Image { return newArrayImage(img.Array2D(), img.origin) }
 
+// CopyRect returns an image with a copy of the pixels inside r. If r is empty or not fully inside
+// the image, it returns a copy of the whole image.
+func (img *Image) CopyRect(r Rect) *Image { return newArrayImage(img.Array2D().Extract(r), img.origin) }
+
 // Split returns the w x h parts of the image, column by column. It returns an error if w
 // or h is not positive or the image can't be split evenly.
 func (img *Image) Split(w, h int) ([]*Image, error) {
@@ -250,6 +254,27 @@ func (img *Image) StitchBelow(other *Image, bgPx Pixel) *Image {
 func (img *Image) StitchRight(other *Image, bgPx Pixel) *Image {
 	dim := Dim{img.dim.w + other.dim.w, max(img.dim.h, other.dim.h)}
 	return stitch(img, other, Int2{img.dim.w, 0}, dim, bgPx)
+}
+
+// VertImage returns an image with the given images below each other, from top to bottom. All of
+// them start at the left side, and empty space is transparent. It panics if there are no images.
+// See [Image.StitchBelow].
+func VertImage(imgs ...*Image) *Image { return stitchAll(imgs, (*Image).StitchBelow) }
+
+// HorImage returns an image with the given images next to each other, from left to right. All of
+// them start at the top, and empty space is transparent. It panics if there are no images. See
+// [Image.StitchRight].
+func HorImage(imgs ...*Image) *Image { return stitchAll(imgs, (*Image).StitchRight) }
+
+func stitchAll(imgs []*Image, stitch func(img, other *Image, bgPx Pixel) *Image) *Image {
+	if len(imgs) == 0 {
+		panic("ghostplay: at least one image is needed")
+	}
+	res := imgs[0]
+	for _, img := range imgs[1:] {
+		res = stitch(res, img, XRayPixel)
+	}
+	return res
 }
 
 func stitch(img, other *Image, otherPos Int2, dim Dim, bgPx Pixel) *Image {
@@ -512,24 +537,29 @@ var (
 
 // PreviewImage shows img in the terminal until Q or Ctrl-C is pressed. Like a game, it can be called
 // only once per process. See [NewEngine] and [PreviewAnimation].
-func PreviewImage(img *Image) error {
-	return preview("Image Preview", img.Dim(), NewImageSprite(img, previewOptions))
+func PreviewImage(img *Image) error { return PreviewImageBg(img, previewBgPx) }
+
+// PreviewImageBg is like [PreviewImage] with another background pixel.
+func PreviewImageBg(img *Image, bgPx Pixel) error {
+	return preview("Image Preview", img.Dim(), bgPx, NewImageSprite(img, previewOptions))
 }
 
 // preview plays a game that shows only obj, which has previewOptions and the size dim.
-func preview(name string, dim Dim, obj SceneObject) error {
+func preview(name string, dim Dim, bgPx Pixel, obj SceneObject) error {
 	info := NewGameInfo(name)
-	info.TermBg = previewBgPx.bg
+	if bg, ok := bgPx.Bg(); ok {
+		info.TermBg = bg
+	}
 	eng, err := NewEngine(info)
 	if err != nil {
 		return err
 	}
 	defer eng.Close()
-	return eng.StartGame(newPreviewScene(dim, obj))
+	return eng.StartGame(newPreviewScene(dim, bgPx, obj))
 }
 
-func newPreviewScene(dim Dim, obj SceneObject) *BaseScene {
+func newPreviewScene(dim Dim, bgPx Pixel, obj SceneObject) *BaseScene {
 	margins := MustDim(2*previewMargin, 2*previewMargin)
 	quit := NewKeySprite(SceneObjectContext.ExitGame, KeyLoQ, KeyUpQ, KeyCtrlC)
-	return NewScene("preview", dim.Add(margins), previewBgPx, obj, quit)
+	return NewScene("preview", dim.Add(margins), bgPx, obj, quit)
 }

@@ -138,3 +138,36 @@ func TestInsetsPredicates(t *testing.T) {
 		}
 	}
 }
+
+func TestInsetsLess(t *testing.T) {
+	a := Insets{5, 5, 5, 5}
+	tests := []struct {
+		b                 Insets
+		less, lessOrEqual bool
+	}{
+		{Insets{6, 6, 6, 6}, true, true},
+		{Insets{5, 5, 5, 5}, false, true},
+		{Insets{5, 6, 6, 6}, false, true},
+		{Insets{4, 6, 6, 6}, false, false},
+		{Insets{6, 5, 6, 6}, false, true},
+		{Insets{6, 4, 6, 6}, false, false},
+		{Insets{6, 6, 5, 6}, false, true},
+		{Insets{6, 6, 4, 6}, false, false},
+		{Insets{6, 6, 6, 5}, false, true},
+		{Insets{6, 6, 6, 4}, false, false},
+	}
+	for _, tt := range tests {
+		if a.Less(tt.b) != tt.less || tt.b.Greater(a) != tt.less {
+			t.Errorf("%v < %v should be %t", a, tt.b, tt.less)
+		}
+		if a.LessOrEqual(tt.b) != tt.lessOrEqual || tt.b.GreaterOrEqual(a) != tt.lessOrEqual {
+			t.Errorf("%v <= %v should be %t", a, tt.b, tt.lessOrEqual)
+		}
+	}
+}
+
+func TestInsetsInt4(t *testing.T) {
+	if got, want := (Insets{1, 2, 3, 4}).Int4(), (Int4{1, 2, 3, 4}); got != want {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}

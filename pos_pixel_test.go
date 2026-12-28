@@ -49,3 +49,9 @@ func TestPosPixelCompare(t *testing.T) {
 		}
 	}
 }
+
+func TestPosPixelPos(t *testing.T) {
+	if got, want := (PosPixel{X: 1, Y: 2}).Pos(), (Int2{1, 2}); got != want {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}

@@ -27,6 +27,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 /*
@@ -225,4 +226,31 @@ func expectPanic(t *testing.T, name string, f func()) {
 		}
 	}()
 	f()
+}
+
+func TestLogSnapshot(t *testing.T) {
+	log, buf := newTestLog()
+	stats := RenderStats{
+		Frame: 1000, SceneFrame: 200, FPS: 900, AvgFPS: 800, Low1PctFPS: 70,
+		UserTime: 1500 * time.Microsecond, SysTime: 2 * time.Millisecond, Objects: 12, RenderedObjects: 5,
+	}
+	log.Snapshot(stats)
+	_, got, _ := strings.Cut(buf.String(), " TRACE root ")
+	want := "Performance snapshot:\n" + strings.Join(ArtLinesMargin('#', `
+		#+==============================================================================+
+		#| Frm# | ScFrm# | FPS | AvgFPS | Low1%FPS | UsrTime | SysTime | Obj# | RndObj# |
+		#+==============================================================================+
+		#| 1000 | 200    | 900 | 800    | 70       | 1ms     | 2ms     | 12   | 5       |
+		#+------------------------------------------------------------------------------+
+	`), "\n") + "\n"
+	if got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+
+	buf.Reset()
+	log.Disable(LogTrace)
+	log.Snapshot(stats)
+	if buf.Len() != 0 {
+		t.Errorf("logged although the level is disabled: %q", buf)
+	}
 }

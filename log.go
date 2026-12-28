@@ -163,8 +163,32 @@ func (l *Log) Errorf(format string, args ...any) { l.logf(LogError, format, args
 // package, it does not exit the program.
 func (l *Log) Fatalf(format string, args ...any) { l.logf(LogFatal, format, args...) }
 
+// Snapshot logs the main rendering stats as a table at [LogTrace] level. Use it to compare the
+// speed of the game with the other messages in the log:
+//
+//	if stats, ok := ctx.RenderStats(); ok {
+//		ctx.Log().Every(100).Snapshot(stats)
+//	}
+func (l *Log) Snapshot(stats RenderStats) {
+	if !l.logsNow(LogTrace) {
+		return // Don't create the table.
+	}
+	tbl := NewAsciiTable("Frm#", "ScFrm#", "FPS", "AvgFPS", "Low1%FPS", "UsrTime", "SysTime", "Obj#", "RndObj#")
+	tbl.AddRow(
+		stats.Frame, stats.SceneFrame, stats.FPS, stats.AvgFPS, stats.Low1PctFPS,
+		fmt.Sprintf("%dms", stats.UserTime.Milliseconds()), fmt.Sprintf("%dms", stats.SysTime.Milliseconds()),
+		stats.Objects, stats.RenderedObjects,
+	)
+	l.Tracef("Performance snapshot:\n%v", tbl)
+}
+
+// logsNow reports whether messages with the given level are logged on the current frame.
+func (l *Log) logsNow(lvl LogLevel) bool {
+	return l.IsEnabled(lvl) && l.out.frame.Load()%l.throttle.Load() == 0
+}
+
 func (l *Log) logf(lvl LogLevel, format string, args ...any) {
-	if !l.IsEnabled(lvl) || l.out.frame.Load()%l.throttle.Load() != 0 {
+	if !l.logsNow(lvl) {
 		return
 	}
 	now := time.Now().Format("2006-01-02 15:04:05.000")

@@ -133,6 +133,18 @@ func (a *Array2D[T]) Row(y int) []T {
 	return slices.Clone(a.data[y*a.dim.w : (y+1)*a.dim.w])
 }
 
+// Column returns a copy of column x. It panics if there is no such column.
+func (a *Array2D[T]) Column(x int) []T {
+	if x < 0 || x >= a.dim.w {
+		panic(fmt.Sprintf("ghostplay: column %d is outside the array %v", x, a.dim))
+	}
+	col := make([]T, a.dim.h)
+	for y := range col {
+		col[y] = a.Get(x, y)
+	}
+	return col
+}
+
 // Clear sets all values to the clear value.
 func (a *Array2D[T]) Clear() {
 	for i := range a.data {
@@ -173,6 +185,26 @@ func (a *Array2D[T]) Split(w, h int) ([]*Array2D[T], error) {
 		}
 	}
 	return parts, nil
+}
+
+// SplitN returns copies of n parts of the same size. A wide array is split into parts next to
+// each other, and a high one into parts below each other. A square is split like a wide one. An
+// empty array has no parts. It returns an error if n is not positive or the array can't be split
+// evenly in that direction.
+func (a *Array2D[T]) SplitN(n int) ([]*Array2D[T], error) {
+	if n <= 0 {
+		return nil, fmt.Errorf("invalid number of parts %d: must be > 0", n)
+	}
+	w, h := a.dim.w, a.dim.h
+	switch {
+	case a.IsEmpty():
+		return nil, nil
+	case w >= h && w%n == 0:
+		return a.Split(w/n, h)
+	case w < h && h%n == 0:
+		return a.Split(w, h/n)
+	}
+	return nil, fmt.Errorf("can't split %v evenly into %d parts", a.dim, n)
 }
 
 // Trim returns a copy without the outer rows and columns that have only blank values. If

@@ -38,6 +38,9 @@ type PosPixel struct {
 	X, Y int
 }
 
+// Pos returns the XY-coordinate.
+func (p PosPixel) Pos() Int2 { return Int2{p.X, p.Y} }
+
 // Compare orders pixels by X, then by Y. It returns -1, 0 or +1. Pixels at the same
 // position compare as 0 even when they are not equal.
 func (p PosPixel) Compare(other PosPixel) int {

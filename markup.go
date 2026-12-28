@@ -54,7 +54,7 @@ type MarkupElement struct {
 //
 // For several lines of text use [ImageFromText].
 type Markup struct {
-	skin     func(ch rune) Pixel // For text outside of all tags.
+	style    Pixel // Has the default colors.
 	elements []MarkupElement
 }
 
@@ -62,15 +62,15 @@ type Markup struct {
 // color. It panics if a tag is empty or has a space, if the two tags of an element are the
 // same, or if a tag is a part of a tag of another element.
 func NewMarkup(fg Color, elements ...MarkupElement) *Markup {
-	return newMarkup(func(ch rune) Pixel { return NewPixel(ch, fg) }, elements)
+	return newMarkup(NewPixel(' ', fg), elements)
 }
 
 // NewMarkupBg is like [NewMarkup] with a default background color.
 func NewMarkupBg(fg, bg Color, elements ...MarkupElement) *Markup {
-	return newMarkup(func(ch rune) Pixel { return NewPixelBg(ch, fg, bg) }, elements)
+	return newMarkup(NewPixelBg(' ', fg, bg), elements)
 }
 
-func newMarkup(skin func(rune) Pixel, elements []MarkupElement) *Markup {
+func newMarkup(style Pixel, elements []MarkupElement) *Markup {
 	for i, e := range elements {
 		tags := []string{e.OpenTag, e.CloseTag}
 		for _, tag := range tags {
@@ -91,8 +91,17 @@ func newMarkup(skin func(rune) Pixel, elements []MarkupElement) *Markup {
 			}
 		}
 	}
-	return &Markup{skin, slices.Clone(elements)}
+	return &Markup{style, slices.Clone(elements)}
 }
+
+// Fg returns the default foreground color.
+func (m *Markup) Fg() Color { return m.style.Fg }
+
+// Bg returns the default background color, or false if there is none.
+func (m *Markup) Bg() (Color, bool) { return m.style.Bg() }
+
+// Elements returns the elements, for example to create another markup with more of them.
+func (m *Markup) Elements() []MarkupElement { return slices.Clone(m.elements) }
 
 // Process returns the pixels for the given text, without the tags. Elements can be nested. A
 // closing tag ends the last opened element, even if the tag is from another one. Elements
@@ -100,7 +109,7 @@ func newMarkup(skin func(rune) Pixel, elements []MarkupElement) *Markup {
 // closing tags than opening ones.
 func (m *Markup) Process(s string) []Pixel {
 	pxs := make([]Pixel, 0, len(s))
-	skins := []func(rune) Pixel{m.skin} // The last one is for the current text.
+	skins := []func(rune) Pixel{m.style.WithChar} // The last one is for the current text.
 	add := func(text string) { pxs = append(pxs, PixelSeq(text, skins[len(skins)-1])...) }
 	start := 0 // End of the last tag.
 	for end := 1; end <= len(s); end++ {

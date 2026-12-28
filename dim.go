@@ -100,6 +100,9 @@ func (d Dim) Greater(other Dim) bool { return other.Less(d) }
 // equal to those of other.
 func (d Dim) GreaterOrEqual(other Dim) bool { return other.LessOrEqual(d) }
 
+// Int2 returns the width as X and the height as Y, for arithmetic with coordinates.
+func (d Dim) Int2() Int2 { return Int2{d.w, d.h} }
+
 // Map applies f to the width and the height. It returns an error if either result
 // is negative.
 func (d Dim) Map(f func(int) int) (Dim, error) { return NewDim(f(d.w), f(d.h)) }

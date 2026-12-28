@@ -204,3 +204,47 @@ func TestArray2DOutside(t *testing.T) {
 		expectPanic(t, "Set", func() { a.Set(p.X, p.Y, 1) })
 	}
 }
+
+func TestArray2DColumn(t *testing.T) {
+	a := Array2DFromLines("abc", "def")
+	if got := string(a.Column(1)); got != "be" {
+		t.Errorf("Column(1) = %q", got)
+	}
+	a.Column(0)[0] = 'x'
+	if a.Get(0, 0) != 'a' {
+		t.Error("Column should return a copy")
+	}
+	expectPanic(t, "Column(-1)", func() { a.Column(-1) })
+	expectPanic(t, "Column(3)", func() { a.Column(3) })
+}
+
+func TestArray2DSplitN(t *testing.T) {
+	tests := []struct {
+		name  string
+		lines []string
+		n     int
+		want  []string // The rows of each part, joined. Nil if there should be an error.
+	}{
+		{"wide", []string{"abcd", "efgh"}, 2, []string{"abef", "cdgh"}},
+		{"high", []string{"ab", "cd", "ef"}, 3, []string{"ab", "cd", "ef"}},
+		{"square", []string{"ab", "cd"}, 2, []string{"ac", "bd"}},
+		{"one part", []string{"ab", "cd"}, 1, []string{"abcd"}},
+		{"empty", nil, 3, []string{}},
+		{"uneven", []string{"abc", "def"}, 2, nil},
+		{"no parts", []string{"ab"}, 0, nil},
+	}
+	for _, tt := range tests {
+		parts, err := Array2DFromLines(tt.lines...).SplitN(tt.n)
+		if (err != nil) != (tt.want == nil) {
+			t.Errorf("%s: error is %v", tt.name, err)
+			continue
+		}
+		var got []string
+		for _, p := range parts {
+			got = append(got, string(p.data))
+		}
+		if !slices.Equal(got, tt.want) {
+			t.Errorf("%s: got %q, want %q", tt.name, got, tt.want)
+		}
+	}
+}

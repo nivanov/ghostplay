@@ -19,6 +19,7 @@ package ghostplay
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -54,8 +55,18 @@ import (
 //
 // A cell can be any value, and it is formatted like in [fmt.Print]. Text with '\n' takes
 // several lines, and then there is a horizontal line between the row and the next one. Use
-// [TableCell] to change the alignment or limit the width.
+// [TableCell] to change the alignment and the padding or to limit the width.
 type AsciiTable struct {
+	// Margin is the empty space around the table, in characters. Negative values are like 0.
+	Margin Insets
+
+	// RowBorders adds a horizontal line between all rows. The default is false.
+	RowBorders bool
+
+	// MultiLineBorders adds a horizontal line after rows with several lines. [NewAsciiTable] sets it
+	// to true.
+	MultiLineBorders bool
+
 	cols   int
 	header []tableCell
 	rows   [][]tableCell // A nil row is a separator.
@@ -72,18 +83,30 @@ type TableCell struct {
 	// MaxWidth is the maximum number of characters in a line. Longer lines are split at
 	// spaces, or inside a word if it is too long. 0 means no limit.
 	MaxWidth int
+
+	// BreakWords splits lines that are too long exactly at MaxWidth, also inside words.
+	BreakWords bool
+
+	// LeftPad and RightPad are the numbers of spaces between the text and the sides of the cell. 0
+	// means the default, which is one space. Use a negative value for no space.
+	LeftPad, RightPad int
 }
 
 // tableCell is a cell that is ready to be drawn.
 type tableCell struct {
-	lines []string
-	align Align
+	lines             []string
+	align             Align
+	leftPad, rightPad int
 }
 
 // NewAsciiTable returns a table with the given header cells. Without them the table has no
 // header.
 func NewAsciiTable(header ...any) *AsciiTable {
-	return &AsciiTable{cols: len(header), header: newTableCells(header, AlignCenter)}
+	return &AsciiTable{
+		MultiLineBorders: true,
+		cols:             len(header),
+		header:           newTableCells(header, AlignCenter),
+	}
 }
 
 // AddRow adds a row. It panics if there are no cells, or if their number is not the same as
@@ -107,11 +130,11 @@ func (t *AsciiTable) String() string {
 	if t.cols == 0 {
 		return ""
 	}
-	widths := make([]int, t.cols) // Column widths, including a space on both sides.
+	widths := make([]int, t.cols) // Column widths, including the padding.
 	for _, row := range append([][]tableCell{t.header}, t.rows...) {
 		for i, cell := range row {
 			for _, line := range cell.lines {
-				widths[i] = max(widths[i], visLen(line)+2)
+				widths[i] = max(widths[i], visLen(line)+cell.leftPad+cell.rightPad)
 			}
 		}
 	}
@@ -136,7 +159,7 @@ func (t *AsciiTable) String() string {
 			continue
 		}
 		height := writeTableRow(&sb, row, widths)
-		if height > 1 && i < len(t.rows)-1 {
+		if i < len(t.rows)-1 && (t.RowBorders || t.MultiLineBorders && height > 1) {
 			sb.WriteByte('+')
 			for _, w := range widths {
 				sb.WriteString(strings.Repeat("-", w))
@@ -148,7 +171,32 @@ func (t *AsciiTable) String() string {
 	if len(t.rows) > 0 {
 		sb.WriteString(line)
 	}
-	return strings.TrimSuffix(sb.String(), "\n")
+	return t.addMargin(strings.TrimSuffix(sb.String(), "\n"))
+}
+
+func (t *AsciiTable) addMargin(s string) string {
+	if t.Margin.IsZero() {
+		return s
+	}
+	m := t.Margin.Map(func(d int) int { return max(d, 0) })
+	left, right := strings.Repeat(" ", m.Left), strings.Repeat(" ", m.Right)
+	s = left + strings.ReplaceAll(s, "\n", right+"\n"+left) + right
+	return strings.Repeat(" \n", m.Top) + s + strings.Repeat("\n ", m.Bottom)
+}
+
+// Image returns an image of the table, for example to show it in a game. The skin function returns
+// the pixel for each character and its position. Control characters are left out.
+func (t *AsciiTable) Image(skin func(ch rune, x, y int) Pixel) *Image {
+	lines := strings.Split(t.String(), "\n")
+	for i, line := range lines {
+		lines[i] = strings.Map(func(ch rune) rune {
+			if !isVisible(ch) {
+				return -1
+			}
+			return ch
+		}, line)
+	}
+	return ImageFromLines(lines, skin)
 }
 
 // writeTableRow writes the lines of a row and returns their number.
@@ -165,12 +213,12 @@ func writeTableRow(sb *strings.Builder, row []tableCell, widths []int) int {
 				text = cell.lines[y]
 			}
 			space := widths[i] - visLen(text)
-			left := 1
+			left := cell.leftPad
 			switch cell.align {
 			case AlignCenter:
 				left = space / 2
 			case AlignRight:
-				left = space - 1
+				left = space - cell.rightPad
 			}
 			sb.WriteString(strings.Repeat(" ", left))
 			sb.WriteString(text)
@@ -192,12 +240,36 @@ func newTableCells(vals []any, defaultAlign Align) []tableCell {
 		if c.Align == AlignNone {
 			c.Align = defaultAlign
 		}
-		cells[i].align = c.Align
+		cells[i] = tableCell{align: c.Align, leftPad: cellPad(c.LeftPad), rightPad: cellPad(c.RightPad)}
 		for line := range strings.SplitSeq(fmt.Sprint(c.Value), "\n") {
-			cells[i].lines = append(cells[i].lines, wrapLine(line, c.MaxWidth)...)
+			if c.BreakWords && c.MaxWidth > 0 {
+				cells[i].lines = append(cells[i].lines, cutLine(line, c.MaxWidth)...)
+			} else {
+				cells[i].lines = append(cells[i].lines, wrapLine(line, c.MaxWidth)...)
+			}
 		}
 	}
 	return cells
+}
+
+// cellPad returns the number of spaces for a padding option of [TableCell].
+func cellPad(pad int) int {
+	if pad == 0 {
+		return 1
+	}
+	return max(pad, 0)
+}
+
+// cutLine splits a line into lines of width characters. The last one can be shorter.
+func cutLine(line string, width int) []string {
+	if line == "" {
+		return []string{""}
+	}
+	var lines []string
+	for part := range slices.Chunk([]rune(line), width) {
+		lines = append(lines, string(part))
+	}
+	return lines
 }
 
 // wrapLine splits a line into lines of up to width characters. Lines after the first one
@@ -229,12 +301,15 @@ func wrapLine(line string, width int) []string {
 	return append(lines, string(rest))
 }
 
-// visLen returns the number of characters in s without control characters, which take no
-// space on the screen. A tab counts as one character.
+// isVisible reports whether ch takes space on the screen, which control characters don't. A tab
+// counts as visible.
+func isVisible(ch rune) bool { return ch == '\t' || !unicode.IsControl(ch) }
+
+// visLen returns the number of visible characters in s.
 func visLen(s string) int {
 	n := 0
 	for _, ch := range s {
-		if ch == '\t' || !unicode.IsControl(ch) {
+		if isVisible(ch) {
 			n++
 		}
 	}

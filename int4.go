@@ -54,6 +54,25 @@ func (a Int4) Compare(b Int4) int {
 	)
 }
 
+// Less reports whether each value is less than the matching one of b. This is not the order
+// of [Int4.Compare].
+func (a Int4) Less(b Int4) bool {
+	return a.I1 < b.I1 && a.I2 < b.I2 && a.I3 < b.I3 && a.I4 < b.I4
+}
+
+// LessOrEqual reports whether each value is less than or equal to the matching one
+// of b.
+func (a Int4) LessOrEqual(b Int4) bool {
+	return a.I1 <= b.I1 && a.I2 <= b.I2 && a.I3 <= b.I3 && a.I4 <= b.I4
+}
+
+// Greater reports whether each value is greater than the matching one of b.
+func (a Int4) Greater(b Int4) bool { return b.Less(a) }
+
+// GreaterOrEqual reports whether each value is greater than or equal to the matching one
+// of b.
+func (a Int4) GreaterOrEqual(b Int4) bool { return b.LessOrEqual(a) }
+
 // IsZero reports whether all values are zero.
 func (a Int4) IsZero() bool { return a == Int4{} }
 

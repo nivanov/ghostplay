@@ -47,6 +47,7 @@ package ghostplay
 type ImageSprite struct {
 	DynamicSprite
 	img, initImg *Image
+	pos          func(c *Canvas) (x, y int) // Can be nil.
 }
 
 // NewImageSprite returns a sprite that shows img. It panics if the ID is invalid. See
@@ -55,8 +56,27 @@ func NewImageSprite(img *Image, opts SpriteOptions) *ImageSprite {
 	return &ImageSprite{DynamicSprite: NewDynamicSprite(opts), img: img, initImg: img}
 }
 
+// NewImageSpriteFunc is like [NewImageSprite], but on each frame the sprite moves to the position
+// that pos returns for the current canvas. Use it when the size of the scene can change:
+//
+//	// Always in the bottom right corner.
+//	logo := ghostplay.NewImageSpriteFunc(img, func(c *ghostplay.Canvas) (x, y int) {
+//		return c.Width() - img.Width(), c.Height() - img.Height()
+//	}, ghostplay.SpriteOptions{ID: "logo"})
+//
+// The position in opts is used only until the first Update. If you embed the sprite and define
+// Update, call the one of ImageSprite there.
+func NewImageSpriteFunc(img *Image, pos func(c *Canvas) (x, y int), opts SpriteOptions) *ImageSprite {
+	s := NewImageSprite(img, opts)
+	s.pos = pos
+	return s
+}
+
 // Image returns the current image.
 func (s *ImageSprite) Image() *Image { return s.img }
+
+// InitImage returns the initial image.
+func (s *ImageSprite) InitImage() *Image { return s.initImg }
 
 // SetImage changes the image. The size of the sprite changes with it.
 func (s *ImageSprite) SetImage(img *Image) { s.img = img }
@@ -65,6 +85,13 @@ func (s *ImageSprite) SetImage(img *Image) { s.img = img }
 func (s *ImageSprite) Reset() {
 	s.DynamicSprite.Reset()
 	s.img = s.initImg
+}
+
+// Update implements [SceneObject]. It moves a sprite that was created with [NewImageSpriteFunc].
+func (s *ImageSprite) Update(ctx SceneObjectContext) {
+	if s.pos != nil {
+		s.SetXY(s.pos(ctx.Canvas()))
+	}
 }
 
 // Rect implements [SceneObject].

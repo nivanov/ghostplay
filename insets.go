@@ -69,6 +69,24 @@ func (in Insets) WithVertical(d int) Insets { return Insets{d, in.Left, d, in.Ri
 // WithHorizontal returns a copy with the given left and right insets.
 func (in Insets) WithHorizontal(d int) Insets { return Insets{in.Top, d, in.Bottom, d} }
 
+// Less reports whether each inset is less than the matching one of other.
+func (in Insets) Less(other Insets) bool {
+	return in.Top < other.Top && in.Left < other.Left && in.Bottom < other.Bottom && in.Right < other.Right
+}
+
+// LessOrEqual reports whether each inset is less than or equal to the matching one
+// of other.
+func (in Insets) LessOrEqual(other Insets) bool {
+	return in.Top <= other.Top && in.Left <= other.Left && in.Bottom <= other.Bottom && in.Right <= other.Right
+}
+
+// Greater reports whether each inset is greater than the matching one of other.
+func (in Insets) Greater(other Insets) bool { return other.Less(in) }
+
+// GreaterOrEqual reports whether each inset is greater than or equal to the matching one
+// of other.
+func (in Insets) GreaterOrEqual(other Insets) bool { return other.LessOrEqual(in) }
+
 // IsZero reports whether all insets are zero.
 func (in Insets) IsZero() bool { return in == Insets{} }
 
@@ -77,6 +95,9 @@ func (in Insets) IsWhole() bool { return min(in.Top, in.Left, in.Bottom, in.Righ
 
 // IsPositive reports whether all insets are > 0.
 func (in Insets) IsPositive() bool { return min(in.Top, in.Left, in.Bottom, in.Right) > 0 }
+
+// Int4 returns the top, left, bottom and right insets as a tuple.
+func (in Insets) Int4() Int4 { return Int4{in.Top, in.Left, in.Bottom, in.Right} }
 
 // Map applies f to each inset.
 func (in Insets) Map(f func(int) int) Insets {

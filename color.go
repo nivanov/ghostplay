@@ -59,6 +59,10 @@ type Color struct {
 
 var force8BitColor = strings.EqualFold(os.Getenv("GHOSTPLAY_FORCE_8BIT_COLOR"), "true")
 
+// Uses8BitColors reports whether colors are rendered as 8-bit xterm colors. If not, they
+// are rendered as 24-bit colors. See [Color].
+func Uses8BitColors() bool { return force8BitColor }
+
 // NewColor returns the color with the given red, green and blue values.
 func NewColor(r, g, b uint8) Color { return Color{r, g, b} }
 
@@ -216,6 +220,23 @@ func (c Color) BgANSI() string {
 
 // Compare orders colors by their RGB value. It returns -1, 0 or +1.
 func (c Color) Compare(other Color) int { return cmp.Compare(c.RGB(), other.RGB()) }
+
+// Less reports whether the red, green and blue values are all less than those of other. This
+// is not the order of [Color.Compare].
+func (c Color) Less(other Color) bool { return c.R < other.R && c.G < other.G && c.B < other.B }
+
+// LessOrEqual reports whether the red, green and blue values are all less than or equal to
+// those of other.
+func (c Color) LessOrEqual(other Color) bool {
+	return c.R <= other.R && c.G <= other.G && c.B <= other.B
+}
+
+// Greater reports whether the red, green and blue values are all greater than those of other.
+func (c Color) Greater(other Color) bool { return other.Less(c) }
+
+// GreaterOrEqual reports whether the red, green and blue values are all greater than or equal
+// to those of other.
+func (c Color) GreaterOrEqual(other Color) bool { return other.LessOrEqual(c) }
 
 // WithRed returns a copy with the given red value.
 func (c Color) WithRed(v uint8) Color { return Color{v, c.G, c.B} }

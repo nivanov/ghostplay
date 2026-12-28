@@ -90,3 +90,16 @@ func TestDynamicSpriteDefaults(t *testing.T) {
 	}
 	expectPanic(t, "invalid ID", func() { NewDynamicSprite(SpriteOptions{ID: "a b"}) })
 }
+
+func TestDynamicSpriteInit(t *testing.T) {
+	s := NewDynamicSprite(SpriteOptions{X: 1, Y: 2, Z: 3})
+	s.SetXY(4, 5)
+	s.SetZ(6)
+	if s.InitX() != 1 || s.InitY() != 2 || s.InitZ() != 3 {
+		t.Errorf("initial position = (%d, %d, %d)", s.InitX(), s.InitY(), s.InitZ())
+	}
+	s.ResetXY()
+	if s.X() != 1 || s.Y() != 2 || s.Z() != 6 {
+		t.Errorf("position after ResetXY = (%d, %d, %d)", s.X(), s.Y(), s.Z())
+	}
+}

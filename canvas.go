@@ -69,6 +69,20 @@ func CyclePixels(pxs ...Pixel) PixelFunc {
 	}
 }
 
+// EndPixels returns a function for a line from a to b with its own pixels for both ends. All other
+// points get linePx. If a and b are the same, the only point gets startPx.
+func EndPixels(a, b Int2, startPx, linePx, endPx Pixel) PixelFunc {
+	return func(x, y int) Pixel {
+		switch (Int2{x, y}) {
+		case a:
+			return startPx
+		case b:
+			return endPx
+		}
+		return linePx
+	}
+}
+
 // NewCanvas returns a canvas filled with bgPx, which is below all z-indexes. It panics if
 // bgPx is transparent.
 func NewCanvas(dim Dim, bgPx Pixel) *Canvas {
@@ -114,8 +128,17 @@ func (c *Canvas) DrawPixel(px Pixel, x, y, z int) {
 	c.pane.SetZPixel(x, y, ZPixel{px, z})
 }
 
+// InversePixel swaps the foreground and background colors of the pixel at the given position. See
+// [Pixel.Inverse].
+func (c *Canvas) InversePixel(x, y int) {
+	if c.clip.Contains(x, y) {
+		zpx := c.ZPixel(x, y)
+		c.pane.SetZPixel(x, y, ZPixel{zpx.Px.Inverse(), zpx.Z})
+	}
+}
+
 // DrawPixels draws pixels in a row, starting at the given position. To draw text, use it
-// with [StyledString].
+// with [StyledString] or [StyledBuilder].
 func (c *Canvas) DrawPixels(pxs []Pixel, x, y, z int) {
 	for i, px := range pxs {
 		c.DrawPixel(px, x+i, y, z)
@@ -126,6 +149,22 @@ func (c *Canvas) DrawPixels(pxs []Pixel, x, y, z int) {
 func (c *Canvas) DrawImage(img *Image, x, y, z int) {
 	for a, b := range c.clip.Intersect(Rect{x, y, img.dim}).Points() {
 		c.DrawPixel(img.Pixel(a-x, b-y), a, b, z)
+	}
+}
+
+// CopyRect copies the part of the canvas inside r, so that the top left corner of the copy is at
+// the given position. The two areas can overlap. Pixels keep their z-indexes, so a copied pixel is
+// not drawn over one with a larger z-index.
+func (c *Canvas) CopyRect(r Rect, x, y int) {
+	src := r.Intersect(c.Rect())
+	zpxs := make([]ZPixel, 0, src.Area())
+	for a, b := range src.Points() {
+		zpxs = append(zpxs, c.ZPixel(a, b))
+	}
+	i := 0
+	for a, b := range src.Points() {
+		c.DrawPixel(zpxs[i].Px, a-r.X+x, b-r.Y+y, zpxs[i].Z)
+		i++
 	}
 }
 
@@ -142,6 +181,27 @@ func (c *Canvas) DrawPolyline(pts []Int2, z int, pxf PixelFunc) {
 	for i := 1; i < len(pts); i++ {
 		c.DrawLine(pts[i-1], pts[i], z, pxf)
 	}
+}
+
+// LinePixels returns the pixels that [Canvas.DrawLine] draws, in the order from a to b. Use it to
+// draw only a part of a line or to move something along it. For a line with an angle and a length,
+// get b from [VectorEnd].
+func LinePixels(a, b Int2, pxf PixelFunc) []PosPixel {
+	var pxs []PosPixel
+	for p := range linePoints(a, b) {
+		pxs = append(pxs, PosPixel{pxf(p.X, p.Y), p.X, p.Y})
+	}
+	return pxs
+}
+
+// PolylinePixels returns the pixels that [Canvas.DrawPolyline] draws, line by line. A point where
+// two lines meet is there twice.
+func PolylinePixels(pts []Int2, pxf PixelFunc) []PosPixel {
+	var pxs []PosPixel
+	for i := 1; i < len(pts); i++ {
+		pxs = append(pxs, LinePixels(pts[i-1], pts[i], pxf)...)
+	}
+	return pxs
 }
 
 // linePoints iterates over the points of a line from a to b, including both.
@@ -201,9 +261,18 @@ const (
 //
 //	func(p PosPixel) Pixel { return p.Px.WithFg(ColorWhite) }
 func (c *Canvas) DrawArtLine(a, b Int2, z int, style ArtStyle, pxf func(PosPixel) Pixel) {
-	for _, p := range c.artLine(a, b, style) {
-		c.DrawPixel(pxf(p), p.X, p.Y, z)
+	for _, p := range c.ArtLinePixels(a, b, style, pxf) {
+		c.DrawPixel(p.Px, p.X, p.Y, z)
 	}
+}
+
+// ArtLinePixels returns the pixels that [Canvas.DrawArtLine] draws, in the order from a to b.
+func (c *Canvas) ArtLinePixels(a, b Int2, style ArtStyle, pxf func(PosPixel) Pixel) []PosPixel {
+	line := c.artLine(a, b, style)
+	for i, p := range line {
+		line[i].Px = pxf(p)
+	}
+	return line
 }
 
 // DrawArtPolyline is like [Canvas.DrawPolyline] with ASCII art characters. See
@@ -314,6 +383,16 @@ func (c *Canvas) DrawCircle(center Int2, radius, z int, style CircleStyle, pxf P
 		bounds = bounds.Union(Rect{p.X, p.Y, Dim{1, 1}})
 	}
 	return bounds.Intersect(c.Rect())
+}
+
+// CirclePixels returns the pixels that [Canvas.DrawCircle] draws. They are not sorted, and a point
+// can be there several times.
+func CirclePixels(center Int2, radius int, style CircleStyle, pxf PixelFunc) []PosPixel {
+	var pxs []PosPixel
+	for _, p := range circlePoints(center, radius, style) {
+		pxs = append(pxs, PosPixel{pxf(p.X, p.Y), p.X, p.Y})
+	}
+	return pxs
 }
 
 func circlePoints(center Int2, radius int, style CircleStyle) []Int2 {

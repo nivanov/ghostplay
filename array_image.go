@@ -104,19 +104,26 @@ func ArtLines(s string) []string { return ArtLinesMargin('|', s) }
 
 // ArtLinesMargin is like [ArtLines] with another margin character.
 func ArtLinesMargin(margin rune, s string) []string {
-	lines := splitLines(s)
-	for i, line := range lines {
-		rest := strings.TrimLeft(line, " \t")
-		if ch, size := utf8.DecodeRuneInString(rest); size > 0 && ch == margin {
-			lines[i] = rest[size:]
-		}
-	}
+	lines := ArtLinesUntrimmed(margin, s)
 	isBlank := func(line string) bool { return strings.TrimSpace(line) == "" }
 	if len(lines) > 0 && isBlank(lines[0]) {
 		lines = lines[1:]
 	}
 	if len(lines) > 0 && isBlank(lines[len(lines)-1]) {
 		lines = lines[:len(lines)-1]
+	}
+	return lines
+}
+
+// ArtLinesUntrimmed is like [ArtLinesMargin], but keeps the blank lines at the start and at the
+// end. Only empty lines at the end, without a margin or spaces, are dropped.
+func ArtLinesUntrimmed(margin rune, s string) []string {
+	lines := splitLines(s)
+	for i, line := range lines {
+		rest := strings.TrimLeft(line, " \t")
+		if ch, size := utf8.DecodeRuneInString(rest); size > 0 && ch == margin {
+			lines[i] = rest[size:]
+		}
 	}
 	return lines
 }

@@ -210,3 +210,28 @@ func TestRectRand(t *testing.T) {
 		t.Error("random point of an empty Rect should be its corner")
 	}
 }
+
+func TestRectRandXY(t *testing.T) {
+	r := testRect(3, 7, 2, 2)
+	seen := map[Int2]bool{}
+	for range 500 {
+		seen[r.RandXY()] = true
+	}
+	if len(seen) != 4 {
+		t.Errorf("found %d of 4 points: %v", len(seen), seen)
+	}
+	for p := range seen {
+		if !r.Contains(p.X, p.Y) {
+			t.Errorf("%v is outside %v", p, r)
+		}
+	}
+	if p := testRect(3, 7, 0, 0).RandXY(); p != (Int2{3, 7}) {
+		t.Errorf("random point of an empty Rect is %v, want its corner", p)
+	}
+}
+
+func TestRectInt4(t *testing.T) {
+	if got, want := testRect(1, 2, 3, 4).Int4(), (Int4{1, 2, 3, 4}); got != want {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}

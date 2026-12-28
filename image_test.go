@@ -311,3 +311,18 @@ func TestImageSkin(t *testing.T) {
 		t.Errorf("a copy should not call the skin again, got %d calls", calls)
 	}
 }
+
+func TestVertAndHorImage(t *testing.T) {
+	a, b, c := textImage("a"), textImage("bcd"), textImage("e", "f")
+	checkImage(t, "VertImage", VertImage(a, b, c), "a??", "bcd", "e??", "f??")
+	checkImage(t, "HorImage", HorImage(a, b, c), "abcde", "????f")
+	checkImage(t, "one image", VertImage(b), "bcd")
+	expectPanic(t, "VertImage", func() { VertImage() })
+	expectPanic(t, "HorImage", func() { HorImage() })
+}
+
+func TestImageCopyRect(t *testing.T) {
+	img := textImage("abc", "def", "ghi")
+	checkImage(t, "part", img.CopyRect(testRect(1, 1, 2, 2)), "ef", "hi")
+	checkImage(t, "outside", img.CopyRect(testRect(2, 2, 2, 2)), "abc", "def", "ghi")
+}

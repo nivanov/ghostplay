@@ -17,6 +17,8 @@
 
 package ghostplay
 
+import "slices"
+
 /*
    ______________              ___________________
    __  ____/__  /________________  /___  __ \__  /_____ _____  __
@@ -296,6 +298,16 @@ func (k KeyboardKey) info() keyInfo {
 		k = KeyUnknown
 	}
 	return keyboardKeys[k]
+}
+
+// KeyFromID returns the key with the given [KeyboardKey.ID], or false if there is none. It is
+// useful for key bindings in a settings file.
+func KeyFromID(id string) (KeyboardKey, bool) {
+	i := slices.IndexFunc(keyboardKeys[:], func(k keyInfo) bool { return k.id == id })
+	if i < 0 {
+		return KeyUnknown, false
+	}
+	return KeyboardKey(i), true
 }
 
 // ID returns the unique name of the key, such as "a", "Up" or "Ctrl-a".

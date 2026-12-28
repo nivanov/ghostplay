@@ -40,8 +40,8 @@ import (
 // to pass data to each other. The scene cache is emptied when the game switches to another
 // scene. Both are only in memory.
 //
-// Put, Remove and Clear take effect at the end of the current frame, in the order of the
-// calls. Until then all scene objects, including the one that made the change, get the old
+// All methods that change the cache take effect at the end of the current frame, in the order of
+// the calls. Until then all scene objects, including the one that made the change, get the old
 // data.
 //
 // A Cache is not safe for concurrent use.
@@ -64,6 +64,9 @@ func (c *Cache) Get(key string) (any, bool) {
 	return v, ok
 }
 
+// IsEmpty reports whether the cache has no keys.
+func (c *Cache) IsEmpty() bool { return len(c.data) == 0 }
+
 // All returns an iterator over the keys and values. The order is different each time.
 func (c *Cache) All() iter.Seq2[string, any] { return maps.All(c.data) }
 
@@ -72,6 +75,22 @@ func (c *Cache) Put(key string, value any) { c.delay(func() { c.data[key] = valu
 
 // Remove removes the given key at the end of the frame.
 func (c *Cache) Remove(key string) { c.delay(func() { delete(c.data, key) }) }
+
+// RemoveFunc removes the keys for which f returns true at the end of the frame. f is called then,
+// so it also gets the changes that were made before this call.
+func (c *Cache) RemoveFunc(f func(key string, value any) bool) {
+	c.delay(func() { maps.DeleteFunc(c.data, f) })
+}
+
+// MapValues replaces each value with the result of f at the end of the frame. As for
+// [Cache.RemoveFunc], f is called then.
+func (c *Cache) MapValues(f func(key string, value any) any) {
+	c.delay(func() {
+		for k, v := range c.data {
+			c.data[k] = f(k, v)
+		}
+	})
+}
 
 // Clear removes all keys at the end of the frame.
 func (c *Cache) Clear() { c.delay(c.reset) }

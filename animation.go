@@ -174,6 +174,11 @@ func (a *TimeBasedAnimation) next() {
 // PreviewAnimation plays ani in the terminal until Q or Ctrl-C is pressed. frameDim is the size of
 // its images. Like a game, it can be called only once per process. See [NewEngine].
 func PreviewAnimation(ani Animation, frameDim Dim) error {
+	return PreviewAnimationBg(ani, frameDim, previewBgPx)
+}
+
+// PreviewAnimationBg is like [PreviewAnimation] with another background pixel.
+func PreviewAnimationBg(ani Animation, frameDim Dim, bgPx Pixel) error {
 	spr := NewAnimationSprite([]Animation{ani}, ani.ID(), previewOptions)
-	return preview("Animation Preview", frameDim, spr)
+	return preview("Animation Preview", frameDim, bgPx, spr)
 }

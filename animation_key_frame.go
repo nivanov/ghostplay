@@ -36,3 +36,13 @@ type AnimationKeyFrame struct {
 	Image       *Image
 	Index       int // Position in the animation. The first one is 0.
 }
+
+// IsFirstOf reports whether this is the first key frame of ani.
+func (kf AnimationKeyFrame) IsFirstOf(ani Animation) bool {
+	return kf.AnimationID == ani.ID() && kf.Index == 0
+}
+
+// IsLastOf reports whether this is the last key frame of ani.
+func (kf AnimationKeyFrame) IsLastOf(ani Animation) bool {
+	return kf.AnimationID == ani.ID() && kf.Index == ani.KeyFrameCount()-1
+}

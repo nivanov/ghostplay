@@ -20,6 +20,7 @@ package ghostplay
 import (
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -97,4 +98,45 @@ func TestRandPanics(t *testing.T) {
 	expectPanic(t, "RandInt", func() { RandInt(1, 1) })
 	expectPanic(t, "RandIntIncl", func() { RandIntIncl(2, 1) })
 	expectPanic(t, "RandFloat", func() { RandFloat(1, 1) })
+}
+
+func TestRandFloat64(t *testing.T) {
+	for range 1000 {
+		if f := RandFloat64(3, -2); f < -2 || f >= 3 {
+			t.Fatalf("RandFloat64(3, -2) = %v", f)
+		}
+		// There are no values between these two, so rounding often gives the larger one.
+		if f := RandFloat64(1<<53, 1<<53+2); f != 1<<53 {
+			t.Fatalf("RandFloat64 returned its exclusive end: %v", f)
+		}
+	}
+	expectPanic(t, "RandFloat64", func() { RandFloat64(1, 1) })
+}
+
+func TestRandChars(t *testing.T) {
+	const lower, upper = "abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	tests := []struct {
+		name string
+		f    func() rune
+		want string
+	}{
+		{"RandLetter", RandLetter, lower + upper},
+		{"RandLowerLetter", RandLowerLetter, lower},
+		{"RandUpperLetter", RandUpperLetter, upper},
+		{"RandDigit", RandDigit, "0123456789"},
+		{"RandSymbol", RandSymbol, `~!@#$%^&*()_+-=[]{}';:",.<>/?`},
+	}
+	for _, tt := range tests {
+		seen := map[rune]bool{}
+		for range 5000 {
+			ch := tt.f()
+			if !strings.ContainsRune(tt.want, ch) {
+				t.Fatalf("%s returned %q", tt.name, ch)
+			}
+			seen[ch] = true
+		}
+		if len(seen) != len(tt.want) {
+			t.Errorf("%s returned %d different characters, want %d", tt.name, len(seen), len(tt.want))
+		}
+	}
 }

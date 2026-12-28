@@ -101,6 +101,10 @@ func (r Rect) RandY() int {
 	return RandInt(r.Y, r.Y+r.dim.h)
 }
 
+// RandXY returns a random point inside the rectangle. If the width or the height is zero,
+// it is like [Rect.RandX] and [Rect.RandY].
+func (r Rect) RandXY() Int2 { return Int2{r.RandX(), r.RandY()} }
+
 // Points iterates over the XY-coordinates of all points row by row: (0,0) (1,0) (0,1)
 // (1,1) for a 2x2 rectangle.
 func (r Rect) Points() iter.Seq2[int, int] {
@@ -201,6 +205,10 @@ func (r Rect) GrowTo(x, y int) Rect {
 	}
 	return r.Union(Rect{x, y, Dim{1, 1}})
 }
+
+// Int4 returns X, Y, the width and the height as a tuple, for example to sort rectangles with
+// [Int4.Compare].
+func (r Rect) Int4() Int4 { return Int4{r.X, r.Y, r.dim.w, r.dim.h} }
 
 // String returns the rectangle as "[x=X,y=Y,w=W,h=H]".
 func (r Rect) String() string {

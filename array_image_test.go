@@ -96,3 +96,14 @@ func TestPadLines(t *testing.T) {
 		t.Errorf("PadLines = %q", got)
 	}
 }
+
+func TestArtLinesUntrimmed(t *testing.T) {
+	got := ArtLinesUntrimmed('#', `
+		#
+		# a|
+		#
+	`)
+	if want := []string{"", "", " a|", "", "\t"}; !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

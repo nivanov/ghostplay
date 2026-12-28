@@ -156,3 +156,9 @@ func TestMustDimPanics(t *testing.T) {
 	}()
 	MustDim(-1, 1)
 }
+
+func TestDimInt2(t *testing.T) {
+	if got, want := (Int2{10, 20}).Add(MustDim(1, 2).Int2()), (Int2{11, 22}); got != want {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}

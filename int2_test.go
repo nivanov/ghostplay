@@ -128,3 +128,26 @@ func TestInt2Predicates(t *testing.T) {
 		t.Errorf("String() = %q", s)
 	}
 }
+
+func TestInt2Less(t *testing.T) {
+	a := Int2{5, 5}
+	tests := []struct {
+		b                 Int2
+		less, lessOrEqual bool
+	}{
+		{Int2{6, 6}, true, true},
+		{Int2{5, 5}, false, true},
+		{Int2{5, 6}, false, true},
+		{Int2{4, 6}, false, false},
+		{Int2{6, 5}, false, true},
+		{Int2{6, 4}, false, false},
+	}
+	for _, tt := range tests {
+		if a.Less(tt.b) != tt.less || tt.b.Greater(a) != tt.less {
+			t.Errorf("%v < %v should be %t", a, tt.b, tt.less)
+		}
+		if a.LessOrEqual(tt.b) != tt.lessOrEqual || tt.b.GreaterOrEqual(a) != tt.lessOrEqual {
+			t.Errorf("%v <= %v should be %t", a, tt.b, tt.lessOrEqual)
+		}
+	}
+}

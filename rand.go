@@ -84,11 +84,41 @@ func RandFloat(a, b float32) float32 {
 	return f
 }
 
-// RandSymbol returns a random character from ~!@#$%^&*()_+-=[]{}';:",.<>/?
-func RandSymbol() rune {
-	const symbols = `~!@#$%^&*()_+-=[]{}';:",.<>/?`
-	return rune(symbols[rand.IntN(len(symbols))])
+// RandFloat64 is like [RandFloat] for float64 values.
+func RandFloat64(a, b float64) float64 {
+	if a == b {
+		panic("ghostplay: RandFloat64 needs two different values")
+	}
+	lo, hi := min(a, b), max(a, b)
+	f := rand.Float64()*(hi-lo) + lo
+	if f >= hi { // Possible because of rounding.
+		return math.Nextafter(hi, lo)
+	}
+	return f
 }
+
+const (
+	lowerLetters = "abcdefghijklmnopqrstuvwxyz"
+	upperLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+)
+
+// RandLetter returns a random letter from a-z and A-Z.
+func RandLetter() rune { return randChar(lowerLetters + upperLetters) }
+
+// RandLowerLetter returns a random letter from a-z.
+func RandLowerLetter() rune { return randChar(lowerLetters) }
+
+// RandUpperLetter returns a random letter from A-Z.
+func RandUpperLetter() rune { return randChar(upperLetters) }
+
+// RandDigit returns a random character from 0-9.
+func RandDigit() rune { return randChar("0123456789") }
+
+// RandSymbol returns a random character from ~!@#$%^&*()_+-=[]{}';:",.<>/?
+func RandSymbol() rune { return randChar(`~!@#$%^&*()_+-=[]{}';:",.<>/?`) }
+
+// randChar returns a random character of s, which must be ASCII.
+func randChar(s string) rune { return rune(s[rand.IntN(len(s))]) }
 
 // CoinFlip returns true or false at random.
 func CoinFlip() bool { return rand.IntN(2) == 0 }

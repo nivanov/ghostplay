@@ -97,3 +97,14 @@ func TestKeyboardKeysUnique(t *testing.T) {
 		}
 	}
 }
+
+func TestKeyFromID(t *testing.T) {
+	for k := range KeyboardKey(numKeyboardKeys) {
+		if got, ok := KeyFromID(k.ID()); !ok || got != k {
+			t.Errorf("KeyFromID(%q) = %v, %t", k.ID(), got, ok)
+		}
+	}
+	if got, ok := KeyFromID("up"); ok || got != KeyUnknown {
+		t.Errorf("KeyFromID(up) = %v, %t", got, ok)
+	}
+}

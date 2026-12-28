@@ -80,6 +80,15 @@ func (s *DynamicSprite) Y() int { return s.y }
 // Z implements [SceneObject].
 func (s *DynamicSprite) Z() int { return s.z }
 
+// InitX returns the initial x-coordinate, which is the X option.
+func (s *DynamicSprite) InitX() int { return s.opts.X }
+
+// InitY returns the initial y-coordinate, which is the Y option.
+func (s *DynamicSprite) InitY() int { return s.opts.Y }
+
+// InitZ returns the initial z-index, which is the Z option.
+func (s *DynamicSprite) InitZ() int { return s.opts.Z }
+
 // SetX sets the x-coordinate of the left side.
 func (s *DynamicSprite) SetX(x int) { s.x = x }
 
@@ -91,6 +100,9 @@ func (s *DynamicSprite) SetXY(x, y int) { s.x, s.y = x, y }
 
 // SetZ sets the z-index.
 func (s *DynamicSprite) SetZ(z int) { s.z = z }
+
+// ResetXY sets the position back to its initial value. The z-index is not changed.
+func (s *DynamicSprite) ResetXY() { s.x, s.y = s.opts.X, s.opts.Y }
 
 // Reset sets the position and the z-index back to their initial values.
 func (s *DynamicSprite) Reset() { s.x, s.y, s.z = s.opts.X, s.opts.Y, s.opts.Z }

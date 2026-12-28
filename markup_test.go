@@ -119,3 +119,22 @@ func TestMarkupTags(t *testing.T) {
 		expectPanic(t, name, func() { newMarkup(tags...) })
 	}
 }
+
+func TestMarkupProperties(t *testing.T) {
+	e := MarkupElement{"<", ">", bgSkin(ColorRed, ColorBlue)}
+	m := NewMarkupBg(ColorGreen, ColorBlack, e)
+	if bg, ok := m.Bg(); m.Fg() != ColorGreen || !ok || bg != ColorBlack {
+		t.Errorf("Fg = %v, Bg = %v, %t", m.Fg(), bg, ok)
+	}
+	if _, ok := NewMarkup(ColorGreen).Bg(); ok {
+		t.Error("NewMarkup should have no background color")
+	}
+	es := m.Elements()
+	if len(es) != 1 || es[0].OpenTag != "<" || es[0].CloseTag != ">" {
+		t.Errorf("Elements = %v", es)
+	}
+	es[0].OpenTag = "x"
+	if m.Elements()[0].OpenTag != "<" {
+		t.Error("Elements should return a copy")
+	}
+}

@@ -126,3 +126,30 @@ func TestInt4Predicates(t *testing.T) {
 		t.Errorf("String() = %q", s)
 	}
 }
+
+func TestInt4Less(t *testing.T) {
+	a := Int4{5, 5, 5, 5}
+	tests := []struct {
+		b                 Int4
+		less, lessOrEqual bool
+	}{
+		{Int4{6, 6, 6, 6}, true, true},
+		{Int4{5, 5, 5, 5}, false, true},
+		{Int4{5, 6, 6, 6}, false, true},
+		{Int4{4, 6, 6, 6}, false, false},
+		{Int4{6, 5, 6, 6}, false, true},
+		{Int4{6, 4, 6, 6}, false, false},
+		{Int4{6, 6, 5, 6}, false, true},
+		{Int4{6, 6, 4, 6}, false, false},
+		{Int4{6, 6, 6, 5}, false, true},
+		{Int4{6, 6, 6, 4}, false, false},
+	}
+	for _, tt := range tests {
+		if a.Less(tt.b) != tt.less || tt.b.Greater(a) != tt.less {
+			t.Errorf("%v < %v should be %t", a, tt.b, tt.less)
+		}
+		if a.LessOrEqual(tt.b) != tt.lessOrEqual || tt.b.GreaterOrEqual(a) != tt.lessOrEqual {
+			t.Errorf("%v <= %v should be %t", a, tt.b, tt.lessOrEqual)
+		}
+	}
+}

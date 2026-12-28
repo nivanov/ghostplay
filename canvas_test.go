@@ -207,3 +207,81 @@ func TestCanvasCapture(t *testing.T) {
 	checkImage(t, "one z-index", c.Capture(c.Rect(), 2), "???", "cd?")
 	checkImage(t, "two z-indexes", c.Capture(c.Rect(), 1, 2), "ab?", "cd?")
 }
+
+func TestCanvasInversePixel(t *testing.T) {
+	c := newTestCanvas(2, 1)
+	c.DrawPixel(NewPixelBg('a', ColorRed, ColorBlue), 1, 0, 7)
+	c.InversePixel(1, 0)
+	if got, want := c.ZPixel(1, 0), (ZPixel{NewPixelBg('a', ColorBlue, ColorRed), 7}); got != want {
+		t.Errorf("got %v, want %v", got, want)
+	}
+	c.InversePixel(2, 0) // Outside, does nothing.
+}
+
+func TestCanvasCopyRect(t *testing.T) {
+	draw := func() *Canvas {
+		c := newTestCanvas(5, 3)
+		c.DrawImage(textImage("abc", "def"), 0, 0, 1)
+		return c
+	}
+	c := draw()
+	c.CopyRect(testRect(1, 0, 2, 2), 3, 1)
+	checkCanvas(t, "separate", c, "abc..", "defbc", "...ef")
+	c = draw()
+	c.CopyRect(testRect(0, 0, 3, 2), 1, 1)
+	checkCanvas(t, "overlapping", c, "abc..", "dabc.", ".def.")
+	c = draw()
+	c.CopyRect(testRect(-1, 0, 3, 1), 2, 2)
+	checkCanvas(t, "partly outside", c, "abc..", "def..", "...ab")
+	c = draw()
+	c.DrawPixel(NewPixel('x', ColorWhite), 3, 0, 2)
+	c.CopyRect(testRect(0, 0, 2, 1), 3, 0)
+	checkCanvas(t, "larger z", c, "abcxb", "def..", ".....")
+}
+
+func TestEndPixels(t *testing.T) {
+	c := newTestCanvas(5, 2)
+	px := func(ch rune) Pixel { return NewPixel(ch, ColorWhite) }
+	a, b := Int2{0, 0}, Int2{3, 0}
+	c.DrawLine(a, b, 0, EndPixels(a, b, px('<'), px('-'), px('>')))
+	c.DrawLine(Int2{4, 1}, Int2{4, 1}, 0, EndPixels(Int2{4, 1}, Int2{4, 1}, px('<'), px('-'), px('>')))
+	checkCanvas(t, "EndPixels", c, "<-->.", "....<")
+}
+
+// TestPixelsOfShapes checks that drawing the returned pixels gives the same result as drawing the
+// shape.
+func TestPixelsOfShapes(t *testing.T) {
+	a, b := Int2{0, 5}, Int2{12, 1}
+	pts := []Int2{a, b, {14, 6}}
+	pxf := solid('x')
+	tests := []struct {
+		name string
+		draw func(c *Canvas)
+		pxs  []PosPixel
+	}{
+		{"LinePixels", func(c *Canvas) { c.DrawLine(a, b, 0, pxf) }, LinePixels(a, b, pxf)},
+		{"PolylinePixels", func(c *Canvas) { c.DrawPolyline(pts, 0, pxf) }, PolylinePixels(pts, pxf)},
+		{"CirclePixels", func(c *Canvas) { c.DrawCircle(Int2{7, 3}, 3, 0, DefaultCircle, pxf) },
+			CirclePixels(Int2{7, 3}, 3, DefaultCircle, pxf)},
+		{"ArtLinePixels", func(c *Canvas) { c.DrawArtLine(a, b, 0, ArtSmooth, keepPixel) },
+			newTestCanvas(15, 7).ArtLinePixels(a, b, ArtSmooth, keepPixel)},
+	}
+	for _, tt := range tests {
+		want, got := newTestCanvas(15, 7), newTestCanvas(15, 7)
+		tt.draw(want)
+		for _, p := range tt.pxs {
+			got.DrawPixel(p.Px, p.X, p.Y, 0)
+		}
+		checkCanvas(t, tt.name, got, imageLines(want.Capture(want.Rect()))...)
+	}
+	line := LinePixels(a, b, pxf)
+	if line[0].Pos() != a || line[len(line)-1].Pos() != b {
+		t.Errorf("line goes from %v to %v", line[0].Pos(), line[len(line)-1].Pos())
+	}
+	if n, want := len(PolylinePixels(pts, pxf)), 13+6; n != want {
+		t.Errorf("the polyline has %d pixels, want %d", n, want)
+	}
+	if pxs := PolylinePixels(pts[:1], pxf); len(pxs) != 0 {
+		t.Errorf("a polyline with one point has pixels: %v", pxs)
+	}
+}

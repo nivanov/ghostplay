@@ -133,3 +133,23 @@ func TestNewAnimationInvalid(t *testing.T) {
 		t.Errorf("both random IDs are %q", a.ID())
 	}
 }
+
+func TestKeyFrameIsFirstAndLast(t *testing.T) {
+	img := textImage("a")
+	ani := NewFilmStrip("ani", 1, LoopForward, img, img, img)
+	tests := []struct {
+		kf          AnimationKeyFrame
+		first, last bool
+	}{
+		{AnimationKeyFrame{"ani", img, 0}, true, false},
+		{AnimationKeyFrame{"ani", img, 1}, false, false},
+		{AnimationKeyFrame{"ani", img, 2}, false, true},
+		{AnimationKeyFrame{"other", img, 0}, false, false},
+		{AnimationKeyFrame{"other", img, 2}, false, false},
+	}
+	for _, tt := range tests {
+		if tt.kf.IsFirstOf(ani) != tt.first || tt.kf.IsLastOf(ani) != tt.last {
+			t.Errorf("%s %d: first %t, last %t", tt.kf.AnimationID, tt.kf.Index, tt.kf.IsFirstOf(ani), tt.kf.IsLastOf(ani))
+		}
+	}
+}

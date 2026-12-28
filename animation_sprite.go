@@ -17,7 +17,10 @@
 
 package ghostplay
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 /*
    ______________              ___________________
@@ -52,6 +55,7 @@ import "fmt"
 type AnimationSprite struct {
 	DynamicSprite
 	anis []Animation
+	init Animation
 	cur  Animation
 	next Animation // Starts after the last key frame of cur. Can be nil.
 	held Animation // Continues after a spliced animation. Can be nil.
@@ -71,7 +75,8 @@ func NewAnimationSprite(anis []Animation, initID string, opts SpriteOptions) *An
 		anis:          anis,
 		onChange:      map[string]func(Animation, SceneObjectContext){},
 	}
-	s.cur = s.animation(initID)
+	s.init = s.animation(initID)
+	s.cur = s.init
 	return s
 }
 
@@ -84,9 +89,27 @@ func (s *AnimationSprite) animation(id string) Animation {
 	panic(fmt.Sprintf("ghostplay: sprite %q has no animation %q", s.ID(), id))
 }
 
+// Animations returns all animations of the sprite.
+func (s *AnimationSprite) Animations() []Animation { return slices.Clone(s.anis) }
+
+// HasAnimation reports whether the sprite has an animation with the given ID.
+func (s *AnimationSprite) HasAnimation(id string) bool {
+	return slices.ContainsFunc(s.anis, func(ani Animation) bool { return ani.ID() == id })
+}
+
 // Animation returns the current animation. After [AnimationSprite.Change] and
 // [AnimationSprite.Splice] it is still the old one until that one reaches its last key frame.
 func (s *AnimationSprite) Animation() Animation { return s.cur }
+
+// ChangeOptions are the options of [AnimationSprite.ChangeWith] and [AnimationSprite.SpliceWith].
+type ChangeOptions struct {
+	// Now changes the animation without waiting for the last key frame of the current one.
+	Now bool
+
+	// Continue doesn't reset the new animation, so it continues where it was when it was last
+	// played. An animation that has already ended stays ended.
+	Continue bool
+}
 
 // Change changes to the animation with the given ID and plays it from the start. The current one
 // is first played up to its last key frame, which is then shown for a single frame of the game. To
@@ -95,15 +118,23 @@ func (s *AnimationSprite) Animation() Animation { return s.cur }
 // The last call wins: a new one replaces a change that is still waiting. If the animation is
 // already the current one, it continues, and a waiting change is canceled. Change panics if the
 // sprite has no animation with that ID.
-func (s *AnimationSprite) Change(id string) { s.change(id, false) }
+func (s *AnimationSprite) Change(id string) { s.ChangeWith(id, ChangeOptions{}) }
 
 // ChangeNow is like [AnimationSprite.Change], but doesn't wait for the current animation.
-func (s *AnimationSprite) ChangeNow(id string) { s.change(id, true) }
+func (s *AnimationSprite) ChangeNow(id string) { s.ChangeWith(id, ChangeOptions{Now: true}) }
 
-func (s *AnimationSprite) change(id string, now bool) {
+// ChangeWith is like [AnimationSprite.Change] with options.
+func (s *AnimationSprite) ChangeWith(id string, opts ChangeOptions) {
+	ani := s.animation(id)
 	s.held = nil
-	s.switchTo(s.animation(id), now)
+	s.switchTo(ani, opts)
 }
+
+// Rewind is [AnimationSprite.Change] to the initial animation.
+func (s *AnimationSprite) Rewind() { s.Change(s.init.ID()) }
+
+// RewindNow is [AnimationSprite.ChangeNow] to the initial animation.
+func (s *AnimationSprite) RewindNow() { s.ChangeNow(s.init.ID()) }
 
 // Splice is like [AnimationSprite.Change], but when the new animation ends, the old one continues.
 // The new one has to be an animation that ends, such as one with [LoopNone]. If it is already the
@@ -111,26 +142,29 @@ func (s *AnimationSprite) change(id string, now bool) {
 //
 // Only one animation can be on hold. If another animation is spliced in while a spliced one is
 // playing, the first one is not continued.
-func (s *AnimationSprite) Splice(id string) { s.splice(id, false) }
+func (s *AnimationSprite) Splice(id string) { s.SpliceWith(id, ChangeOptions{}) }
 
 // SpliceNow is like [AnimationSprite.Splice], but doesn't wait for the last key frame of the
 // current animation.
-func (s *AnimationSprite) SpliceNow(id string) { s.splice(id, true) }
+func (s *AnimationSprite) SpliceNow(id string) { s.SpliceWith(id, ChangeOptions{Now: true}) }
 
-func (s *AnimationSprite) splice(id string, now bool) {
+// SpliceWith is like [AnimationSprite.Splice] with options.
+func (s *AnimationSprite) SpliceWith(id string, opts ChangeOptions) {
 	if ani := s.animation(id); ani.ID() != s.cur.ID() {
 		s.held = s.cur
-		s.switchTo(ani, now)
+		s.switchTo(ani, opts)
 	}
 }
 
-func (s *AnimationSprite) switchTo(ani Animation, now bool) {
+func (s *AnimationSprite) switchTo(ani Animation, opts ChangeOptions) {
 	s.next = nil
 	if ani.ID() == s.cur.ID() {
 		return
 	}
-	ani.Reset()
-	if now {
+	if !opts.Continue {
+		ani.Reset()
+	}
+	if opts.Now {
 		s.cur = ani
 	} else {
 		s.next = ani
@@ -160,7 +194,7 @@ func (s *AnimationSprite) CollisionRect() (Rect, bool) {
 
 // Update implements [SceneObject]. It gets the next key frame.
 func (s *AnimationSprite) Update(ctx SceneObjectContext) {
-	if s.next != nil && s.isLastKeyFrame() {
+	if s.next != nil && s.hasKf && s.kf.IsLastOf(s.cur) {
 		s.cur, s.next = s.next, nil
 	}
 	aniCtx := animationContext{ctx, s}
@@ -178,11 +212,6 @@ func (s *AnimationSprite) Update(ctx SceneObjectContext) {
 	if f := s.onChange[s.cur.ID()]; changed && f != nil {
 		f(s.cur, ctx)
 	}
-}
-
-// isLastKeyFrame reports whether the sprite shows the last key frame of the current animation.
-func (s *AnimationSprite) isLastKeyFrame() bool {
-	return s.hasKf && s.kf.AnimationID == s.cur.ID() && s.kf.Index == s.cur.KeyFrameCount()-1
 }
 
 // Render implements [SceneObject].

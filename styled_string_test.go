@@ -48,3 +48,18 @@ func TestStyledString(t *testing.T) {
 		t.Errorf("empty string gave %v", got)
 	}
 }
+
+func TestStyledBuilder(t *testing.T) {
+	b := NewStyledBuilder(ColorWhite).Str("a").Bg(ColorBlue).Str(12).Fg(ColorRed).NoBg().Str("b")
+	want := []Pixel{
+		NewPixel('a', ColorWhite),
+		NewPixelBg('1', ColorWhite, ColorBlue), NewPixelBg('2', ColorWhite, ColorBlue),
+		NewPixel('b', ColorRed),
+	}
+	got := b.Pixels()
+	checkSlice(t, "Pixels", got, want...)
+	b.Str("c")
+	got[0] = XRayPixel
+	checkSlice(t, "Pixels after a change", b.Pixels(), append(want, NewPixel('c', ColorRed))...)
+	checkSlice(t, "Pixels after Clear", b.Clear().Str("d").Pixels(), NewPixel('d', ColorRed))
+}

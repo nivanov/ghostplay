@@ -217,10 +217,62 @@ func TestPreviewScene(t *testing.T) {
 		time.AfterFunc(time.Second/2, func() { dev.press("q") })
 		ani := NewFilmStrip("ani", time.Second, LoopForward, textImage("ab"), textImage("cd"))
 		spr := NewAnimationSprite([]Animation{ani}, "ani", previewOptions)
-		err := e.StartGame(newPreviewScene(MustDim(2, 1), spr))
+		err := e.StartGame(newPreviewScene(MustDim(2, 1), previewBgPx, spr))
 		dev.check(t, "first image", 0, // Nothing changed on the last frames.
 			" .......... ", " .......... ", " .......... ", " .......... ",
 			" ....ab.... ", " .......... ", " .......... ", " .......... ", " .......... ")
 		return err
 	})
+}
+
+func TestAnimationSpriteContinue(t *testing.T) {
+	s, ctx := newTestAniSprite(), newAniTestContext()
+	play := func(name string, n int, want string) {
+		t.Helper()
+		if got := playSprite(s, ctx, n); got != want {
+			t.Errorf("%s: got %q, want %q", name, got, want)
+		}
+	}
+	play("start", 3, "aab")
+	s.ChangeNow("xy")
+	play("other", 2, "xx")
+	// The time of b has passed in the meantime.
+	s.ChangeWith("abc", ChangeOptions{Now: true, Continue: true})
+	play("continued", 4, "ccaa")
+	s.ChangeWith("xy", ChangeOptions{Continue: true})
+	play("continued after the last key frame", 6, "bbcyyx")
+
+	s.ChangeNow("12")
+	play("to the end", 5, "1122 ")
+	s.ChangeNow("abc")
+	play("abc again", 1, "a")
+	s.SpliceWith("12", ChangeOptions{Now: true, Continue: true})
+	play("splice of an ended animation", 3, "abb")
+}
+
+func TestAnimationSpriteRewind(t *testing.T) {
+	s, ctx := newTestAniSprite(), newAniTestContext()
+	s.Rewind() // Does nothing.
+	s.ChangeNow("xy")
+	playSprite(s, ctx, 1)
+	s.Rewind()
+	if got := playSprite(s, ctx, 4); got != "xyaa" {
+		t.Errorf("after Rewind: %q", got)
+	}
+	s.ChangeNow("xy")
+	playSprite(s, ctx, 1)
+	s.RewindNow()
+	if got := playSprite(s, ctx, 3); got != "aab" {
+		t.Errorf("after RewindNow: %q", got)
+	}
+}
+
+func TestAnimationSpriteAnimations(t *testing.T) {
+	s := newTestAniSprite()
+	if anis := s.Animations(); len(anis) != 3 || anis[1].ID() != "xy" {
+		t.Errorf("Animations = %v", anis)
+	}
+	if !s.HasAnimation("12") || s.HasAnimation("1") {
+		t.Error("HasAnimation is wrong")
+	}
 }

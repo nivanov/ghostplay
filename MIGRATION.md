@@ -15,7 +15,7 @@ Decided 2026-12-27: GhostPlay is an engine, and most of the games that will use 
 - It is private code that the Go engine doesn't need.
 - The user decided it.
 
-Before this decision, some public functions were left out because they had no callers. They are the "To port" entries in the notes below. To list them, run `grep -n "To port:" MIGRATION.md`. When one is ported, remove it there, and set the file back to `done` when nothing is left.
+Public functions that are left out for now are "To port" entries in the notes below. There are none at the moment (2026-12-27). To list them, run `grep -n "To port:" MIGRATION.md`. When one is ported, remove it there, and set the file back to `done` when nothing is left.
 
 ## How the order was made
 
@@ -37,58 +37,58 @@ Before this decision, some public functions were left out because they had no ca
 | # | Scala file | Go file | Status | Uses later files |
 | --- | --- | --- | --- | --- |
 | 1 | `CPAsset.scala` | `asset.go` | done |  |
-| 2 | `CPCache.scala` | `cache.go` | partial |  |
+| 2 | `CPCache.scala` | `cache.go` | done |  |
 | 3 | `CPException.scala` | none | not ported |  |
 | 4 | `CPIntTuple.scala` | none (methods go on each type) | done |  |
-| 5 | `CPDim.scala` | `dim.go` | partial |  |
-| 6 | `CPInsets.scala` | `insets.go` | partial |  |
+| 5 | `CPDim.scala` | `dim.go` | done |  |
+| 6 | `CPInsets.scala` | `insets.go` | done |  |
 | 7 | `CPCamera.scala` | `camera.go` | done |  |
-| 8 | `CPInt2.scala` | `int2.go` | partial |  |
-| 9 | `CPInt4.scala` | `int4.go` | partial |  |
-| 10 | `CPKeyboardKey.scala` | `keyboard_key.go` | partial |  |
+| 8 | `CPInt2.scala` | `int2.go` | done |  |
+| 9 | `CPInt4.scala` | `int4.go` | done |  |
+| 10 | `CPKeyboardKey.scala` | `keyboard_key.go` | done |  |
 | 11 | `CPKeyboardEvent.scala` | `keyboard_event.go` | done |  |
 | 12 | `CPLifecycle.scala` | `lifecycle.go` | done |  |
 | 13 | `CPRenderStats.scala` | `render_stats.go` | done |  |
 | 14 | `CPRenderStatsListener.scala` | `render_stats.go` | done |  |
 | 15 | `impl/CPVersion.scala` | none | not ported |  |
 | 16 | `impl/CPAnsi.scala` | `internal/ansi/ansi.go` | done |  |
-| 17 | `CPColor.scala` | `color.go`, `color_names.go` | partial |  |
-| 18 | `CPRand.scala` | `rand.go` | partial |  |
+| 17 | `CPColor.scala` | `color.go`, `color_names.go` | done |  |
+| 18 | `CPRand.scala` | `rand.go` | done |  |
 | 19 | `CPGameInfo.scala` | `game_info.go` | done | `impl/CPUtils` |
 | 20 | `impl/CPUtils.scala` | `utils.go` | done |  |
 | 21 | `CPCurve.scala` | `curve.go` | done |  |
 | 22 | `CPGameObject.scala` | `game_object.go` | done |  |
 | 23 | `CPPixel.scala` | `pixel.go` | done |  |
-| 24 | `CPMarkup.scala` | `markup.go` | partial |  |
-| 25 | `CPPosPixel.scala` | `pos_pixel.go` | partial |  |
-| 26 | `CPRect.scala` | `rect.go` | partial |  |
-| 27 | `CPArray2D.scala` | `array2d.go` | partial |  |
-| 28 | `CPStyledString.scala` | `styled_string.go` | partial |  |
+| 24 | `CPMarkup.scala` | `markup.go` | done |  |
+| 25 | `CPPosPixel.scala` | `pos_pixel.go` | done |  |
+| 26 | `CPRect.scala` | `rect.go` | done |  |
+| 27 | `CPArray2D.scala` | `array2d.go` | done |  |
+| 28 | `CPStyledString.scala` | `styled_string.go` | done |  |
 | 29 | `CPZPixel.scala` | `zpixel.go` | done |  |
 | 30 | `CPZPixelPane.scala` | `zpixel_pane.go` | done |  |
 | 31 | `impl/CPContainer.scala` | `container.go` | done |  |
-| 32 | `CPLog.scala` | `log.go`, `log_file.go` | partial |  |
+| 32 | `CPLog.scala` | `log.go`, `log_file.go` | done |  |
 | 33 | `CPBaseContext.scala` | `base_context.go` | done |  |
-| 34 | `CPImage.scala` | `image.go` | partial | `CPAnimation`, `CPAnimationSprite` |
-| 35 | `CPArrayImage.scala` | `array_image.go` | partial |  |
-| 36 | `CPCanvas.scala` | `canvas.go` | partial |  |
-| 37 | `CPAsciiTable.scala` | `ascii_table.go` | partial |  |
+| 34 | `CPImage.scala` | `image.go` | done | `CPAnimation`, `CPAnimationSprite` |
+| 35 | `CPArrayImage.scala` | `array_image.go` | done |  |
+| 36 | `CPCanvas.scala` | `canvas.go` | done |  |
+| 37 | `CPAsciiTable.scala` | `ascii_table.go` | done |  |
 | 38 | `CPScreen.scala` | `screen.go` | done |  |
 | 39 | `CPTerminal.scala` | `terminal.go` | done |  |
 | 40 | `CPSceneObjectContext.scala` | `scene_object_context.go` | done |  |
 | 41 | `CPShader.scala` | `shader.go` | done |  |
 | 42 | `CPSceneObject.scala` | `scene_object.go` | done |  |
 | 43 | `CPScene.scala` | `scene.go` | done |  |
-| 44 | `CPDynamicSprite.scala` | `dynamic_sprite.go` | partial |  |
-| 45 | `CPImageSprite.scala` | `image_sprite.go` | partial |  |
+| 44 | `CPDynamicSprite.scala` | `dynamic_sprite.go` | done |  |
+| 45 | `CPImageSprite.scala` | `image_sprite.go` | done |  |
 | 46 | `CPOffScreenSprite.scala` | `off_screen_sprite.go` | done |  |
 | 47 | `CPKeyboardSprite.scala` | `keyboard_sprite.go` | done |  |
 | 48 | `CPInputContext.scala` | `input_context.go` | done |  |
 | 49 | `CPInput.scala` | `input.go` | done |  |
 | 50 | `CPAnimationContext.scala` | `animation_context.go` | done |  |
 | 51 | `CPAnimationKeyFrame.scala` | `animation_key_frame.go` | done |  |
-| 52 | `CPAnimation.scala` | `animation.go` | partial | `CPAnimationSprite` |
-| 53 | `CPAnimationSprite.scala` | `animation_sprite.go` | partial |  |
+| 52 | `CPAnimation.scala` | `animation.go` | done | `CPAnimationSprite` |
+| 53 | `CPAnimationSprite.scala` | `animation_sprite.go` | done |  |
 | 54 | `CPSound.scala` | `sound.go`, `internal/audio` | done |  |
 | 55 | `impl/guilog/CPGuiLog.scala` | none | not ported |  |
 | 56 | `impl/jlineterm/CPJLineTerminal.scala` | `internal/term/term.go` (raw terminal), `terminal.go` (rendering) | done |  |
@@ -312,7 +312,7 @@ Port each test file with the source file in the "Port with" column, which is the
 - `iterator` is `All()`.
 - `put`, `remove` and `clear` are delayed to the end of the frame, as in Scala. `reset` is immediate.
 - The engine puts cache changes in the same queue as scene switches (`sceneChanges`, `delayedQ1` in Scala). As in Scala, changes queued after a switch on the same frame are dropped.
-- To port: `filterInPlace`, `mapValuesInPlace` and `isEmpty`.
+- `mapValuesInPlace(f)` is `MapValues(f)`. `filterInPlace(f)` is `RemoveFunc(f)`, where `f` returns true for the keys to remove, as in `maps.DeleteFunc`. In Scala it returns true for the keys to keep.
 
 ### CPException
 
@@ -333,7 +333,8 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - `<@`, `<=@`, `>@` and `>=@` are `Less`, `LessOrEqual`, `Greater` and `GreaterOrEqual`. They check both width and height.
 - `Compare` orders by area, like `compare` in Scala.
 - `CPDim.ZERO` is `Dim{}`, `copy` is assignment, and `nonEmpty` is `!d.IsEmpty()`.
-- To port: `isOne`, `isWhole`, `isPositive`, comparisons with a single int, and arithmetic with other tuple types.
+- `dim + int2`, which mixes tuple types, is `d.Int2().Add(p)`. The result is an `Int2`, because it can be negative.
+- Not ported, because Go or `Dim` has an equivalent: `isOne` is `d == MustDim(1, 1)`, `isWhole` is always true, `isPositive` is `!d.IsEmpty()`, and `d < 5` is `max(d.Width(), d.Height()) < 5` (`min` for `>`).
 - Not ported: `wF`, `hF`, `arity` and `ints`. The first two are `float32(d.Width())` and `float32(d.Height())`, the others are details of the Scala base class.
 
 ### CPInt2, CPInt4 and CPInsets
@@ -343,7 +344,9 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - `ONE`, `NEG_ONE`, `ZERO` and `TWO_ONE` are written as values, such as `Int2{1, 1}`, `Insets{}` or `NewInsets(2, 1)`.
 - `horOffset` and `verOffset` are `Horizontal` and `Vertical`. `withHor` and `withVert` are `WithHorizontal` and `WithVertical`.
 - `Int2.Compare` and `Int4.Compare` go value by value, like `compare` in Scala.
-- To port: `isOne`, comparisons with a single int, value-by-value comparisons between tuples, arithmetic between different tuple types, and the `CPInt4` constructors and conversions that mix pairs and ints.
+- `<`, `<=`, `>` and `>=` between tuples are `Less`, `LessOrEqual`, `Greater` and `GreaterOrEqual`, as for `Dim`. They check that all values are less, and so on.
+- `+` is the only arithmetic operator that takes another tuple type in Scala. Convert one of them first: `Dim` has `Int2()`, and `Insets` and `Rect` have `Int4()`.
+- Not ported, because Go has an equivalent: `isOne` is `a == Int2{1, 1}`, and `a < 5` is `max(a.X, a.Y) < 5` (`min` for `>`). `CPInt4(p, 3, 4)`, `CPInt4(i)` and the conversions from and to Scala tuples are values such as `Int4{p.X, p.Y, 3, 4}`.
 - Not ported: `arity` and `ints`, which are details of the Scala base class.
 
 ### CPCamera
@@ -361,7 +364,8 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - `rawCodes` is the private field `codes`, with strings.
 - Backspace, Tab and Enter have the same codes as `Ctrl-H`, `Ctrl-I` and `Ctrl-M`. As in Scala, the engine changes these three to `KeyBackspace`, `KeyTab` and `KeyEnter`, also for keys from an `Input`.
 - `Ctrl-L` is not reserved, because there is no log window.
-- To port: `ofId`, and the map with metadata in each key.
+- `ofId(id)` is `KeyFromID(id)`, which returns false for an unknown ID. Scala throws.
+- Not ported: the map with metadata in each key. It is global data that any code can change. Use a `map[KeyboardKey]T` in the game.
 
 ### CPKeyboardEvent
 
@@ -402,16 +406,19 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - `mixture`, `gradientSeq` and `gradientFun` are `MixColors`, `ColorGradient` and `ColorGradientFunc`.
 - `hue`, `saturation`, `brightness` and `hsb` are one method, `HSB`.
 - The setting for 8-bit colors is the environment variable `GHOSTPLAY_FORCE_8BIT_COLOR`, read once at start. In Scala it is `COSPLAY_FORCE_8BIT_COLOR`.
-- To port: `color8Bit`, `color24Bit`, `isOne`, `isZero`, `isWhole`, `isPositive`, comparisons with a single int, and value-by-value comparisons.
+- `color8Bit` is the function `Uses8BitColors()`, because it is the same for all colors, and `color24Bit` is `!Uses8BitColors()`.
+- `<`, `<=`, `>` and `>=` between colors are `Less`, `LessOrEqual`, `Greater` and `GreaterOrEqual`. They compare value by value.
+- Not ported, because Go has an equivalent: `isZero` is `c == Color{}`, `isOne` is `c == Color{1, 1, 1}`, `isWhole` is always true, `isPositive` is `min(c.R, c.G, c.B) > 0`, and `c < 5` is `max(c.R, c.G, c.B) < 5`.
 - Not ported: `awt` and the `XTERM_COLORS` table that only `awt` uses (needed only for `CPEmuTerminal`, which will not be ported), and the functions in `CPColorTests` that print HTML color swatches.
 
 ### CPRand
 
 - `rand(seq)` and `seq.rand` are `Rand(s)`. The functions for random colors are calls like `Rand(ColorsX11Reds)` or `Rand(ColorsXtermAll)`.
 - `RandInt(a, b)` replaces `randInt(from, to)`, `randIntExcl`, `randLong`, `randLongExcl` and `between` for ints and longs. The upper end is exclusive. The Scala docs for `randInt(from, to)` and `randLong` say it is inclusive, but the code excludes it.
-- `RandFloat(a, b)` is `between` for floats. For `randFloat()` without arguments, call `rand.Float32()` from `math/rand/v2`.
+- `RandFloat(a, b)` is `between` for floats and `RandFloat64(a, b)` for doubles.
+- `randLoLetter` and `randUpLetter` are `RandLowerLetter` and `RandUpperLetter`.
+- Not ported, because `math/rand/v2` has them: `randFloat()` is `rand.Float32()`, `randDouble()` is `rand.Float64()`, and `randInt()` is `rand.Int()`, or `int32(rand.Uint32())` if negative values are needed too.
 - Invalid ranges and empty slices panic. In Scala they throw.
-- To port: `randInt()`, `randDouble`, `between` for doubles, `randLetter`, `randLoLetter`, `randUpLetter` and `randDigit`.
 
 ### CPGameInfo
 
@@ -467,12 +474,13 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - `CPMarkup(fg, None, elements)` is `NewMarkup(fg, elements...)` and `CPMarkup(fg, Some(bg), elements)` is `NewMarkupBg(fg, bg, elements...)`. They replace the constructors with tuples and with a single element.
 - Invalid tags panic, because they are mistakes in the calling code.
 - `Process` panics for a closing tag without an opening one, where Scala throws `NoSuchElementException`. As in Scala, any closing tag ends the last opened element, and elements can be left open.
-- To port: access to `fg`, `bg` and `elements`.
+- `fg`, `bg` and `elements` are `Fg()`, `Bg()` and `Elements()`.
 
 ### CPPosPixel
 
 - `PosPixel` is a plain struct with the fields `Px`, `X` and `Y`. `char`, `fg`, `bg` and `tag` are `Px.Char`, `Px.Fg`, `Px.Bg()` and `Px.Tag`. `p.withChar(ch)` is `p.Px = p.Px.WithChar(ch)`.
-- To port: `pos`, `toInt2` and the functions that compare positions, such as `isTopOf` and `isSameRow`.
+- `pos` and `toInt2` are `Pos()`.
+- Not ported: the functions that compare positions. `X` and `Y` are fields, so `p.isTopOf(q)` is `p.Y < q.Y`, `p.isSameRow(q)` is `p.Y == q.Y`, `p.isSamePos(q)` is `p.Pos() == q.Pos()`, and so on.
 
 ### CPRect
 
@@ -483,7 +491,7 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
   - `growTo` and `union` return a wrong size if the result doesn't start at 0. The union of (1,1,2,2) and (4,5,2,2) has size 6x7 in Scala, and the right size is 5x6.
   - `randX` and `randY` never return the last column or row, and throw if the width or height is 1. `CPSparkleShader` and `CPStarStreakShader` use them.
   - The constructor with two `CPInt2` points always sets the height to 1. The constructors with two points also need the top left corner first. `RectFromPoints` takes any two opposite corners.
-- To port: `randXY`, and what is useful for a rectangle of the functions inherited from `CPInt4`.
+- The functions inherited from `CPInt4` are called on `r.Int4()`, for example `r.Int4().Compare(other.Int4())`.
 - Not ported: `xMin`, `yMin`, `w` and `h` (duplicates of `x`, `y`, `width` and `height`), and the float versions (use `float32(...)`).
 
 ### CPArray2D
@@ -494,12 +502,13 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - `Map` is one method, and its function always gets the position. `trim(blank)` is `Trim` with a function.
 - As in Scala, `Extract` returns the array itself if the rectangle is not fully inside, and `Get` and `Set` fail outside the array (here with a panic).
 - Bugs in Scala that are fixed here: `trim` throws if all values are blank, and doesn't trim the bottom if only one row is left and nothing else is trimmed.
-- To port: `column` and `split(num)`.
+- `column(i)` is `Column(x)`, which panics for a wrong x like `Row`. `split(num)` is `SplitN(n)`.
+- Bug in Scala that is fixed here: `split(num)` returns num * num parts for a square array, and too many parts for some arrays that are higher than wide. `SplitN` always returns n parts.
 
 ### CPStyledString
 
 - `styleStr(s, fg)` is `StyledString(s, fg)` and `styleStr(s, fg, bg)` is `StyledStringBg(s, fg, bg)`. Join the results with `slices.Concat` where Scala has `++`.
-- To port: the builder class `CPStyledString`, together with `CPCanvas.drawStyledString`.
+- The class `CPStyledString` is `StyledBuilder`. `build()` is `Pixels()`, `fgbg(fg, bg)` is `Fg(fg).Bg(bg)`, and `bg(None)` is `NoBg()`. The first foreground color is an argument of `NewStyledBuilder`, so it can't be missing.
 
 ### CPZPixel
 
@@ -575,8 +584,8 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - `DynamicSprite` is a struct to embed, like `BaseSceneObject`. The common constructor arguments are in `SpriteOptions`, which the other dynamic sprites take too: `new CPXyzSprite("id", x, y, z, ..., collidable, shaders, tags)` is `NewXyzSprite(..., SpriteOptions{ID: "id", X: x, ...})`.
 - Each sprite type that embeds `DynamicSprite` has to define `Rect()` and also `CollisionRect()`, as `return s.Rect(), s.IsCollidable()`. If `CollisionRect()` is missing, the `Collidable` option has no effect.
 - `getX` and `getY` are `X()` and `Y()`. `incrX(d)` is `SetX(s.X() + d)`. `setXYZ` is `SetXY` and `SetZ`.
-- `resetXYZ` is `Reset()`. To port: `resetXY`.
-- To port: `initX`, `initY` and `initZ`.
+- `resetXYZ` is `Reset()`, and `resetXY` is `ResetXY()`.
+- `initX`, `initY` and `initZ` are `InitX()`, `InitY()` and `InitZ()`.
 - Some Scala sprites override `getX` and `getY` to return a rounded `float`. In Go `Rect()` and `Render` of the embedded sprite don't call such overrides, so call `SetXY` with the rounded values in `Update`.
 - Random IDs have no prefix such as `img-spr-`. This is the same for all sprites.
 - To do when porting `CPLayoutSprite`: it needs a small interface with `Rect()` and `SetXY`, because it can't check for the type `DynamicSprite` in objects that embed it.
@@ -585,7 +594,7 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 
 - `new CPImageSprite(id, x, y, z, img)` is `NewImageSprite(img, SpriteOptions{...})`. `getImage` is `Image()`.
 - A Scala sprite that overrides `update` is a struct that embeds `*ImageSprite` and defines `Update`.
-- To port: `initImg` and `CPImageSprite(xf, yf, ...)`.
+- `initImg` is `InitImage()`. `CPImageSprite(xf = ..., yf = ..., img = img)` is `NewImageSpriteFunc(img, pos, opts)`, with one function that returns both coordinates.
 
 ### CPCanvasSprite
 
@@ -624,13 +633,13 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - As in Scala, an image changes on the first frame after its time has passed, so it is shown a little longer than its duration.
 - `CPAnimation.previewAnimation(ani, dim)` is `PreviewAnimation(ani, dim)`. `CPImage.previewAnimation(imgs)` is the same with a `NewFilmStrip` of 200 ms.
 - Bug in Scala that is fixed here: a bouncing animation with one image throws when the time of the image has passed.
-- To port: `isFirstFrame` and `isLastFrame` as public API. `isLastFrame` is now a private method of `AnimationSprite`.
+- `ani.isFirstFrame(kf)` and `ani.isLastFrame(kf)` are `kf.IsFirstOf(ani)` and `kf.IsLastOf(ani)`. As methods of the interface, each animation would have to define them.
 
 ### CPAnimationSprite
 
 - `new CPAnimationSprite("id", anis, x, y, z, "ani", collidable, shaders)` is `NewAnimationSprite(anis, "ani", SpriteOptions{ID: "id", X: x, ...})`.
 - `getCurrentAnimation` is `Animation()`.
-- `change(id)` is `Change(id)`, and `change(id, finish = false)` is `ChangeNow(id)`. `splice` is `Splice` and `SpliceNow` in the same way. To port: `reset = false`.
+- `change(id)` is `Change(id)`, and `change(id, finish = false)` is `ChangeNow(id)`. `splice` is `Splice` and `SpliceNow` in the same way. For `reset = false` use `ChangeWith` or `SpliceWith` with `ChangeOptions{Continue: true}`.
 - `setOnKeyFrameChange(id, Some(f))` is `SetOnKeyFrameChange(id, f)`, and `None` is `nil`. The function is called after the sprite has the new image. In Scala it is called before that.
 - A Scala sprite that overrides `update` is a struct that embeds `*AnimationSprite`. Its `Update` has to call `s.AnimationSprite.Update(ctx)`.
 - As in Scala, `Change` shows the last image of the old animation for only one frame of the game.
@@ -638,8 +647,9 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
   - After an animation without a loop ends, the sprite shows its last image forever. The docs of `keyFrame` say that the sprite is hidden, and here it is.
   - For the same reason, the old animation never continues after `splice`.
   - A change that waits for the last image is not canceled by later calls. After `change("a")` and `change("b", finish = false)`, the sprite still changes to `a` when `b` reaches its last image. In `CPAnimationExample` a call of `change` with the current animation doesn't cancel it either, so the player can stop walking while the key is held. In Go the last call wins.
+  - `rewind` ignores its arguments.
   - A waiting change never happens while the sprite is hidden or outside of the camera.
-- To port: `getAnimations`, `contains` and `rewind`. `resetAni()` is `s.Animation().Reset()`.
+- `getAnimations` is `Animations()`, and `contains(id)` is `HasAnimation(id)`. `rewind()` is `Rewind()`, and `rewind(finish = false)` is `RewindNow()`. For `rewind(reset = false)` use `ChangeWith` with the ID of the first animation. `resetAni()` is `s.Animation().Reset()`.
 
 ### CPImage
 
@@ -653,8 +663,8 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
   - `resizeByDim` ignores `bgPx`, and the result is one row or column off if the difference in size is odd.
   - `stitchBelow` and `stitchRight` throw with the default `bgPx`, because a canvas can't have a transparent background.
   - `horFlip` and `verFlip` don't change an image with one pixel.
-- `previewImage(img)` is `PreviewImage(img)`. For `previewAnimation(imgs)` see CPAnimation. They return an error. To port: another background. Ctrl-C also exits.
-- To port: `vertImage`, `horImage` and `copyRect`.
+- `previewImage(img)` is `PreviewImage(img)`. For `previewAnimation(imgs)` see CPAnimation. They return an error. For another background use `PreviewImageBg` and `PreviewAnimationBg`. Ctrl-C also exits.
+- `vertImage` and `horImage` are `VertImage` and `HorImage`. `copyRect(rect, skin)` is `CopyRect(r).Skin(f).Copy()`. As in Scala, it copies the whole image if the rectangle is not fully inside.
 
 ### CPArrayImage
 
@@ -665,7 +675,7 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
   - `CPArrayImage(pxs, spacePx, align)` is `ImageFromText`. The alignments -1, 0, 1 and 2 are `AlignLeft`, `AlignCenter`, `AlignRight` and `AlignNone`.
 - A Go raw string can't contain a backtick. For art with backticks, join raw strings with the backtick in double quotes.
 - `prepPadSeq(len, s)` is `PadLines(ArtLines(s), len)`.
-- To port: `prepSeq` with `trim = false`.
+- `prepSeq('|', s, trim = false)` is `ArtLinesUntrimmed('|', s)`. Lines at the end that have only a margin character are kept. Scala drops them.
 
 ### CPCanvas
 
@@ -683,23 +693,29 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
   - `antialias` changes the canvas while it checks the neighbors, so a circle gets different characters on its left and right sides. The canvas example uses it.
   - `antialias`, `fill` and art lines throw if they go outside the canvas.
   - `antialias` ignores the clipping region.
+  - `copyRect` uses the X offset for Y. It also reads pixels that it has already changed if the two areas overlap, and throws if the source is partly outside of the canvas.
 - Lines, art lines, vectors, circles, `fill`, flips and the XP format were compared with the output of the compiled Scala code (2026-12-27), and they are the same.
-- To port: `copyRect` (in Scala it uses the X offset for Y, fix it), `inversePixel`, `circlePixels`, `linePixels`, `vectorPixels`, `polylinePixels`, `artLinePixels`, `drawStyledString` and the line with separate end pixels.
+- `linePixels`, `polylinePixels` and `circlePixels` are the functions `LinePixels`, `PolylinePixels` and `CirclePixels`, because they don't need a canvas. `artLinePixels` is a method of `Canvas`. `vectorPixels` is `LinePixels(start, VectorEnd(...), pxf)`.
+- `drawLine` with separate end pixels is `DrawLine` with `EndPixels(a, b, startPx, linePx, endPx)`.
+- `drawStyledString(x, y, z, ss)` is `DrawPixels(b.Pixels(), x, y, z)`, and `drawPixels(x, y, z, len, pxf)` is `FillRect(NewRect(x, y, MustDim(len, 1)), z, pxf)`.
+- `InversePixel` ignores positions outside of the clipping region. In Scala it throws outside of the canvas.
 
 ### CPAsciiTable
 
 - `CPAsciiTable(hdrs*)` is `NewAsciiTable(header...)`, and `tbl += (a, b)` is `tbl.AddRow(a, b)`.
 - `tbl.info(log, Some("Header:"))` is `log.Infof("Header:\n%v", tbl)`, and so on for the other levels.
 - A cell with several lines is text with `\n`. In Scala it is a sequence.
-- The style string is replaced by `TableCell{Value, Align, MaxWidth}`. The alignments are the same constants as for `ImageFromText`.
+- The style string is replaced by the fields of `TableCell`. `leftPad: 0` is `LeftPad: -1`, because 0 is the default of one space, and so is `rightPad`. The alignments are the same constants as for `ImageFromText`.
 - A row with a wrong number of cells panics in `AddRow`. In Scala it fails when the table is converted to a string.
 - `nil` is written as `<nil>`, where Scala has `<null>`.
 - Bugs in Scala that are fixed here:
   - With `maxWidth`, lines can be one character too long, and a word that is longer than `maxWidth` adds empty lines and is not split.
   - A line with only spaces is dropped.
-- Tables without `maxWidth` were compared with the output of the compiled Scala code (2026-12-27), and they are the same.
+- Tables without `maxWidth` were compared with the output of the compiled Scala code (2026-12-27), and they are the same. This includes the padding, margins, borders and `breakUpByWords = false`.
 - `visLength` from `CPEngine` is `visLen`. `visOnly` is not ported: it is a private helper.
-- To port: margins, `leftPad`, `rightPad`, `insideBorder`, `multiLineAutoBorder` and `breakUpByWords` (now the default values are used), `toImage` and `render`.
+- `margin(...)` is the field `Margin`, `insideBorder` is `RowBorders` and `multiLineAutoBorder` is `MultiLineBorders`. `breakUpByWords = false` is `BreakWords: true` in a `TableCell`, because in Go the header is created before a field of the table can be set.
+- `toImage(skin)` is `Image(skin)`. The left and right margins are kept. Scala removes them, but keeps the lines of the top and bottom margins. Control characters are left out, because they can't be drawn.
+- Not ported: `render`, which is `fmt.Fprintln(w, tbl)` or `os.WriteFile`. `startRow`, `endRow` and the functions that add single cells are `AddRow(cells...)` with a slice, and `of(hdrs, data)` is a loop over the rows.
 
 ### CPScreen
 
@@ -723,7 +739,7 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - The file is `~/.ghostplay/<game ID>/log/log.txt`. At 10 MB it is renamed to `log.txt.old`, and only one old file is kept. Scala starts a new file every day and at 250 MB, and compresses the old ones.
 - A line is the time, level, category and message. Unlike in Scala, there is no thread name.
 - Bug in Scala that is fixed here: `enable`, `disable` and `setThrottle` on a log from the engine don't affect the file, and `getLog` on it doesn't copy the levels and the throttle.
-- To do: `snapshot`, which logs the rendering stats. `Log` doesn't know the engine, so it can be a method of `RenderStats` that returns the table.
+- `snapshot()` is `Snapshot(stats)`. `Log` doesn't know the engine, so the caller passes the result of `ctx.RenderStats()`. The last column is called `RndObj#`, see CPRenderStats.
 
 ### CPJLineTerminal
 

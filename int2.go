@@ -46,6 +46,21 @@ func (a Int2) Compare(b Int2) int {
 	return cmp.Or(cmp.Compare(a.X, b.X), cmp.Compare(a.Y, b.Y))
 }
 
+// Less reports whether each value is less than the matching one of b. This is not the order
+// of [Int2.Compare].
+func (a Int2) Less(b Int2) bool { return a.X < b.X && a.Y < b.Y }
+
+// LessOrEqual reports whether each value is less than or equal to the matching one
+// of b.
+func (a Int2) LessOrEqual(b Int2) bool { return a.X <= b.X && a.Y <= b.Y }
+
+// Greater reports whether each value is greater than the matching one of b.
+func (a Int2) Greater(b Int2) bool { return b.Less(a) }
+
+// GreaterOrEqual reports whether each value is greater than or equal to the matching one
+// of b.
+func (a Int2) GreaterOrEqual(b Int2) bool { return b.LessOrEqual(a) }
+
 // IsZero reports whether both values are zero.
 func (a Int2) IsZero() bool { return a == Int2{} }
 

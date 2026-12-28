@@ -323,3 +323,39 @@ func TestColorSets(t *testing.T) {
 		t.Errorf("groups have %d colors, ColorsX11All has %d", n, len(ColorsX11All))
 	}
 }
+
+func TestColorLess(t *testing.T) {
+	a := Color{5, 5, 5}
+	tests := []struct {
+		b                 Color
+		less, lessOrEqual bool
+	}{
+		{Color{6, 6, 6}, true, true},
+		{Color{5, 5, 5}, false, true},
+		{Color{5, 6, 6}, false, true},
+		{Color{4, 6, 6}, false, false},
+		{Color{6, 5, 6}, false, true},
+		{Color{6, 4, 6}, false, false},
+		{Color{6, 6, 5}, false, true},
+		{Color{6, 6, 4}, false, false},
+	}
+	for _, tt := range tests {
+		if a.Less(tt.b) != tt.less || tt.b.Greater(a) != tt.less {
+			t.Errorf("%v < %v should be %t", a, tt.b, tt.less)
+		}
+		if a.LessOrEqual(tt.b) != tt.lessOrEqual || tt.b.GreaterOrEqual(a) != tt.lessOrEqual {
+			t.Errorf("%v <= %v should be %t", a, tt.b, tt.lessOrEqual)
+		}
+	}
+}
+
+func TestUses8BitColors(t *testing.T) {
+	saved := force8BitColor
+	defer func() { force8BitColor = saved }()
+	for _, force := range []bool{true, false} {
+		force8BitColor = force
+		if Uses8BitColors() != force {
+			t.Errorf("Uses8BitColors should be %t", force)
+		}
+	}
+}

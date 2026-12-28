@@ -176,3 +176,89 @@ func TestVisLen(t *testing.T) {
 		}
 	}
 }
+
+// TestAsciiTableOptions compares tables with the output of the Scala version.
+func TestAsciiTableOptions(t *testing.T) {
+	newTable := func() *AsciiTable {
+		tbl := NewAsciiTable(TableCell{Value: "A", LeftPad: 3, RightPad: -1, Align: AlignLeft}, "Bcd")
+		tbl.AddRow(
+			TableCell{Value: "x\nyy", LeftPad: -1, RightPad: 2, Align: AlignRight},
+			TableCell{Value: 1, LeftPad: 2, RightPad: 3, Align: AlignCenter},
+		)
+		tbl.AddRow("z", 2)
+		tbl.AddRow("w", 3)
+		return tbl
+	}
+	checkTable(t, "padding", newTable(), `
+		#+===========+
+		#|   A| Bcd  |
+		#+===========+
+		#| x  |  1   |
+		#|yy  |      |
+		#+----+------+
+		#| z  | 2    |
+		#| w  | 3    |
+		#+-----------+
+	`)
+
+	tbl := newTable()
+	tbl.RowBorders = true
+	checkTable(t, "row borders", tbl, `
+		#+===========+
+		#|   A| Bcd  |
+		#+===========+
+		#| x  |  1   |
+		#|yy  |      |
+		#+----+------+
+		#| z  | 2    |
+		#+----+------+
+		#| w  | 3    |
+		#+-----------+
+	`)
+
+	tbl = newTable()
+	tbl.MultiLineBorders = false
+	checkTable(t, "no borders", tbl, `
+		#+===========+
+		#|   A| Bcd  |
+		#+===========+
+		#| x  |  1   |
+		#|yy  |      |
+		#| z  | 2    |
+		#| w  | 3    |
+		#+-----------+
+	`)
+
+	tbl = NewAsciiTable()
+	tbl.AddRow(TableCell{Value: "one two three", MaxWidth: 4, BreakWords: true})
+	checkTable(t, "BreakWords", tbl, `
+		#+------+
+		#| one  |
+		#| two  |
+		#| thre |
+		#| e    |
+		#+------+
+	`)
+}
+
+func TestAsciiTableMargin(t *testing.T) {
+	tbl := NewAsciiTable("a")
+	tbl.Margin = Insets{Top: 1, Left: 3, Bottom: 2, Right: 2}
+	want := " \n   +===+  \n   | a |  \n   +===+  \n \n "
+	if got := tbl.String(); got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	tbl.Margin = UniformInsets(-1)
+	checkTable(t, "negative margin", tbl, `
+		#+===+
+		#| a |
+		#+===+
+	`)
+}
+
+func TestAsciiTableImage(t *testing.T) {
+	tbl := NewAsciiTable("a\x02b")
+	tbl.Margin = Insets{Top: 1, Left: 1}
+	img := tbl.Image(func(ch rune, _, _ int) Pixel { return NewPixel(ch, ColorWhite) })
+	checkImage(t, "Image", img, "       ", " +====+", " | ab |", " +====+")
+}
