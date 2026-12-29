@@ -153,6 +153,13 @@ func (a *actor) pose() pose {
 	}
 }
 
+// touches reports whether the actor covers a part of the cell, also while it moves.
+func (a *actor) touches(x, y int) bool {
+	// Compare half rows, because the actor can be halfway to the next row.
+	top, cellTop := a.py*2+a.sub, y*cellH*2
+	return a.px < (x+1)*cellW && x*cellW < a.px+actorW && top < cellTop+cellH*2 && cellTop < top+actorH*2
+}
+
 // step moves the actor by 1 column or by half a row. The rules are checked only before an actor starts
 // to move to the next cell.
 func (a *actor) step() {

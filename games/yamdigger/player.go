@@ -35,30 +35,72 @@ type player struct {
 	actor
 	want direction // The last direction key. It is kept until the player can go there.
 	cur  direction // Where the player goes until then.
+	aim  direction // Where the player shoots or will shoot in the next cell, or dirNone.
+	shot int       // Ticks since the start of the shot, or 0.
+}
+
+const (
+	shotTicks       = 4 // How long the player stands still for a shot.
+	shotBulletTicks = 2 // When the bullet appears.
+)
+
+func (p *player) pose() pose {
+	if p.shot > 0 {
+		return poseShoot
+	}
+	return p.actor.pose()
 }
 
 // stop deletes the directions. The player still moves on to the next cell.
 func (p *player) stop() { p.want, p.cur = dirNone, dirNone }
 
-// movePlayer moves the player by one step.
+// movePlayer moves the player by one step or continues a shot.
 func (w *world) movePlayer(in action) {
 	p := &w.player
+	if 0 < p.shot && p.shot < shotTicks {
+		w.control(in)
+		if p.shot++; p.shot == shotBulletTicks {
+			w.fire()
+		}
+		return
+	}
+	if p.shot == shotTicks {
+		p.shot, p.aim = 0, dirNone
+	}
 	if p.falling && p.isAligned() && !w.canFall(p.x(), p.y(), true) {
 		p.falling = false
 		p.dir = dirNone
 		w.addEvent(evLand, p.x(), p.y())
 	}
 	if !p.falling {
-		p.control(in)
-		if p.isAligned() {
+		w.control(in)
+		switch {
+		case !p.isAligned():
+		case p.aim != dirNone: // Also over a gap.
+			p.shot = 1
+			p.dir, p.last = dirNone, p.aim
+		default:
 			w.startMove()
 		}
 	}
 	p.step()
 }
 
+// fire adds the bullet in the player's cell on the side of the shot.
+func (w *world) fire() {
+	p := &w.player
+	x := p.x()
+	if p.aim == dirRight {
+		x++
+	}
+	// The bullet doesn't move in this tick.
+	w.bullet = bullet{x: x, y: p.y(), dir: p.aim, wait: bulletTicks + 1}
+	w.addEvent(evShot, x, p.y())
+}
+
 // control handles a key.
-func (p *player) control(in action) {
+func (w *world) control(in action) {
+	p := &w.player
 	switch in {
 	case actLeft:
 		p.turn(dirLeft)
@@ -70,6 +112,18 @@ func (p *player) control(in action) {
 		p.turn(dirDown)
 	case actStop:
 		p.stop()
+	case actShootLeft:
+		w.shoot(dirLeft)
+	case actShootRight:
+		w.shoot(dirRight)
+	}
+}
+
+// shoot handles a shooting key. The shot starts in the next cell if the player is between two.
+func (w *world) shoot(d direction) {
+	if p := &w.player; p.shot == 0 && w.bullet.dir == dirNone {
+		p.stop()
+		p.aim = d
 	}
 }
 

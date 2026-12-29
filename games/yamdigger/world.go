@@ -51,6 +51,8 @@ const (
 	actUp
 	actDown
 	actStop
+	actShootLeft
+	actShootRight
 	numActions
 )
 
@@ -58,11 +60,15 @@ const (
 type eventKind uint8
 
 const (
-	evFall      eventKind = iota // The player starts to fall.
-	evLand                       // The player stops falling.
-	evYam                        // The player took a yam.
-	evDoorOpen                   // All yams are gone.
-	evLevelDone                  // The player went through the door.
+	evFall       eventKind = iota // The player starts to fall.
+	evLand                        // The player stops falling.
+	evShot                        // A bullet appears.
+	evBrickHit                    // A bullet made a hole.
+	evHoleClosed                  // The hole is a brick again.
+	evYam                         // The player took a yam.
+	evDoorOpen                    // All yams are gone.
+	evLevelDone                   // The player went through the door.
+	evPlayerDied
 )
 
 // event is something that happened in a tick, for sounds, effects and the score. The position is a
@@ -84,6 +90,35 @@ func (e event) points() int {
 	}
 }
 
+const (
+	holeTicks    = 450 // How long a hole is open.
+	closingTicks = 36  // For this long at the end it is drawn as closing.
+	maxHoles     = 128 // The player can't shoot more in holeTicks.
+	bulletTicks  = 2   // Time for a cell.
+	lavaTicks    = 4   // Time between two moves of the lava.
+)
+
+// hole is a brick that was shot. Its cell is cellHole. If lava flows into it, it isn't a hole anymore,
+// and the brick doesn't come back.
+type hole struct {
+	x, y uint8
+	left uint16 // Ticks until it closes. At the end of the tick of the hit it is holeTicks.
+}
+
+// age returns the ticks since the hit.
+func (h hole) age() int { return holeTicks - int(h.left) }
+
+// closing returns how many of the last closingTicks of the hole have passed, or false if it isn't
+// closing yet.
+func (h hole) closing() (int, bool) { return closingTicks - int(h.left), h.left <= closingTicks }
+
+// bullet flies through everything except walls.
+type bullet struct {
+	x, y int
+	dir  direction // dirLeft or dirRight, or dirNone if there is no bullet.
+	wait int       // Ticks until the next move.
+}
+
 // world is a level that is being played. It changes only in tick, and only depending on the level, the
 // seed and the actions. It has no pointers except in events, so that it can be copied.
 type world struct {
@@ -95,6 +130,9 @@ type world struct {
 	doorX    int    // Column of the left half of the door, which is in row 0.
 	doorOpen bool
 	player   player
+	bullet   bullet
+	holes    [maxHoles]hole
+	numHoles int
 
 	events   []event   // Events of the current tick.
 	eventBuf [16]event // For events, so that a tick doesn't allocate.
@@ -129,8 +167,23 @@ func (w *world) tick(in action) []event {
 	w.movePlayer(in)
 	w.takeYams()
 	w.checkDoor()
+	if w.state == stateWon {
+		return w.events
+	}
+	w.moveBullet()
+	if w.ticks%lavaTicks == 0 {
+		w.moveLava()
+	}
+	isCrushed := w.updateHoles()
+	if p := &w.player; isCrushed || w.isInLava(&p.actor) {
+		w.state = stateDied
+		w.addEvent(evPlayerDied, p.x(), p.y())
+	}
 	return w.events
 }
+
+// openHoles returns the holes in no special order.
+func (w *world) openHoles() []hole { return w.holes[:w.numHoles] }
 
 func (w *world) addEvent(kind eventKind, x, y int) {
 	w.events = append(w.events, event{kind: kind, x: int8(x), y: int8(y)})
@@ -159,6 +212,58 @@ func (w *world) checkDoor() {
 		w.state = stateWon
 		w.addEvent(evLevelDone, w.doorX, 0)
 	}
+}
+
+// moveBullet moves the bullet by one cell when it is time. It ends at a wall, and a brick becomes a
+// hole.
+func (w *world) moveBullet() {
+	b := &w.bullet
+	if b.dir == dirNone {
+		return
+	}
+	if b.wait--; b.wait > 0 {
+		return
+	}
+	b.wait = bulletTicks
+	dx, _ := b.dir.delta()
+	b.x += dx
+	c := &w.cells[b.x][b.y]
+	if !c.is(isWall) {
+		return
+	}
+	if *c == cellBrick {
+		*c = cellHole
+		w.holes[w.numHoles] = hole{x: uint8(b.x), y: uint8(b.y), left: holeTicks + 1}
+		w.numHoles++
+		w.addEvent(evBrickHit, b.x, b.y)
+	}
+	*b = bullet{}
+}
+
+// updateHoles closes the holes whose time is over. It reports whether one of them has crushed the
+// player.
+func (w *world) updateHoles() (isCrushed bool) {
+	for i := 0; i < w.numHoles; {
+		h := &w.holes[i]
+		if h.left--; h.left > 0 {
+			i++
+			continue
+		}
+		x, y := int(h.x), int(h.y)
+		w.removeHole(i)
+		w.cells[x][y] = cellBrick
+		w.addEvent(evHoleClosed, x, y)
+		if w.player.touches(x, y) {
+			isCrushed = true
+		}
+	}
+	return isCrushed
+}
+
+func (w *world) removeHole(i int) {
+	w.numHoles--
+	w.holes[i] = w.holes[w.numHoles]
+	w.holes[w.numHoles] = hole{}
 }
 
 const (

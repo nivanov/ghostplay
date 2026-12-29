@@ -1,0 +1,250 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package main
+
+import (
+	"slices"
+	"testing"
+)
+
+/*
+   ______________              ___________________
+   __  ____/__  /________________  /___  __ \__  /_____ _____  __
+   _  / __ __  __ \  __ \_  ___/  __/_  /_/ /_  /_  __ `/_  / / /
+   / /_/ / _  / / / /_/ /(__  )/ /_ _  ____/_  / / /_/ /_  /_/ /
+   \____/  /_/ /_/\____//____/ \__/ /_/     /_/  \__,_/ _\__, /
+                                                        /____/
+
+                    2D ASCII GAME ENGINE FOR GO
+                     (C) 2027 Rowan Games, Inc.
+                        All rights reserved.
+*/
+
+func TestShotTiming(t *testing.T) {
+	w := newTestWorld(t, "PP  %%")
+	type step struct {
+		pose    pose
+		bulletX int // 0 if there is none.
+		cells   string
+	}
+	for i, want := range []step{
+		{poseShoot, 0, "    %%"},
+		{poseShoot, 2, "    %%"}, // The bullet starts in the right cell of the player.
+		{poseShoot, 2, "    %%"},
+		{poseShoot, 3, "    %%"},
+		{poseStand, 3, "    %%"},
+		{poseStand, 4, "    %%"},
+		{poseStand, 4, "    %%"},
+		{poseStand, 0, "    o%"},
+	} {
+		in := actNone
+		if i == 0 {
+			in = actShootRight
+		}
+		events := slices.Clone(w.tick(in))
+		if got := (step{w.player.pose(), w.bullet.x, row(w, 14, 6)}); got != want {
+			t.Fatalf("tick %d: %+v, want %+v", i+1, got, want)
+		}
+		var wantEvents []event
+		switch i {
+		case 1:
+			wantEvents = []event{{evShot, 2, 14}}
+		case 7:
+			wantEvents = []event{{evBrickHit, 5, 14}}
+		}
+		if !slices.Equal(events, wantEvents) {
+			t.Errorf("tick %d: events = %v, want %v", i+1, events, wantEvents)
+		}
+	}
+	wantAt(t, w, 1, 14)
+	if w.player.last != dirRight {
+		t.Errorf("last = %v, want right", w.player.last)
+	}
+}
+
+func TestShootLeft(t *testing.T) {
+	w := newTestWorld(t, "%%PP")
+	play(w, actShootLeft, 4)
+	if got := row(w, 14, 4); got != "%o  " {
+		t.Errorf("row = %q", got)
+	}
+	play(w, actShootLeft, 6) // The next shot goes through the hole.
+	if got := row(w, 14, 4); got != "oo  " {
+		t.Errorf("row = %q", got)
+	}
+}
+
+func TestBulletPassesEverythingButWalls(t *testing.T) {
+	w := newTestWorld(t, "PP ^[]$12% ")
+	play(w, actShootRight, 4+2*9)
+	if got := w.cells[10][14]; got != cellHole {
+		t.Errorf("cell = %v, want a hole", got)
+	}
+	if w.cells[4][14] != cellFloor || w.cells[7][14] != cellYam {
+		t.Error("the bullet should change only the brick")
+	}
+	w = newTestWorld(t, "PP #%")
+	play(w, actShootRight, 20)
+	if got := row(w, 14, 5); got != "   #%" || w.bullet.dir != dirNone {
+		t.Errorf("row = %q, bullet = %+v", got, w.bullet)
+	}
+}
+
+// A shot between two cells starts in the next cell, and deletes the directions.
+func TestShootWhileRunning(t *testing.T) {
+	w := newTestWorld(t, "PP        %")
+	play(w, actRight, 1)
+	play(w, actShootRight, 1)
+	wantAt(t, w, 2, 14)
+	if w.player.shot != 0 {
+		t.Error("the shot should start in the next tick")
+	}
+	play(w, actNone, 20)
+	wantAt(t, w, 2, 14)
+	if w.cells[11][14] != cellHole {
+		t.Error("no hole")
+	}
+}
+
+// Directions that are pressed during a shot are kept.
+func TestTurnDuringShot(t *testing.T) {
+	w := newTestWorld(t, "PP    ")
+	play(w, actShootLeft, 2)
+	play(w, actRight, 2)
+	wantAt(t, w, 1, 14)
+	play(w, actNone, 2)
+	wantAt(t, w, 2, 14)
+}
+
+func TestShootOverGap(t *testing.T) {
+	w := newTestWorld(t,
+		"PP      ",
+		"^^      ",
+		"        ",
+	)
+	play(w, actRight, 3)
+	play(w, actShootRight, 5)
+	wantAt(t, w, 3, 12)
+	play(w, actNone, 1)
+	if !w.player.falling {
+		t.Error("the player should fall after the shot")
+	}
+	if w.bullet.dir = dirNone; len(play(w, actShootRight, 1)) != 0 || w.player.aim != dirNone {
+		t.Error("the player can't shoot during a fall")
+	}
+}
+
+func TestShootOnLadder(t *testing.T) {
+	w := newTestWorld(t,
+		"[]  %",
+		"[]  #",
+	)
+	w.player.actor = newActor(1, 14)
+	play(w, actUp, 1)
+	play(w, actShootRight, 20)
+	wantAt(t, w, 1, 13)
+	if w.cells[5][13] != cellHole {
+		t.Error("no hole")
+	}
+}
+
+func TestOneBulletAtATime(t *testing.T) {
+	w := newTestWorld(t, "%PP                %")
+	play(w, actShootRight, 6)
+	play(w, actRight, 1)
+	play(w, actShootLeft, 1) // It is ignored and doesn't stop the player.
+	if w.player.aim != dirNone || w.player.dir != dirRight {
+		t.Errorf("player = %+v", w.player)
+	}
+	kinds := play(w, actNone, 60)
+	if !slices.Equal(kinds, []eventKind{evBrickHit}) || row(w, 14, 1) != "%" {
+		t.Errorf("events = %v", kinds)
+	}
+}
+
+func TestHoleCloses(t *testing.T) {
+	w := newTestWorld(t, "PP%")
+	play(w, actShootRight, 4)
+	if len(w.openHoles()) != 1 || w.openHoles()[0] != (hole{x: 3, y: 14, left: holeTicks}) {
+		t.Fatalf("holes = %+v", w.openHoles())
+	}
+	play(w, actNone, holeTicks-closingTicks-1)
+	if _, ok := w.openHoles()[0].closing(); ok {
+		t.Error("the hole closes too early")
+	}
+	play(w, actNone, 1)
+	if n, ok := w.openHoles()[0].closing(); !ok || n != 0 {
+		t.Errorf("closing = %d, %t", n, ok)
+	}
+	play(w, actNone, closingTicks-1)
+	if !w.canGoRight(1, 14) || w.openHoles()[0].age() != holeTicks-1 {
+		t.Error("the hole should be open until the end")
+	}
+	if got := w.tick(actNone); !slices.Equal(got, []event{{evHoleClosed, 3, 14}}) {
+		t.Errorf("events = %v", got)
+	}
+	if row(w, 14, 3) != "  %" || w.numHoles != 0 || w.state != statePlaying {
+		t.Errorf("row = %q, holes = %d, state = %v", row(w, 14, 3), w.numHoles, w.state)
+	}
+}
+
+// An actor can walk through a hole that is 1 cell wide.
+func TestWalkThroughHole(t *testing.T) {
+	w := newTestWorld(t, "PP%  ")
+	play(w, actShootRight, 4)
+	play(w, actRight, 6)
+	wantAt(t, w, 4, 14)
+}
+
+func TestClosedHoleKillsPlayer(t *testing.T) {
+	for _, tt := range []struct {
+		px   int
+		dies bool
+	}{{6, true}, {5, true}, {4, false}, {9, true}, {10, false}} { // The hole is at 8 and 9.
+		w := newTestWorld(t, "         ")
+		w.cells[4][14] = cellHole
+		w.holes[0], w.numHoles = hole{x: 4, y: 14, left: 1}, 1
+		w.player.px = tt.px
+		w.player.dir = dirNone
+		kinds := play(w, actNone, 1)
+		if got := w.state == stateDied; got != tt.dies {
+			t.Errorf("px %d: dies = %t", tt.px, got)
+		}
+		if got := slices.Contains(kinds, evPlayerDied); got != tt.dies {
+			t.Errorf("px %d: events = %v", tt.px, kinds)
+		}
+	}
+}
+
+func TestTouchesBetweenRows(t *testing.T) {
+	a := newActor(1, 5)
+	if a.touches(1, 6) || !a.touches(1, 5) || !a.touches(2, 5) || a.touches(3, 5) {
+		t.Error("an aligned actor touches only its cells")
+	}
+	a.dir = dirDown
+	for i := 1; i <= 3; i++ {
+		a.step()
+		if !a.touches(1, 5) || !a.touches(1, 6) {
+			t.Errorf("after %d steps the actor should touch both rows", i)
+		}
+	}
+	a.step()
+	if a.touches(1, 5) || !a.touches(1, 6) {
+		t.Error("the actor should be in the next row")
+	}
+}

@@ -154,6 +154,10 @@ func keyAction(key ghostplay.KeyboardKey) action {
 		return actUp
 	case ghostplay.KeyDown, ghostplay.KeyLoS, ghostplay.KeyUpS:
 		return actDown
+	case ghostplay.KeyLoZ, ghostplay.KeyUpZ, ghostplay.KeyComma:
+		return actShootLeft
+	case ghostplay.KeyLoX, ghostplay.KeyUpX, ghostplay.KeyPeriod:
+		return actShootRight
 	case ghostplay.KeySpace:
 		return actStop
 	default:

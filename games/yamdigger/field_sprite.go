@@ -117,6 +117,18 @@ func (s *fieldSprite) Render(ctx ghostplay.SceneObjectContext) {
 			draw(art, cellColor(cl), x*cellW, y*cellH, 0)
 		}
 	}
+	for _, h := range w.openHoles() {
+		if ticks, ok := h.closing(); ok {
+			art := [2]string{"", ".."}
+			if ticks >= closingTicks/2 {
+				art = [2]string{"::", "::"}
+			}
+			draw(art, cellColor(cellBrick), int(h.x)*cellW, int(h.y)*cellH, 0)
+		}
+	}
+	if b := w.bullet; b.dir != dirNone {
+		draw([2]string{"-", ""}, ghostplay.ColorWhite, b.x*cellW, b.y*cellH, 3)
+	}
 	draw(poseArt[w.player.pose()], ghostplay.ColorWhite, w.player.px, w.player.py, 2)
 }
 
