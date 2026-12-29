@@ -60,13 +60,14 @@ var titleKeys = [][2]string{
 	{"N", "Skip level: lose points"},
 	{"+ and -", "Speed"},
 	{"Ctrl-A", "Sound on and off"},
-	{"Space", "Back to this screen"},
+	{"Space", "Back to this menu"},
 	{"Q", "Quit"},
 }
 
-// titleScene shows the title and the keys until the player presses Enter.
+// titleScene shows the title and the keys until the player starts or continues a game.
 type titleScene struct {
 	*ghostplay.BaseScene
+	game    *playScene // The last game, or nil.
 	snd     *audio
 	logo    *ghostplay.Image
 	screen  *titleSprite
@@ -80,7 +81,8 @@ type titleScene struct {
 	fadeOut *ghostplay.FadeOutShader
 
 	shownAt   int  // Tick when the scene was shown.
-	isStarted bool // Whether the player has pressed Enter, and the logo is gone.
+	isStarted bool // Whether the player has started or continued a game, and the logo is gone.
+	isNewGame bool // Whether the player wants a new game although the last one can be continued.
 }
 
 // titleSprite draws the title screen and moves everything on it.
@@ -113,9 +115,14 @@ func newTitleScene(levels []*level, first int, snd *audio) *titleScene {
 	s.fadeOut = ghostplay.NewFadeOutShader(ghostplay.DurationShaderOptions{
 		EntireFrame: true, Duration: fadeTime, BgPx: bgPx,
 		OnFinish: func(ctx ghostplay.SceneObjectContext) {
-			play := newPlayScene(levels, first, snd)
-			ctx.AddScene(play)
-			ctx.SwitchScene(play.ID())
+			if !s.canContinue() || s.isNewGame {
+				if s.canContinue() { // A finished game has deleted itself.
+					ctx.DeleteScene(s.game.ID())
+				}
+				s.game = newPlayScene(levels, first, snd)
+				ctx.AddScene(s.game)
+			}
+			ctx.SwitchScene(s.game.ID())
 		},
 	})
 	s.screen = &titleSprite{ghostplay.NewCanvasSprite("title", s.draw, nil), s}
@@ -126,8 +133,13 @@ func newTitleScene(levels []*level, first int, snd *audio) *titleScene {
 		s.shaders,
 		newQuitSprite(),
 		ghostplay.NewKeySprite(func(ghostplay.SceneObjectContext) { s.toggleAudio() }, ghostplay.KeyCtrlA),
-		// Not Space: it leads here from the game, and would start a new one when it is held down.
-		ghostplay.NewKeySprite(func(ghostplay.SceneObjectContext) { s.start() }, ghostplay.KeyEnter),
+		// Not Space: it leads here from the game, and would go right back when it is held down.
+		ghostplay.NewKeySprite(func(ghostplay.SceneObjectContext) { s.start(false) }, ghostplay.KeyEnter),
+		ghostplay.NewKeySprite(func(ghostplay.SceneObjectContext) {
+			if s.canContinue() {
+				s.start(true)
+			}
+		}, ghostplay.KeyLoN, ghostplay.KeyUpN),
 	)
 	return s
 }
@@ -157,12 +169,17 @@ func (s *titleScene) toggleAudio() {
 	s.startMusic()
 }
 
-// start blows up the logo and starts the game.
-func (s *titleScene) start() {
+// canContinue reports whether the player has left a game that isn't finished.
+func (s *titleScene) canContinue() bool { return s.game != nil && !s.game.isFinished() }
+
+// start blows up the logo and continues the last game. It starts a new one if isNewGame is true or there
+// is no game to continue.
+func (s *titleScene) start(isNewGame bool) {
 	if s.fadeOut.IsActive() {
 		return
 	}
 	s.isStarted = true
+	s.isNewGame = isNewGame
 	s.fadeOut.Start()
 	left, top := s.origin()
 	left += (fieldW - s.logo.Width()) / 2
@@ -344,6 +361,10 @@ func (s *titleScene) draw(ctx ghostplay.SceneObjectContext) {
 		center("Sound off", solidPx.Fg, 27)
 	}
 	blink := 0.5 + 0.5*sin(float32(tick)*0.2)
-	center("Press ENTER to start", ghostplay.MixColors(keyColor.Darker(0.4), yamPx.Fg, blink), 28)
+	prompt := "Press ENTER to start"
+	if s.canContinue() {
+		prompt = "Press ENTER to continue the game or N to start a new one"
+	}
+	center(prompt, ghostplay.MixColors(keyColor.Darker(0.4), yamPx.Fg, blink), 28)
 	center("Maps from LAND, 1986", solidPx.Fg, 29)
 }

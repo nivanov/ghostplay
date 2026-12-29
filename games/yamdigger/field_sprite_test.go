@@ -163,6 +163,18 @@ func TestRenderBetweenCells(t *testing.T) {
 		"::|--|::")
 }
 
+func TestLadderShades(t *testing.T) {
+	w := newTestWorld(t, "[]", "[]", "PP")
+	c := render(w, 100, 34)
+	for y := 24; y < 28; y++ {
+		for x, want := range []ghostplay.Pixel{ladderPx, rungPx, rungPx, ladderRPx} {
+			if got := c.ZPixel(2+x, y).Px; got.Fg != want.Fg {
+				t.Errorf("(%d, %d) %c = %v, want %v", 2+x, y, got.Char, got.Fg, want.Fg)
+			}
+		}
+	}
+}
+
 func TestRenderPoses(t *testing.T) {
 	for _, tt := range []struct {
 		name string

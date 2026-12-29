@@ -192,7 +192,23 @@ func TestEndScreens(t *testing.T) {
 			if !isWon && bgOf(px).r < 0.3 {
 				t.Errorf("%v: no lava at the bottom: %v", dim, px)
 			}
-			ctx.wantText(t, "[SPACE]    Title screen")
+			ctx.wantText(t, "[SPACE]    Menu")
+		}
+	}
+}
+
+// TestCaveIsNotLava checks that no cave is red, orange or yellow, also in the light of lava and yams.
+func TestCaveIsNotLava(t *testing.T) {
+	if ghostplay.Uses8BitColors() {
+		t.Skip("the cave is black")
+	}
+	for level := 1; level <= len(caveTints); level++ {
+		for _, light := range []rgb{{}, lavaLight, lavaLight.scale(2), yamLight.scale(3), lavaLight.add(yamLight), lampLight.add(lavaLight)} {
+			// Red and orange have far more red than blue. Yellow has little blue compared to both.
+			c := caveColor(3, 5, caveTint(level), ambientLight, ambientLight.add(light), 0.10)
+			if c.r > c.g && c.b < 0.5*c.r || c.r > 0.85*c.g && c.b < 0.6*c.g {
+				t.Errorf("level %d in the light %v is too close to lava: %v", level, light, c)
+			}
 		}
 	}
 }

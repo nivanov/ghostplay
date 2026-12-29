@@ -39,7 +39,9 @@ var (
 	holePx     = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xe8806a))
 	solidPx    = ghostplay.NewPixelBg(' ', ghostplay.ColorFromRGB(0xa8a8a8), ghostplay.ColorFromRGB(0x3c3c3c))
 	floorPx    = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xd2a06a))
-	ladderPx   = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xd0d0d0))
+	ladderPx   = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xf0f0f0))
+	rungPx     = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0x808080)) // Behind the rails of a ladder.
+	ladderRPx  = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xa0a0a0)) // The right rail, away from the light.
 	lavaPx     = ghostplay.NewPixelBg(' ', ghostplay.ColorFromRGB(0xffe600), ghostplay.ColorFromRGB(0xd83c00))
 	yamPx      = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xffff40))
 	openDoorPx = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0x40ff60))
@@ -176,6 +178,24 @@ func drawArt(c *ghostplay.Canvas, a art, px ghostplay.Pixel, x, y, z int) {
 			if ch != ' ' {
 				c.DrawPixel(px.WithChar(ch), x+dx, y+dy, z)
 			}
+		}
+	}
+}
+
+// drawLadder draws one half of a ladder. It looks three-dimensional, because the left rail, the right rail
+// and the rungs have different shades.
+func drawLadder(c *ghostplay.Canvas, half cell, x, y, z int) {
+	railPx := ladderPx
+	if half == cellLadderR {
+		railPx = ladderRPx
+	}
+	for dy, row := range cellArt[half] {
+		for dx, ch := range row {
+			px := railPx
+			if ch == '-' {
+				px = rungPx
+			}
+			c.DrawPixel(px.WithChar(ch), x+dx, y+dy, z)
 		}
 	}
 }

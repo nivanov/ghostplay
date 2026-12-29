@@ -166,7 +166,7 @@ func (s *endSprite) draw(ctx ghostplay.SceneObjectContext) {
 
 	top := s.lavaTop()
 	m.addGlow(top, tick, 1.1)
-	drawCave(c, m, rgb{0.15, 0.09, 0.09})
+	drawCave(c, m, rgb{0.18, 0.04, 0.11}) // Bordeaux.
 	drawLavaSea(c, area.Width(), top, area.Height(), tick)
 	drawLogo(c, logo, logoX, logoY, age, func(x, y int) ghostplay.Color {
 		fg, _ := lavaLook(x, y, tick*2, float32(y)*0.1)
@@ -209,9 +209,7 @@ func (s *endSprite) drawRays(c *ghostplay.Canvas) {
 func drawCave(c *ghostplay.Canvas, m *lightMap, tint rgb) {
 	for y := range m.h {
 		for x := range m.w {
-			light := m.at(x, y)
-			extra := rgb{max(light.r-0.5, 0), max(light.g-0.5, 0), max(light.b-0.6, 0)}
-			bg := caveColor(x, y, tint, light, extra.scale(1.6))
+			bg := caveColor(x, y, tint, rgb{0.5, 0.5, 0.6}, m.at(x, y), 0.16)
 			c.DrawPixel(ghostplay.NewPixelBg(' ', ghostplay.ColorBlack, bg.color()), x, y, 0)
 		}
 	}

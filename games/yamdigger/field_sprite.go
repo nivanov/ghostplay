@@ -69,8 +69,13 @@ func (s *fieldSprite) Render(ctx ghostplay.SceneObjectContext) {
 	x0, y0 := fieldOrigin(c)
 	for x := range mapW {
 		for y := range mapH {
-			a, px := cellLook(w.cells[x][y])
-			drawArt(c, a, px, x0+x*cellW, y0+y*cellH, 0)
+			cl, cx, cy := w.cells[x][y], x0+x*cellW, y0+y*cellH
+			if cl.is(isLadder) {
+				drawLadder(c, cl, cx, cy, 0)
+				continue
+			}
+			a, px := cellLook(cl)
+			drawArt(c, a, px, cx, cy, 0)
 		}
 	}
 	for _, h := range w.openHoles() {

@@ -40,7 +40,7 @@ KEYS
     N                   skip the level: lose its points and 1500 more
     + and -             change the speed
     Ctrl-A              sound on and off
-    Space               back to the title screen
+    Space               back to the menu: Enter continues, N starts a new game
     Q                   quit
 
 

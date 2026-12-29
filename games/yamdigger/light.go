@@ -17,11 +17,7 @@
 
 package main
 
-import (
-	"math"
-
-	"github.com/nivanov/ghostplay"
-)
+import "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -156,20 +152,40 @@ func noise(x, y float32) float32 {
 }
 
 // caveColor returns the color of the wall behind everything. It is so dark that the game stays easy to
-// read, and gets the color of the lights in front of it. extra is the light without the ambient light.
-func caveColor(x, y int, tint, light, extra rgb) rgb {
+// read. Lights in front of it make it brighter, but warm ones don't change its color, see [wallLight].
+// glow is how much of the light is added to the wall in the color of the light.
+func caveColor(x, y int, tint, ambient, light rgb, glow float32) rgb {
 	if ghostplay.Uses8BitColors() { // They have no such dark colors.
 		return rgb{}
 	}
 	n := 0.35 + 0.9*noise(float32(x)*0.16, float32(y)*0.34) + 0.35*hash(x/2, y)
-	return tint.mul(light).add(extra.scale(0.10)).scale(n)
+	extra := wallLight(rgb{max(light.r-ambient.r, 0), max(light.g-ambient.g, 0), max(light.b-ambient.b, 0)})
+	light = ambient.add(extra)
+	light = rgb{min(light.r, maxLight), min(light.g, maxLight), min(light.b, maxLight)}
+	return tint.mul(light).add(extra.scale(glow)).scale(n)
 }
 
-// caveTint returns the color of the cave in a level.
-func caveTint(level int) rgb {
-	hue := float32(math.Mod(0.68+float64(level-1)*0.381966, 1))
-	return toRGB(ghostplay.ColorFromHSB(hue, 0.45, 0.13))
+// wallLight returns the light that the wall of the cave gets from light. The warmer it is, the closer it
+// gets to gray. Otherwise the wall around lava would be orange too, and hard to tell from the lava.
+func wallLight(light rgb) rgb {
+	if light.r <= light.b {
+		return light
+	}
+	gray := (light.r + light.g + light.b) / 3
+	return light.mix(rgb{gray, gray, gray}, 1-light.b/light.r)
 }
+
+// caveTints are the colors of the caves. None is close to the orange and red of lava.
+var caveTints = []ghostplay.Color{
+	ghostplay.ColorFromRGB(0x101a34), // Blue.
+	ghostplay.ColorFromRGB(0x340c20), // Bordeaux.
+	ghostplay.ColorFromRGB(0x0c2814), // Green.
+	ghostplay.ColorFromRGB(0x1c1238), // Indigo.
+	ghostplay.ColorFromRGB(0x0a282c), // Teal.
+}
+
+// caveTint returns the color of the cave in a level. The level is from 1.
+func caveTint(level int) rgb { return toRGB(caveTints[(level-1)%len(caveTints)]) }
 
 var lavaColors = []ghostplay.Color{
 	ghostplay.ColorFromRGB(0x5a0c00),
@@ -239,17 +255,16 @@ func (s *fieldShader) Render(ctx ghostplay.SceneObjectContext, _ ghostplay.Rect,
 		mapX, mapY := x/cellW, y/cellH
 		cl := w.cells[mapX][mapY]
 		light := s.light.at(x, y)
-		extra := rgb{light.r - ambientLight.r, light.g - ambientLight.g, light.b - ambientLight.b}
-		light = rgb{min(light.r, maxLight), min(light.g, maxLight), min(light.b, maxLight)}
-		fg, bg := toRGB(zpx.Px.Fg), bgOf(zpx.Px)
-		lit := fg.mul(light)
 		cave := func() rgb {
-			bg := caveColor(x, y, tint, light, extra)
+			bg := caveColor(x, y, tint, ambientLight, s.light.at(x, y), 0.10)
 			if mapY > 0 && y%cellH == 0 && w.cells[mapX][mapY-1].is(isWall) {
 				bg = bg.scale(0.55) // The shadow of the ceiling.
 			}
 			return bg
 		}
+		light = rgb{min(light.r, maxLight), min(light.g, maxLight), min(light.b, maxLight)}
+		fg, bg := toRGB(zpx.Px.Fg), bgOf(zpx.Px)
+		lit := fg.mul(light)
 		switch {
 		case cl.is(isLava):
 			fill := lavaFill(w, x, y, tick)

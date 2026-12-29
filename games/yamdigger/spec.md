@@ -181,7 +181,7 @@ Terminals report key presses but no key releases, and the engine passes on only 
 | N | Skip the level and lose points, also before the level starts and during a pause. Holding it down skips only one level. |
 | `+` and `-` | Speed |
 | Ctrl-A | Sound on and off, as in the other games |
-| Space | End the game and go back to the title screen, at any time. Only Enter starts a game there, so that holding Space down does not start a new one. |
+| Space | Go back to the title screen, at any time. There, Enter continues the game and N starts a new one from the first level. A continued level waits for a movement or shooting key. If the player was already dead or in the door, the next try or the next level starts. After a win or a loss, there is only Enter for a new game. Space does nothing on the title screen, so that holding it down does not lead back into the game. |
 | Q, Ctrl-C | Quit, as in the other games |
 
 The engine uses Ctrl-Q and F12. A key that is pressed between two ticks is kept until the next tick, so that quick presses are not lost.
@@ -212,7 +212,7 @@ The 4 lava phases are `~^`, `^~`, `~~` and `^^` in the upper row, and the next p
 | Brick | light red | dark red |
 | Solid | light gray | dark gray |
 | Floor | light brown | none |
-| Ladder | white | none |
+| Ladder | nearly white left rail, darker right rail, darkest rungs | none |
 | Lava | yellow | orange red |
 | Yam | bright yellow | none |
 | Door | gray with a red lock when closed, white and green when open | dark gray when closed, green when open |
@@ -244,7 +244,7 @@ frame B   .o-.         .-o.         .o/.
 
 | Event | How it looks |
 | --- | --- |
-| Always | The lava, the yams, the actors and the door light the cave around them. Each level has its own cave color. |
+| Always | The lava, the yams, the actors and the door light the cave around them. The caves are blue, bordeaux, green, indigo or teal, one after the other. Their color is never close to the orange and red of lava, so lava and other warm lights only make the wall brighter. |
 | Lava | Its colors flow. Sparks go up for 1 to 2 seconds, and bubbles burst. |
 | Yam | Glints and sparkles |
 | Yam taken | `+250` moves up, with `BubbleSprite`, a gold burst and a light |

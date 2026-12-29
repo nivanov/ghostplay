@@ -65,6 +65,7 @@ func (c *testContext) FrameStart() time.Time               { return c.now }
 func (c *testContext) IsVisible() bool                     { return c.owner.IsVisible() }
 func (c *testContext) AddObject(obj ghostplay.SceneObject) { c.added = append(c.added, obj) }
 func (c *testContext) AddScene(ghostplay.Scene)            {}
+func (c *testContext) DeleteScene(string)                  {}
 func (c *testContext) SwitchScene(id string)               { c.next = id }
 func (c *testContext) DeleteAndSwitchScene(id string)      { c.next = id }
 func (c *testContext) DeleteObject(id string) {
@@ -339,6 +340,104 @@ func TestSceneSpaceLeaves(t *testing.T) {
 	}
 }
 
+func TestSceneContinue(t *testing.T) {
+	leave := func(s *playScene, ctx *testContext) {
+		ctx.frame(ghostplay.KeySpace)
+		ctx.wait(second)
+		s.OnDeactivate()
+		s.OnActivate()
+		ctx.wait(second)
+	}
+	for name, keys := range map[string][]ghostplay.KeyboardKey{
+		"playing": {},
+		"paused":  {ghostplay.KeyLoP},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, ctx := newTestScene(t)
+			ctx.frame(ghostplay.KeyRight)
+			ctx.wantText(t, "Space - Menu")
+			ctx.wait(second)
+			for _, k := range keys {
+				ctx.frame(k)
+			}
+			w, n := s.world, s.world.ticks
+			s.round.score = 1234
+			leave(s, ctx)
+			if s.world != w || w.ticks != n || s.round.score != 1234 || s.paused || s.phase != phaseReady {
+				t.Fatalf("ticks = %d, want %d; score = %d, paused = %t, phase = %d",
+					w.ticks, n, s.round.score, s.paused, s.phase)
+			}
+			ctx.wantText(t, "Level 1: press a direction or shooting key to continue")
+			ctx.frame(ghostplay.KeyLeft)
+			ctx.wait(5)
+			if w.ticks == n {
+				t.Error("the world should move again")
+			}
+			leave(s, ctx) // A second time.
+			ctx.frame(ghostplay.KeyLoR)
+			if s.phase != phaseDying {
+				t.Error("the player should be able to give up a continued level")
+			}
+		})
+	}
+	t.Run("dying", func(t *testing.T) {
+		s, ctx := newTestScene(t)
+		ctx.frame(ghostplay.KeyRight)
+		ctx.wait(second)
+		ctx.frame(ghostplay.KeyLoR)
+		leave(s, ctx)
+		if s.world.ticks != 0 || s.phase != phaseReady || s.round.lives != startLives-1 {
+			t.Errorf("ticks = %d, phase = %d, lives = %d", s.world.ticks, s.phase, s.round.lives)
+		}
+	})
+	t.Run("skipping", func(t *testing.T) {
+		s, ctx := newTestScene(t)
+		ctx.wait(second)
+		ctx.frame(ghostplay.KeyLoN)
+		ctx.wait(3)
+		leave(s, ctx)
+		if s.number != 2 || s.phase != phaseReady {
+			t.Errorf("number = %d, phase = %d, want level 2", s.number, s.phase)
+		}
+	})
+}
+
+func TestTitleContinue(t *testing.T) {
+	levels, err := embeddedLevels()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := newTitleScene(levels, 0, silentAudio(t))
+	ctx := newTestContext(fieldW, fieldH+hudH, s.screen, s.sparks, s.shaders)
+	// start returns the game that is played after the title screen with the given prompt.
+	start := func(isNewGame bool, prompt string) *playScene {
+		t.Helper()
+		s.OnActivate()
+		ctx.next = ""
+		ctx.wait(second + 1)
+		ctx.wantText(t, prompt)
+		s.start(isNewGame)
+		ctx.wait(second)
+		if ctx.next != "play" {
+			t.Fatalf("next scene = %q, want play", ctx.next)
+		}
+		return s.game
+	}
+	const first, again = "Press ENTER to start", "Press ENTER to continue the game or N to start a new one"
+	game := start(false, first)
+	if start(false, again) != game {
+		t.Error("the game should be continued")
+	}
+	next := start(true, again)
+	if next == game {
+		t.Error("a new game should start")
+	}
+	next.round.lives = 0
+	if start(false, first) == next {
+		t.Error("a new game should start after a loss")
+	}
+}
+
 // lockGuards keeps the guards at their start for a long time.
 func lockGuards(w *world) {
 	for i := range w.guards {
@@ -401,8 +500,8 @@ func TestTitleScene(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := newTitleScene(levels, 0, silentAudio(t))
 	for _, dim := range [][2]int{{100, 34}, {161, 51}} {
+		s := newTitleScene(levels, 0, silentAudio(t))
 		ctx := newTestContext(dim[0], dim[1], s.screen, s.sparks, s.shaders)
 		s.OnActivate()
 		ctx.wait(second + 1)

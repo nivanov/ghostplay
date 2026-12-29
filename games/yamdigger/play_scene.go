@@ -67,7 +67,7 @@ const (
 )
 
 // playScene is one game, from the first level to a win or a loss. The title scene creates a new one for
-// each game.
+// each game, and can also continue one that the player has left.
 type playScene struct {
 	*ghostplay.BaseScene
 	levels []*level
@@ -93,8 +93,9 @@ type playScene struct {
 
 	phase          phase
 	paused         bool
-	isLeaving      bool // Whether the fade is for the whole scene.
-	speed          int  // Index in speeds.
+	isLeaving      bool  // Whether the fade is for the whole scene. Stays true until the game is continued.
+	leftPhase      phase // The phase in which the player left.
+	speed          int   // Index in speeds.
 	keys           []action
 	last           time.Time // Start of the last frame.
 	elapsed        time.Duration
@@ -124,7 +125,7 @@ func newPlayScene(levels []*level, first int, snd *audio) *playScene {
 			"[N]        Skip level: lose points",
 			"[+] [-]    Speed",
 			"[CTRL+A]   Sound on and off",
-			"[SPACE]    Title screen",
+			"[SPACE]    Menu",
 			"[Q]        Quit",
 		)),
 	}
@@ -151,6 +152,23 @@ func newPlayScene(levels []*level, first int, snd *audio) *playScene {
 	s.BaseScene = ghostplay.NewScene("play", ghostplay.Dim{}, bgPx,
 		newQuitSprite(), s.control, s.field, s.end, s.sparks, s.shaders, s.pauseDlg, s.endDlg)
 	return s
+}
+
+// OnActivate implements [ghostplay.Scene]. It continues a game that the player has left. The world waits
+// for a key, as at the start of a level.
+func (s *playScene) OnActivate() {
+	if !s.isLeaving { // A new game.
+		return
+	}
+	s.isLeaving = false
+	s.paused = false
+	if s.leftPhase != phaseReady && s.leftPhase != phasePlay { // The level was over.
+		s.startLevel()
+		return
+	}
+	s.phase = phaseReady
+	s.keys = nil
+	s.fadeIn.Start()
 }
 
 // OnDeactivate implements [ghostplay.Scene].
@@ -314,7 +332,7 @@ func (s *playScene) press(key ghostplay.KeyboardKey) {
 		s.paused = !s.paused
 		return
 	case ghostplay.KeyLoR, ghostplay.KeyUpR:
-		if s.phase == phasePlay { // Before that, there is nothing to restart.
+		if s.phase == phasePlay || s.world.ticks > 0 { // Before that, there is nothing to restart.
 			s.snd.playEvent(evPlayerDied)
 			s.die()
 		}
@@ -383,14 +401,24 @@ func (s *playScene) skipLevel() {
 	s.fadeOutThen(func(ghostplay.SceneObjectContext) { s.startLevel() })
 }
 
-// leave ends the game and goes back to the title screen.
+// isFinished reports whether the game is won or lost, also before the end screen is shown.
+func (s *playScene) isFinished() bool { return s.round.lives == 0 || s.round.level >= len(s.levels) }
+
+// leave goes back to the title screen. The game can be continued there if it isn't finished.
 func (s *playScene) leave() {
 	if s.isLeaving {
 		return
 	}
 	s.isLeaving = true
+	s.leftPhase = s.phase
 	s.snd.stop(fadeTime)
-	toTitle := func(ctx ghostplay.SceneObjectContext) { ctx.DeleteAndSwitchScene("title") }
+	toTitle := func(ctx ghostplay.SceneObjectContext) {
+		if s.isFinished() {
+			ctx.DeleteAndSwitchScene("title")
+		} else {
+			ctx.SwitchScene("title")
+		}
+	}
 	if s.phase == phaseFading { // The level is already half dark, so don't start the fade again.
 		s.afterFade = toTitle
 		return
@@ -443,7 +471,7 @@ func (s *playScene) showEnd(isWon bool) {
 		fmt.Sprintf("Score      %06d", s.round.score),
 		fmt.Sprintf("Level      %d of %d", s.number, len(s.levels)),
 		"",
-		"[SPACE]    Title screen",
+		"[SPACE]    Menu",
 		"[CTRL+A]   Sound on and off",
 		"[Q]        Quit",
 	))
@@ -479,7 +507,11 @@ func (s *playScene) drawHUD(ctx ghostplay.SceneObjectContext) {
 		c.DrawPixel(ghostplay.NewPixel('-', ghostplay.MixColors(brickPx.Fg.Darker(0.6), keyColor, glow*glow)), x+i, y, 0)
 	}
 	if s.phase == phaseReady {
-		text := fmt.Sprintf(" Level %d: press a direction or shooting key to start ", s.number)
+		verb := "start"
+		if s.world.ticks > 0 {
+			verb = "continue"
+		}
+		text := fmt.Sprintf(" Level %d: press a direction or shooting key to %s ", s.number, verb)
 		color := ghostplay.MixColors(keyColor, playerPx.Fg, 0.5+0.5*sin(float32(tick)*0.6))
 		c.DrawPixels(ghostplay.StyledString(text, color), x+(fieldW-len(text))/2, y, 0)
 	}
@@ -496,6 +528,7 @@ func (s *playScene) drawHUD(ctx ghostplay.SceneObjectContext) {
 		{"     Lives ", fmt.Sprintf("%3d", s.round.lives), pop(playerPx, lostColor, s.livesPop)},
 		{"     Level ", fmt.Sprintf("%2d/%d", s.number, len(s.levels)), playerPx.Fg},
 		{"     Speed ", fmt.Sprintf("%d/%d", s.speed+1, len(speeds)), playerPx.Fg},
+		{"     ", "Space - Menu", keyColor},
 	} {
 		c.DrawPixels(ghostplay.StyledString(part.label, solidPx.Fg), x, y+1, 0)
 		x += len(part.label)
