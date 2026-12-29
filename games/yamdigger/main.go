@@ -20,9 +20,9 @@
 //
 //	go run ./games/yamdigger
 //
-// The arrow keys or W, A, S and D move the player, who keeps running until another key is pressed.
-// Space stops. Z and X shoot left and right, R gives up the level, P pauses, + and - change the speed,
-// and Q exits.
+// Press Enter on the title screen to start. The arrow keys or W, A, S and D move the player, who keeps
+// running until another key is pressed. Space stops. Z and X shoot left and right, R gives up the level,
+// P pauses, + and - change the speed, and Q exits.
 package main
 
 import (
@@ -31,6 +31,7 @@ import (
 	"os"
 
 	"github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/scenes"
 )
 
 /*
@@ -71,7 +72,16 @@ func run() error {
 		return err
 	}
 	defer eng.Close()
-	return eng.StartGame(newPlayScene(levels, *first-1))
+
+	title := newTitleScene(levels, *first-1)
+	return eng.StartGame(
+		scenes.NewFadeShimmerLogoScene("logo", scenes.FadeShimmerLogoOptions{
+			BgPx:      bgPx,
+			Colors:    []ghostplay.Color{yamPx.Fg, keyColor, brickPx.Fg},
+			NextScene: title.ID(),
+		}),
+		title,
+	)
 }
 
 // newQuitSprite returns a sprite that ends the game when the player presses Q or Ctrl-C.

@@ -18,6 +18,8 @@
 package main
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -38,26 +40,88 @@ import (
                         All rights reserved.
 */
 
-// testContext is a context for the objects of a scene without an engine.
+// testContext plays a scene without an engine, one frame at a time.
 type testContext struct {
 	ghostplay.SceneObjectContext
+	dim    ghostplay.Dim
+	objs   []ghostplay.SceneObject // In the order of the z-indexes.
+	added  []ghostplay.SceneObject // From AddObject.
+	next   string                  // Where the game switched to.
 	canvas *ghostplay.Canvas
+	owner  ghostplay.SceneObject
 	key    ghostplay.KeyboardKey // KeyUnknown if no key is pressed.
+	frames int64
 	now    time.Time
 }
 
-func (c *testContext) Canvas() *ghostplay.Canvas   { return c.canvas }
-func (c *testContext) CameraFrame() ghostplay.Rect { return c.canvas.Rect() }
-func (c *testContext) FrameStart() time.Time       { return c.now }
+func newTestContext(w, h int, objs ...ghostplay.SceneObject) *testContext {
+	return &testContext{dim: ghostplay.MustDim(w, h), objs: objs, now: time.Now()}
+}
+
+func (c *testContext) Canvas() *ghostplay.Canvas           { return c.canvas }
+func (c *testContext) CameraFrame() ghostplay.Rect         { return c.canvas.Rect() }
+func (c *testContext) Frame() int64                        { return c.frames }
+func (c *testContext) FrameStart() time.Time               { return c.now }
+func (c *testContext) IsVisible() bool                     { return c.owner.IsVisible() }
+func (c *testContext) AddObject(obj ghostplay.SceneObject) { c.added = append(c.added, obj) }
+func (c *testContext) AddScene(ghostplay.Scene)            {}
+func (c *testContext) SwitchScene(id string)               { c.next = id }
+func (c *testContext) DeleteAndSwitchScene(id string)      { c.next = id }
+func (c *testContext) DeleteObject(id string) {
+	c.added = slices.DeleteFunc(c.added, func(o ghostplay.SceneObject) bool { return o.ID() == id })
+}
 func (c *testContext) KeyboardEvent() (ghostplay.KeyboardEvent, bool) {
 	return ghostplay.KeyboardEvent{Key: c.key}, c.key != ghostplay.KeyUnknown
 }
 
-// frame updates the scene for one frame with a key.
-func (c *testContext) frame(s *playScene, key ghostplay.KeyboardKey) {
+// frame plays one frame with a key.
+func (c *testContext) frame(key ghostplay.KeyboardKey) {
 	c.key = key
-	c.now = c.now.Add(time.Second / 30)
-	s.update(c)
+	c.frames++
+	c.now = c.now.Add(ghostplay.FrameTime)
+	c.canvas = ghostplay.NewCanvas(c.dim, bgPx)
+	objs := slices.Concat(c.objs, c.added)
+	for _, o := range objs {
+		c.owner = o
+		o.Update(c)
+	}
+	for _, o := range objs {
+		if c.owner = o; o.IsVisible() {
+			o.Render(c)
+		}
+	}
+	for _, o := range objs {
+		c.owner = o
+		for _, sh := range o.Shaders() {
+			sh.Render(c, o.Rect(), true)
+		}
+	}
+}
+
+// wait plays frames without a key.
+func (c *testContext) wait(frames int) {
+	for range frames {
+		c.frame(ghostplay.KeyUnknown)
+	}
+}
+
+func canvasText(c *ghostplay.Canvas) []string {
+	var lines []string
+	for y := range c.Height() {
+		var sb strings.Builder
+		for x := range c.Width() {
+			sb.WriteRune(c.ZPixel(x, y).Px.Char)
+		}
+		lines = append(lines, strings.TrimRight(sb.String(), " "))
+	}
+	return lines
+}
+
+func (c *testContext) wantText(t *testing.T, want string) {
+	t.Helper()
+	if text := strings.Join(canvasText(c.canvas), "\n"); !strings.Contains(text, want) {
+		t.Errorf("%q is not on the screen:\n%s", want, text)
+	}
 }
 
 func newTestScene(t *testing.T) (*playScene, *testContext) {
@@ -66,23 +130,30 @@ func newTestScene(t *testing.T) (*playScene, *testContext) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	canvas := ghostplay.NewCanvas(ghostplay.MustDim(fieldW, fieldH+hudH), bgPx)
-	return newPlayScene(levels, 0), &testContext{canvas: canvas, now: time.Now()}
+	return newTestSceneOf(levels, fieldW, fieldH+hudH)
 }
+
+func newTestSceneOf(levels []*level, w, h int) (*playScene, *testContext) {
+	s := newPlayScene(levels, 0)
+	return s, newTestContext(w, h, s.control, s.field, s.effects, s.pauseDlg, s.endDlg)
+}
+
+const (
+	second     = ghostplay.FPS
+	deathTicks = second + 3 // Frames for the blinking and the fade.
+)
 
 func TestSceneTicks(t *testing.T) {
 	s, ctx := newTestScene(t)
-	for range 30 {
-		ctx.frame(s, ghostplay.KeyUnknown)
+	ctx.wait(second)
+	ctx.frame(ghostplay.KeySpace)
+	ctx.frame(ghostplay.KeyLoR)
+	if s.world.ticks != 0 || s.phase != phaseReady || s.round.lives != startLives {
+		t.Fatalf("ticks = %d, phase = %d, lives = %d before the first key", s.world.ticks, s.phase, s.round.lives)
 	}
-	ctx.frame(s, ghostplay.KeySpace)
-	if s.world.ticks != 0 {
-		t.Fatalf("%d ticks before the first key, want 0", s.world.ticks)
-	}
-	ctx.frame(s, ghostplay.KeyUp)
-	for range 30 {
-		ctx.frame(s, ghostplay.KeyUnknown)
-	}
+	ctx.wantText(t, "Level 1: press a direction or shooting key to start")
+	ctx.frame(ghostplay.KeyUp)
+	ctx.wait(second)
 	if n := s.world.ticks; n < 17 || n > 19 {
 		t.Errorf("%d ticks in a second, want 18", n)
 	}
@@ -90,36 +161,176 @@ func TestSceneTicks(t *testing.T) {
 		t.Error("the key should be kept until the tick")
 	}
 
-	ctx.frame(s, ghostplay.KeyLoP)
+	ctx.frame(ghostplay.KeyLoP)
 	n := s.world.ticks
-	for range 30 {
-		ctx.frame(s, ghostplay.KeyUnknown)
+	ctx.frame(ghostplay.KeyDown)
+	ctx.wait(second)
+	if s.world.ticks != n || len(s.keys) != 0 {
+		t.Error("the world moves or takes keys during the pause")
 	}
-	if s.world.ticks != n {
-		t.Error("the world moves during the pause")
-	}
-
-	ctx.frame(s, ghostplay.KeyLoR)
-	if s.round.lives != startLives-1 || s.world.ticks != 0 || s.started {
-		t.Errorf("lives = %d, ticks = %d, started = %t", s.round.lives, s.world.ticks, s.started)
+	ctx.wantText(t, "PAUSE")
+	ctx.frame(ghostplay.KeyUpP)
+	ctx.wait(second)
+	if s.world.ticks == n || s.pauseDlg.IsVisible() {
+		t.Error("the game should go on after the pause")
 	}
 }
 
-func TestSceneRender(t *testing.T) {
+func TestSceneSpeeds(t *testing.T) {
 	s, ctx := newTestScene(t)
-	s.field.Render(ctx)
-	s.drawHUD(ctx)
-	line := func(y int) string {
-		var sb strings.Builder
-		for x := range ctx.canvas.Width() {
-			sb.WriteRune(ctx.canvas.ZPixel(x, y).Px.Char)
+	lockGuards(s.world)
+	ctx.frame(ghostplay.KeyMinus)
+	ctx.frame(ghostplay.KeyMinus)
+	ctx.frame(ghostplay.KeyMinus)
+	ctx.frame(ghostplay.KeyComma) // The player stays in place.
+	for i, want := range speeds {
+		if s.speed != i {
+			t.Fatalf("speed = %d, want %d", s.speed, i)
 		}
-		return strings.TrimRight(sb.String(), " ")
+		n := s.world.ticks
+		ctx.wait(second)
+		if got := s.world.ticks - n; got < want-1 || got > want+1 {
+			t.Errorf("speed %d: %d ticks in a second, want %d", i, got, want)
+		}
+		ctx.frame(ghostplay.KeyPlus)
 	}
-	if got, want := line(29), "::/|\\|"; !strings.HasPrefix(got, want) {
-		t.Errorf("line 29 = %q, want prefix %q", got, want)
+}
+
+func TestSceneRunsOneTickAfterSlowFrame(t *testing.T) {
+	s, ctx := newTestScene(t)
+	ctx.frame(ghostplay.KeyRight)
+	ctx.wait(5)
+	n := s.world.ticks
+	ctx.now = ctx.now.Add(5 * time.Second)
+	ctx.wait(1)
+	if got := s.world.ticks - n; got != 1 {
+		t.Errorf("%d ticks in a slow frame, want 1", got)
 	}
-	if got, want := line(33), "Score 000000   Yams  22   Lives   5   Level  1   Speed 3"; got != want {
-		t.Errorf("HUD = %q, want %q", got, want)
+}
+
+func TestSceneKeepsKeys(t *testing.T) {
+	s, _ := newTestScene(t)
+	for _, k := range []ghostplay.KeyboardKey{ghostplay.KeyLoX, ghostplay.KeyLoX, ghostplay.KeyUp, ghostplay.KeyLeft} {
+		s.press(k)
+	}
+	if want := []action{actShootRight, actLeft}; !slices.Equal(s.keys, want) {
+		t.Errorf("keys = %v, want %v", s.keys, want)
+	}
+}
+
+func TestSceneGiveUp(t *testing.T) {
+	s, ctx := newTestScene(t)
+	for want := startLives - 1; want >= 0; want-- {
+		ctx.frame(ghostplay.KeyRight)
+		ctx.wait(5)
+		ctx.frame(ghostplay.KeyLoP)
+		n := s.world.ticks
+		ctx.frame(ghostplay.KeyLoR)
+		hidden, shown := 0, 0
+		for s.phase == phaseDying {
+			ctx.wait(1)
+			if s.field.hidePlayer {
+				hidden++
+			} else {
+				shown++
+			}
+		}
+		if hidden < 5 || shown < 5 {
+			t.Errorf("the player blinks: hidden for %d frames and shown for %d", hidden, shown)
+		}
+		if s.round.lives != want || s.world.ticks != n || s.pauseDlg.IsVisible() {
+			t.Fatalf("lives = %d, want %d; ticks = %d, want %d", s.round.lives, want, s.world.ticks, n)
+		}
+		ctx.wait(deathTicks)
+		if want > 0 && (s.world.ticks != 0 || s.phase != phaseReady) {
+			t.Fatalf("ticks = %d, phase = %d after a restart", s.world.ticks, s.phase)
+		}
+	}
+	ctx.wantText(t, "GAME OVER")
+	ctx.wantText(t, "Lives   0")
+	ctx.frame(ghostplay.KeyLoP)
+	if s.paused {
+		t.Error("a finished game can't be paused")
+	}
+	ctx.frame(ghostplay.KeySpace)
+	ctx.wait(second)
+	if ctx.next != "title" {
+		t.Errorf("next scene = %q, want title", ctx.next)
+	}
+}
+
+// lockGuards keeps the guards at their start for a long time.
+func lockGuards(w *world) {
+	for i := range w.guards {
+		w.guards[i].reborn = 1000
+	}
+}
+
+// winLevel takes the last yam of a level, which is below the door, and climbs out.
+func winLevel(t *testing.T, s *playScene, ctx *testContext) {
+	t.Helper()
+	w := s.world
+	lockGuards(w)
+	x := w.doorX
+	for y := 1; y <= 3; y++ {
+		w.cells[x][y], w.cells[x+1][y] = cellLadderL, cellLadderR
+	}
+	w.cells[x][3] = cellYam
+	w.cells[x][4], w.cells[x+1][4] = cellSolid, cellSolid
+	w.yamsLeft = 1
+	w.player.actor = newActor(x, 3)
+	ctx.frame(ghostplay.KeyLoX)
+	ctx.wait(2)
+	if !w.doorOpen || !s.shimmer.IsActive() || len(ctx.added) != 1 {
+		t.Fatalf("doorOpen = %t, shimmer = %t, %d bubbles", w.doorOpen, s.shimmer.IsActive(), len(ctx.added))
+	}
+	ctx.wantText(t, "+250")
+	w.cells[x][3] = cellLadderL // The yam was in the place of this half.
+	ctx.frame(ghostplay.KeyLoW)
+	for range 10 * second {
+		if s.phase != phasePlay {
+			return
+		}
+		ctx.wait(1)
+	}
+	t.Fatal("the level isn't complete")
+}
+
+func TestSceneWin(t *testing.T) {
+	levels, err := embeddedLevels()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, ctx := newTestSceneOf(levels[:2], 120, 40)
+	for i := range 2 {
+		winLevel(t, s, ctx)
+		ctx.wantText(t, fmt.Sprintf("Level  %d/2", i+1)) // Also during the fade.
+		ctx.wait(second)
+	}
+	if s.round.score != 2*(250+1500) || s.round.lives != startLives+2 {
+		t.Errorf("score = %d, lives = %d", s.round.score, s.round.lives)
+	}
+	ctx.wantText(t, "YOU WIN!")
+	ctx.wantText(t, "Score      003500")
+	ctx.wantText(t, "Level      2 of 2")
+}
+
+func TestTitleScene(t *testing.T) {
+	levels, err := embeddedLevels()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := newTitleScene(levels, 0)
+	for _, dim := range [][2]int{{100, 34}, {161, 51}} {
+		ctx := newTestContext(dim[0], dim[1], s.screen, s.effects)
+		s.OnActivate()
+		ctx.wait(second + 1)
+		ctx.wantText(t, "Maps from LAND, 1986")
+		ctx.wantText(t, "Press ENTER to start")
+		s.fadeOut.Start()
+		ctx.wait(second)
+		if ctx.next != "play" {
+			t.Errorf("next scene = %q, want play", ctx.next)
+		}
 	}
 }

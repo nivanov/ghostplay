@@ -39,112 +39,67 @@ const (
 	hudH   = 2 // Rows below the field.
 )
 
+// Z-indexes. The cells and the HUD have 0.
+const (
+	guardZ = iota + 1
+	playerZ
+	bulletZ
+	bubbleZ
+	dialogZ
+)
+
 var bgPx = ghostplay.NewPixelBg(' ', ghostplay.ColorBlack, ghostplay.ColorBlack)
-
-// cellArt has the two rows of each cell. Spaces are transparent.
-var cellArt = [numCells][cellH]string{
-	cellSolid:   {"::", "::"},
-	cellBrick:   {"_|", "|_"},
-	cellFloor:   {"==", "  "},
-	cellLadderL: {"|-", "|-"},
-	cellLadderR: {"-|", "-|"},
-	cellYam:     {"  ", "()"},
-	cellLava1:   {"~^", "^~"},
-	cellLava2:   {"^~", "~~"},
-	cellLava3:   {"~~", "^^"},
-	cellLava4:   {"^^", "~^"},
-	cellDoorL:   {"[#", "[#"},
-	cellDoorR:   {"#]", "#]"},
-}
-
-func cellColor(c cell) ghostplay.Color {
-	switch {
-	case c == cellBrick:
-		return ghostplay.ColorIndianRed
-	case c == cellSolid:
-		return ghostplay.ColorGray8
-	case c == cellFloor:
-		return ghostplay.ColorSandyBrown
-	case c == cellYam:
-		return ghostplay.ColorYellow
-	case c.is(isLava):
-		return ghostplay.ColorOrangeRed1
-	default:
-		return ghostplay.ColorWhite
-	}
-}
-
-var poseArt = map[pose][actorH]string{
-	poseStand: {" o  ", "/|\\ "},
-	poseRun:   {" o- ", " |\\ "},
-	poseClimb: {" o/ ", "/|  "},
-	poseFall:  {"\\o/ ", " || "},
-	poseShoot: {"_o__", " |  "},
-}
 
 // fieldSprite draws the world in the center of the canvas.
 type fieldSprite struct {
 	*ghostplay.CanvasSprite
-	world *world
+	world      *world
+	hidePlayer bool // For the blinking after a death.
 }
 
-func newFieldSprite(w *world) *fieldSprite {
-	return &fieldSprite{CanvasSprite: ghostplay.NewCanvasSprite("field", nil, nil), world: w}
+func newFieldSprite() *fieldSprite {
+	return &fieldSprite{CanvasSprite: ghostplay.NewCanvasSprite("field", nil, nil)}
 }
 
 // Render implements [ghostplay.SceneObject].
 func (s *fieldSprite) Render(ctx ghostplay.SceneObjectContext) {
 	c, w := ctx.Canvas(), s.world
 	x0, y0 := fieldOrigin(c)
-	draw := func(rows [2]string, fg ghostplay.Color, x, y, z int) {
-		for dy, row := range rows {
-			for dx, ch := range []rune(row) {
-				if ch != ' ' {
-					c.DrawPixel(ghostplay.NewPixel(ch, fg), x0+x+dx, y0+y+dy, z)
-				}
-			}
-		}
-	}
 	for x := range mapW {
 		for y := range mapH {
-			cl := w.cells[x][y]
-			art := cellArt[cl]
-			if w.doorOpen && cl == cellDoorL {
-				art = [2]string{"[ ", "[ "}
-			} else if w.doorOpen && cl == cellDoorR {
-				art = [2]string{" ]", " ]"}
-			}
-			draw(art, cellColor(cl), x*cellW, y*cellH, 0)
+			a, px := cellLook(w.cells[x][y], w.doorOpen)
+			drawArt(c, a, px, x0+x*cellW, y0+y*cellH, 0)
 		}
 	}
 	for _, h := range w.openHoles() {
-		if ticks, ok := h.closing(); ok {
-			art := [2]string{"", ".."}
-			if ticks >= closingTicks/2 {
-				art = [2]string{"::", "::"}
-			}
-			draw(art, cellColor(cellBrick), int(h.x)*cellW, int(h.y)*cellH, 0)
-		}
-	}
-	if b := w.bullet; b.dir != dirNone {
-		draw([2]string{"-", ""}, ghostplay.ColorWhite, b.x*cellW, b.y*cellH, 3)
+		a, px := holeLook(h)
+		drawArt(c, a, px, x0+int(h.x)*cellW, y0+int(h.y)*cellH, 0)
 	}
 	for i := range w.guards {
 		g := &w.guards[i]
-		art := poseArt[g.pose()]
-		if g.reborn > 0 {
-			art = [actorH]string{"", " @  "}
+		x, y := x0+g.px, y0+g.py
+		switch {
+		case g.reborn > rebornLast:
+			drawArt(c, rebornArt[0], guardPx, x, y, guardZ)
+		case g.reborn > 0:
+			drawArt(c, rebornArt[1], guardPx, x, y, guardZ)
+		default:
+			drawGuard(c, actorArt(&g.actor, g.pose()), g.hasYam, x, y, guardZ)
 		}
-		fg := ghostplay.ColorMagenta1
-		if g.hasYam {
-			fg = ghostplay.ColorYellow
-		}
-		draw(art, fg, g.px, g.py, 1)
 	}
-	draw(poseArt[w.player.pose()], ghostplay.ColorWhite, w.player.px, w.player.py, 2)
+	if p := &w.player; !s.hidePlayer {
+		drawArt(c, actorArt(&p.actor, p.pose()), playerPx, x0+p.px, y0+p.py, playerZ)
+	}
+	if b := w.bullet; b.dir != dirNone {
+		x := x0 + b.x*cellW
+		if b.dir == dirRight { // The front half of the cell.
+			x++
+		}
+		c.DrawPixel(bulletPx, x, y0+b.y*cellH, bulletZ)
+	}
 }
 
-// fieldOrigin returns the position of the field on the canvas.
+// fieldOrigin returns the position of the field on the canvas. The field and the HUD are in the center.
 func fieldOrigin(c *ghostplay.Canvas) (x, y int) {
 	return max(0, (c.Width()-fieldW)/2), max(0, (c.Height()-fieldH-hudH)/2)
 }

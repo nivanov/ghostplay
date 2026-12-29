@@ -20,9 +20,11 @@ package main
 import (
 	"fmt"
 	"math/rand/v2"
+	"strings"
 	"time"
 
 	"github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -41,43 +43,104 @@ import (
 // speeds are the speeds that the player can choose, in ticks per second.
 var speeds = []int{11, 14, 18, 23}
 
-const normalSpeed = 2 // Index in speeds.
+const (
+	normalSpeed = 2 // Index in speeds.
+	maxKeys     = 2 // How many keys can wait for a tick.
 
-// playScene is the game itself.
+	blinkTime = 500 * time.Millisecond // How long the player blinks after a death.
+	blinks    = 3
+	fadeTime  = 500 * time.Millisecond
+)
+
+// phase is what happens in the play scene now.
+type phase uint8
+
+const (
+	phaseReady  phase = iota // Waits for the first key of the level.
+	phasePlay                // The world moves.
+	phaseDying               // The player blinks.
+	phaseFading              // The level, or at the end the whole scene, fades out.
+	phaseOver                // Shows the dialog after a win or a loss.
+)
+
+// playScene is one game, from the first level to a win or a loss. The title scene creates a new one for
+// each game.
 type playScene struct {
 	*ghostplay.BaseScene
 	levels []*level
 	rng    *rand.Rand
 	round  round
 	world  *world
-	field  *fieldSprite
+	number int // Number of the level that is shown, from 1.
 
-	speed   int  // Index in speeds.
-	started bool // Whether the player has pressed a key in this level.
-	paused  bool
-	next    action    // The last key since the last tick.
-	last    time.Time // Start of the last frame.
-	elapsed time.Duration
+	control  *controlSprite
+	field    *fieldSprite
+	effects  *ghostplay.OffScreenSprite // Has the shaders.
+	pauseDlg *ghostplay.CenteredImageSprite
+	endDlg   *ghostplay.CenteredImageSprite
+
+	fadeIn    *shaders.FadeInShader
+	fadeOut   *ghostplay.FadeOutShader
+	shimmer   *shaders.ShimmerShader                 // On the open door.
+	afterFade func(ctx ghostplay.SceneObjectContext) // Called when fadeOut is finished.
+
+	phase          phase
+	paused         bool
+	isLeaving      bool // Whether the fade is for the whole scene.
+	speed          int  // Index in speeds.
+	keys           []action
+	last           time.Time // Start of the last frame.
+	elapsed        time.Duration
+	diedAt         time.Time
+	fieldX, fieldY int // Position of the field on the canvas.
 }
 
+// newPlayScene returns a game that starts with the level that has the index first.
 func newPlayScene(levels []*level, first int) *playScene {
 	s := &playScene{
 		levels: levels,
 		rng:    rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
 		round:  newRound(first),
 		speed:  normalSpeed,
+		field:  newFieldSprite(),
+		endDlg: newDialog(dialogImage("", textColor)),
+		pauseDlg: newDialog(dialogImage("PAUSE", yamPx.Fg,
+			"[P]        Continue",
+			"[R]        Give up: lose a life",
+			"[+] [-]    Speed",
+			"[Q]        Quit",
+		)),
 	}
-	s.field = newFieldSprite(nil)
+	s.control = &controlSprite{ghostplay.NewCanvasSprite("hud", s.drawHUD, nil), s}
+
+	skipHUD := func(_ ghostplay.ZPixel, _, y int) bool { return !s.isLeaving && y >= s.fieldY+fieldH }
+	s.fadeIn = shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+		EntireFrame: true, Duration: fadeTime, BgPx: bgPx, Skip: skipHUD,
+	})
+	s.fadeOut = ghostplay.NewFadeOutShader(ghostplay.DurationShaderOptions{
+		EntireFrame: true, Duration: fadeTime, BgPx: bgPx, Skip: skipHUD,
+		OnFinish: func(ctx ghostplay.SceneObjectContext) { s.afterFade(ctx) },
+	})
+	s.shimmer = shaders.NewShimmerShader(shaders.ShimmerOptions{
+		EntireFrame: true,
+		Colors:      shimmerColor,
+		KeyFrame:    2,
+		Duration:    time.Second,
+		Skip: func(_ ghostplay.ZPixel, x, y int) bool {
+			x -= s.fieldX + s.world.doorX*cellW
+			y -= s.fieldY
+			return x < 0 || x >= 2*cellW || y < 0 || y >= cellH
+		},
+	})
+	s.effects = ghostplay.NewOffScreenSprite("effects", []ghostplay.Shader{s.shimmer, s.fadeIn, s.fadeOut})
+
 	s.startLevel()
 	s.BaseScene = ghostplay.NewScene("play", ghostplay.Dim{}, bgPx,
-		newQuitSprite(),
-		&controlSprite{ghostplay.NewCanvasSprite("hud", s.drawHUD, nil), s},
-		s.field,
-	)
+		newQuitSprite(), s.control, s.field, s.effects, s.pauseDlg, s.endDlg)
 	return s
 }
 
-// controlSprite calls the scene on each frame.
+// controlSprite calls the scene on each frame and draws the HUD.
 type controlSprite struct {
 	*ghostplay.CanvasSprite
 	scene *playScene
@@ -91,41 +154,93 @@ func (s *controlSprite) Update(ctx ghostplay.SceneObjectContext) {
 
 func (s *playScene) startLevel() {
 	s.world = newWorld(s.levels[s.round.level], s.rng)
+	s.number = s.round.level + 1
 	s.field.world = s.world
-	s.started = false
-	s.next = actNone
+	s.phase = phaseReady
+	s.keys = nil
+	s.elapsed = 0
+	s.shimmer.Stop()
+	s.fadeIn.Start()
 }
 
-// update handles the key of the frame and runs a tick when it is time for one. It never runs more than
-// one, so that the game doesn't jump after a slow frame.
+// update handles the key of the frame and moves the game on.
 func (s *playScene) update(ctx ghostplay.SceneObjectContext) {
-	if ev, ok := ctx.KeyboardEvent(); ok {
-		s.press(ev.Key)
-	}
+	s.fieldX, s.fieldY = fieldOrigin(ctx.Canvas())
 	now := ctx.FrameStart()
 	delta := now.Sub(s.last)
 	s.last = now
-	if !s.started || s.paused {
-		s.elapsed = 0
-		return
+	if ev, ok := ctx.KeyboardEvent(); ok {
+		s.press(ev.Key)
 	}
+	switch s.phase {
+	case phasePlay:
+		if !s.paused {
+			s.advance(ctx, delta)
+		}
+	case phaseDying:
+		t := now.Sub(s.diedAt)
+		s.field.hidePlayer = t < blinkTime && t*2*blinks/blinkTime%2 == 0
+		if t >= blinkTime {
+			s.fadeOutThen(s.afterDeath)
+		}
+	}
+	s.pauseDlg.SetVisible(s.paused)
+}
+
+// advance runs a tick when it is time for one. It never runs more than one, so that the game doesn't
+// jump after a slow frame.
+func (s *playScene) advance(ctx ghostplay.SceneObjectContext, delta time.Duration) {
 	period := time.Second / time.Duration(speeds[s.speed])
-	s.elapsed = min(s.elapsed+delta, 2*period)
+	s.elapsed = min(s.elapsed+delta, period+ghostplay.FrameTime)
 	if s.elapsed < period {
 		return
 	}
 	s.elapsed -= period
-	s.tick()
+	in := actNone
+	if len(s.keys) > 0 {
+		in, s.keys = s.keys[0], s.keys[1:]
+	}
+	events := s.world.tick(in)
+	s.round.add(events)
+	for _, e := range events {
+		s.show(ctx, e)
+	}
+	switch s.world.state {
+	case stateWon:
+		s.fadeOutThen(s.afterWin)
+	case stateDied:
+		s.die()
+	}
+}
+
+// show starts the effects for an event.
+func (s *playScene) show(ctx ghostplay.SceneObjectContext, e event) {
+	switch e.kind {
+	case evYam:
+		img := ghostplay.ImageFromPixels(ghostplay.StyledString(fmt.Sprintf("+%d", e.points()), yamPx.Fg))
+		ctx.AddObject(ghostplay.NewBubbleSprite(img, ghostplay.BubbleOptions{
+			DY:       func(ghostplay.SceneObjectContext) float32 { return -0.1 },
+			BgPx:     bgPx,
+			Duration: time.Second,
+		}, ghostplay.SpriteOptions{
+			X: s.fieldX + int(e.x)*cellW - 1,
+			Y: s.fieldY + int(e.y)*cellH - 1,
+			Z: bubbleZ,
+		}))
+	case evDoorOpen:
+		s.shimmer.Start()
+	}
 }
 
 func (s *playScene) press(key ghostplay.KeyboardKey) {
+	if s.phase == phaseOver {
+		if key == ghostplay.KeySpace || key == ghostplay.KeyEnter {
+			s.isLeaving = true
+			s.fadeOutThen(func(ctx ghostplay.SceneObjectContext) { ctx.DeleteAndSwitchScene("title") })
+		}
+		return
+	}
 	switch key {
-	case ghostplay.KeyLoP, ghostplay.KeyUpP:
-		s.paused = !s.paused
-		return
-	case ghostplay.KeyLoR, ghostplay.KeyUpR:
-		s.loseLife()
-		return
 	case ghostplay.KeyPlus, ghostplay.KeyEqual:
 		s.speed = min(s.speed+1, len(speeds)-1)
 		return
@@ -133,14 +248,38 @@ func (s *playScene) press(key ghostplay.KeyboardKey) {
 		s.speed = max(s.speed-1, 0)
 		return
 	}
-	in := keyAction(key)
-	if in == actNone || s.paused {
+	if s.phase != phaseReady && s.phase != phasePlay {
 		return
 	}
-	if in != actStop {
-		s.started = true
+	switch key {
+	case ghostplay.KeyLoP, ghostplay.KeyUpP:
+		s.paused = !s.paused
+		return
+	case ghostplay.KeyLoR, ghostplay.KeyUpR:
+		if s.phase == phasePlay { // Before that, there is nothing to restart.
+			s.die()
+		}
+		return
 	}
-	s.next = in
+	in := keyAction(key)
+	if in == actNone || s.paused || in == actStop && s.phase == phaseReady {
+		return
+	}
+	s.phase = phasePlay
+	s.addKey(in)
+}
+
+// addKey keeps a key for the next ticks, because a frame is shorter than a tick. A key that is held down
+// is repeated by the terminal, and counts only once.
+func (s *playScene) addKey(in action) {
+	n := len(s.keys)
+	switch {
+	case n > 0 && s.keys[n-1] == in:
+	case n == maxKeys:
+		s.keys[n-1] = in
+	default:
+		s.keys = append(s.keys, in)
+	}
 }
 
 // keyAction returns the action for a key, or actNone.
@@ -165,32 +304,60 @@ func keyAction(key ghostplay.KeyboardKey) action {
 	}
 }
 
-func (s *playScene) tick() {
-	s.round.add(s.world.tick(s.next))
-	s.next = actNone
-	switch s.world.state {
-	case stateWon:
-		if s.round.level == len(s.levels) {
-			s.round = newRound(0)
-		}
+// die takes a life, after a death or when the player gives up.
+func (s *playScene) die() {
+	s.round.loseLife()
+	s.paused = false
+	s.phase = phaseDying
+	s.diedAt = s.last
+}
+
+func (s *playScene) fadeOutThen(f func(ctx ghostplay.SceneObjectContext)) {
+	s.phase = phaseFading
+	s.afterFade = f
+	s.fadeOut.Start()
+}
+
+func (s *playScene) afterDeath(ghostplay.SceneObjectContext) {
+	if s.round.lives > 0 {
 		s.startLevel()
-	case stateDied:
-		s.loseLife()
+	} else {
+		s.end("GAME OVER", lostColor)
 	}
 }
 
-// loseLife restarts the level, or the game if this was the last life.
-func (s *playScene) loseLife() {
-	if !s.round.loseLife() {
-		s.round = newRound(0)
+func (s *playScene) afterWin(ghostplay.SceneObjectContext) {
+	if s.round.level < len(s.levels) {
+		s.startLevel()
+	} else {
+		s.end("YOU WIN!", openDoorPx.Fg)
 	}
-	s.startLevel()
+}
+
+// end shows the last dialog in place of the level.
+func (s *playScene) end(title string, color ghostplay.Color) {
+	s.phase = phaseOver
+	s.field.SetVisible(false)
+	s.endDlg.SetImage(dialogImage(title, color,
+		fmt.Sprintf("Score      %06d", s.round.score),
+		fmt.Sprintf("Level      %d of %d", s.number, len(s.levels)),
+		"",
+		"[SPACE]    Title screen",
+		"[Q]        Quit",
+	))
+	s.endDlg.SetVisible(true)
 }
 
 func (s *playScene) drawHUD(ctx ghostplay.SceneObjectContext) {
 	c := ctx.Canvas()
 	x, y := fieldOrigin(c)
-	text := fmt.Sprintf("Score %06d   Yams %3d   Lives %3d   Level %2d   Speed %d",
-		s.round.score, s.world.yamsLeft, s.round.lives, s.round.level+1, s.speed+1)
-	c.DrawPixels(ghostplay.StyledString(text, ghostplay.ColorWhite), x, y+fieldH+1, 0)
+	y += fieldH
+	c.DrawPixels(ghostplay.StyledString(strings.Repeat("-", fieldW), solidPx.Fg), x, y, 0)
+	if s.phase == phaseReady {
+		text := fmt.Sprintf(" Level %d: press a direction or shooting key to start ", s.number)
+		c.DrawPixels(ghostplay.StyledString(text, keyColor), x+(fieldW-len(text))/2, y, 0)
+	}
+	text := fmt.Sprintf("Score %06d     Yams %3d     Lives %3d     Level %2d/%d     Speed %d/%d",
+		s.round.score, s.world.yamsLeft, s.round.lives, s.number, len(s.levels), s.speed+1, len(speeds))
+	c.DrawPixels(ghostplay.StyledString(text, playerPx.Fg), x+1, y+1, 0)
 }
