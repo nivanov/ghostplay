@@ -1,0 +1,334 @@
+# Yam Digger
+
+A single-player terminal game for GhostPlay. The player collects yams, shoots holes in brick walls and runs from guards. The maps, the shooting, the lava and the exit door are from LAND (1986), and the guards, the lives and the score are from Lode Runner (1983). The code goes in `games/yamdigger`, and it is started with `go run ./games/yamdigger`.
+
+## Decisions
+
+Decided by the user on 2026-12-29:
+
+| Topic | Decision |
+| --- | --- |
+| Digging | Sideways, in the player's own row, as in LAND. Diagonal digging doesn't work in ASCII. |
+| Levels | The 15 maps of `LAND.SAV`, embedded. Other LAND maps can be loaded from a folder. |
+| Lava and exit | As in LAND: lava flows and kills, and the door opens when all yams are taken. |
+| Guards | 2, from the gaps in the top row, with the AI of the 1983 game. They take yams. |
+| Closed hole | Kills the player or the guard in it. |
+| Other rules | From the 1983 game where the maps allow it: score, 5 lives, guard speed. |
+| Terminal | 112x34 is acceptable. The field needs only 100x34, so that is the minimum. |
+| Movement keys | The player keeps running until another key is pressed. No key releases, no engine change for them. |
+| Early turn | A direction that isn't possible yet is remembered. The player keeps running and turns at the first chance. |
+| Sounds | Effects are generated with a script. Title music, win and game over are copied from the other games. |
+| Proof of the levels | A recorded win with the real rules and guards for each of the 15 maps. |
+| Run | All 5 milestones without a stop. The user plays the game at the end. |
+| Git | Local branch `yamdigger`, one commit per milestone, no push. |
+| Engine | Only bug fixes, each with a test and listed in the final report. Work around missing features in `games/yamdigger`. |
+
+**Before the branch is published:** the LAND repository has no license file. The user has, or will get, the author's permission to include the maps. The automated run must not push.
+
+### Defaults that follow from these decisions
+
+The user wasn't asked about these. They can be changed after the first play test.
+
+- The LAND maps have no bars, hidden ladders or trap bricks, so the game doesn't have them either.
+- A hole stays open for 25 seconds, as in LAND (19 to 28 seconds). With the 8 seconds of the 1983 game, the player couldn't get far through the thick brick walls in these maps.
+- Guards aren't held in holes, and nobody can stand on a guard's head. Both rules need holes in the floor that are 1 tile deep.
+- The player stops after a fall, as in LAND, so that nobody runs into lava after landing.
+
+## Sources
+
+- LAND, a C# port of a 1986 game for PDP-11 compatible computers: <https://github.com/semack/land>. The maps to copy are in `src/Game/Content/Maps/LAND.SAV`.
+- Lode Runner Total Recall, a JavaScript remake of the 1983 game: <https://github.com/SimonHung/LodeRunner_TotalRecall>. The guard AI in this spec is from its AI version 4.
+- Lode Runner: <https://en.wikipedia.org/wiki/Lode_Runner>
+
+Copy only the maps. Neither repository has a license file, so don't copy their code, graphics or sounds.
+
+## Scope
+
+In the first version: the rules below, 15 levels, title, play, pause, game over and win screens, sounds, and loading levels from a folder.
+
+Not in the first version: level editor, high scores, demo mode, saved games, gamepads, two players, digging down, bars, and the sound and picture files that need a person (see [Final report](#final-report)).
+
+## Game rules
+
+### Grid, positions and ticks
+
+- A map is 50 columns by 16 rows of cells. Row 0 is at the top.
+- A cell is 2 screen columns by 2 screen rows. Actors, ladders and the door are 2 cells wide, and everything else is 1 cell wide.
+- The position of an actor is its top left character in the field: `px` from 0 to 96, `py` from 0 to 30. Its left cell is `px/2`, `py/2`. An actor is aligned if both `px` and `py` are even.
+- The world changes only in ticks. The normal speed is 18 ticks per second. The player can choose 11, 14, 18 or 23. These are the speeds of the 1983 game, for steps of 1 character.
+- The player moves 1 column per tick sideways, and 1 row every 2 ticks up, down and in a fall. That is 9 cells per second sideways.
+- Moves start only when the actor is aligned, and continue until it is aligned again. The rules below are checked for aligned actors. The player can turn back between two cells.
+
+Each tick has this order:
+
+1. If the player is shooting, continue. Otherwise move the player.
+2. Take yams, and check the door.
+3. Move the bullet.
+4. Move the guards.
+5. Move the lava, every 4th tick.
+6. Update the holes, then guards that are being reborn.
+7. Check if the player dies.
+
+### Cells
+
+| Char | Cell | Rules |
+| --- | --- | --- |
+| space | Empty | Actors fall through it |
+| `#` | Solid | Blocks everything |
+| `%` | Brick | Blocks like solid. A bullet makes a hole in it. |
+| `^` | Floor | Holds actors that stand, walk or climb on it. Actors can walk and climb through it, and a falling actor falls through it. |
+| `[` `]` | Left and right half of a ladder | |
+| `$` | Yam | Like empty, until it is taken |
+| `1` to `4` | Lava, in 4 animation phases | Like empty for movement, but kills |
+| `<` `>` | Left and right half of the exit door | Closed until all yams are taken |
+
+### Movement
+
+These rules are the same for the player and the guards. "Both cells" are the two cells next to each other that an actor covers.
+
+- **Fall:** a standing actor starts to fall if both cells below are empty, yams, lava or holes, and none of its own cells is a ladder. A fall continues until a cell below is solid, a brick or a ladder. Floors don't stop it. An actor that is in lava with both cells doesn't fall further. A fall is never harmful by itself.
+- **Left and right:** possible if the next cell isn't solid or a brick.
+- **Up:** possible if both cells are a ladder, and no cell above is solid or a brick. The closed door also blocks.
+- **Down:** possible if both cells below are a ladder.
+- An actor that wants to go up or down and is 1 cell beside a ladder is moved to the ladder first.
+
+For the player:
+
+- The last direction key is kept. If that direction is possible, the player goes there. If it isn't, the player continues in the direction before it, and turns at the first cell where the new direction is possible. If neither is possible, the player stands still, and the request is kept.
+- Space, a shot, a fall and a new level delete both directions. Keys are ignored during a fall.
+
+### Shooting
+
+- The player can shoot left or right while standing, running or on a ladder, but not during a fall and not while a bullet is flying.
+- The player first gets to an aligned position, then stops for 4 ticks and doesn't fall during that time. The bullet appears after 2 of them, in the player's cell on that side.
+- The bullet flies 1 cell every 2 ticks. It passes everything except solid cells and bricks, so it is harmless for guards. It ends at the first solid cell or brick, and a brick becomes a hole.
+- A shot removes 1 cell. An actor is 2 cells wide, but can walk into a hole that is 1 cell wide, because only the next cell is checked.
+
+### Holes
+
+- A hole is open for 450 ticks, 25 seconds at normal speed. For the last 36 ticks it is drawn as closing, but is still open.
+- Then the cell is a brick again. The player dies if one of their cells touches it. A guard that touches it is killed and reborn.
+- If lava has flowed into a hole, the brick doesn't come back.
+
+### Lava
+
+Every 4th tick, go through the columns from left to right, and in each column through the rows from top to bottom. For each lava cell:
+
+1. Change to the next phase: 1, 2, 3, 4, 1.
+2. If the cell below isn't solid, a brick, a floor, a ladder or a yam, move the lava there. Lava that moves onto lava replaces it, so there is less lava afterwards.
+3. Otherwise, if the cell to the left isn't one of these and isn't lava, move the lava there.
+
+Lava never flows to the right. This is the behavior of LAND, including the order of the cells, and the maps depend on it.
+
+The player dies when both of their cells are lava. A guard is killed and reborn.
+
+### Exit
+
+The door is in row 0, above a ladder. When the last yam is gone, the door opens. The level is complete when the player goes up into the open door.
+
+### Guards
+
+- There are 2 guards. They start in row 0 at columns 15 and 30. The two cells there are empty in every map, whatever the file has.
+- Speed: on each tick one of the guards moves 1 step, in turns. So a guard is half as fast as the player. A guard that is being reborn uses up its turn.
+- A guard is a wall for the other guard.
+- The player dies when a guard is at most 2 columns and 1 row away. A guard that is being reborn is harmless.
+- A killed guard is reborn at its own start position, and moves after 8 ticks.
+
+Choice of the move for an aligned guard, using the first rule that applies. Columns are the left cell of an actor.
+
+1. A guard falls under the same conditions as the player.
+2. If the player is in the same row and isn't falling, walk from the guard to the player column by column. Each column on the way must have a ladder, or a cell below that holds an actor. Walls on the way are ignored. If the walk gets to the player, go in that direction.
+3. Otherwise scan the floor:
+   - Find the left and right end of the floor that the guard can walk on. The scan stops at a brick or solid cell, and includes the first column without a floor.
+   - Rate the paths down and up from the guard's own column, then from each column from the left end to the guard, then from the right end to the guard.
+   - A path down continues while an actor could climb down or fall there. A path up continues while an actor could climb up. Both stop early at a row where the guard could step off to the left or right, if that row is level with the player or already past them.
+   - The rating depends on the row where the path ends. In the player's row it is the distance between the guard's column and the column of the path. Above the player it is 100 plus the number of rows between them, and below the player 200 plus that number.
+   - The lowest rating wins, and the first one if there are several. The guard goes up or down for a path in its own column, and otherwise left or right to the column. If there is no path, it stays.
+
+The scan uses the map without the holes for the cells below, so guards fall into holes in the floor. Lava counts as empty, so guards can also be led into lava. Don't replace the scan with a shortest-path search.
+
+Yams:
+
+- A guard without a yam takes the yam from one of its cells and gets a random counter from 24 to 74. The counter goes down by 1 each time the guard is aligned after a move. At 0 the guard drops the yam in its left cell, as soon as that cell is empty and the cell below it is solid, a brick, a floor or a ladder. It can't take a yam again until it has left both cells.
+- If a guard with a yam is killed, the yam is gone and counts as taken. It gives no points.
+
+### Score, lives and levels
+
+| Event | Points |
+| --- | --- |
+| Yam taken | 250 |
+| Guard killed by a hole or by lava | 75 |
+| Level complete | 1500 |
+
+- The player starts with 5 lives and gets 1 more for each completed level, up to 100.
+- A death costs a life and restarts the level. The score stays.
+- The player starts at column 1, row 14. A level starts when the player presses a movement or shooting key.
+- After the last level the player sees the win screen.
+
+## Controls
+
+Terminals report key presses but no key releases, and the engine passes on only the last key of each frame. So the player keeps moving until another key is pressed.
+
+| Key | Action |
+| --- | --- |
+| Arrow keys, or W A S D | Move |
+| Z or `,` | Shoot left. The player stops. |
+| X or `.` | Shoot right. The player stops. |
+| Space | Stop |
+| P | Pause and continue |
+| R | Give up: lose a life and restart the level |
+| `+` and `-` | Speed |
+| Ctrl-A | Sound on and off, as in the other games |
+| Q, Ctrl-C | Quit, as in the other games |
+
+The engine uses Ctrl-Q and F12. A key that is pressed between two ticks is kept until the next tick, so that quick presses are not lost.
+
+## From graphics to ASCII
+
+### Size and movement
+
+- Field: 50 x 2 = 100 columns, 16 x 2 = 32 rows.
+- Below it: 1 row for a line and 1 row for the score, yams left, lives, level and speed.
+- `GameInfo.MinDim` is 100x34. In a larger terminal the field is centered.
+- Positions are already in characters, so the renderer doesn't round. An actor uses animation frame A if `px/2 + py/2` is even and frame B if it is odd. An actor that stands still doesn't animate.
+
+### Cells
+
+First draft. `.` is a transparent cell here. Ladder and door are 2 cells wide. Brick, solid and lava cells also have a background color.
+
+```
+brick   solid   floor   yam    lava    ladder   door closed   door open
+_|      ::      ==      ..     ~^      |--|     [##]          [  ]
+|_      ::      ..      ()     ^~      |--|     [##]          [  ]
+```
+
+The 4 lava phases are `~^`, `^~`, `~~` and `^^` in the upper row, and the next phase in the lower row.
+
+| Element | Foreground | Background |
+| --- | --- | --- |
+| Brick | light red | dark red |
+| Solid | light gray | dark gray |
+| Floor | light brown | none |
+| Ladder | white | none |
+| Lava | yellow | orange red |
+| Yam | bright yellow | none |
+| Door | gray when closed, bright green when open | none |
+| Player | white | none |
+| Guard | light magenta | none |
+| Guard with a yam | light magenta, head in bright yellow | none |
+| Bullet | bright white | none |
+
+Use fixed colors. `games/palette` picks random colors at each start, and the player must always recognize a brick.
+
+### Player and guards
+
+The guards have the same shapes as the player, with `@` as the head. A guard with a yam has `%` as the head. `.` is transparent.
+
+```
+          run right    run left     climb        fall    shoot right  shoot left
+frame A   .o/.         .\o.         \o..         \o/.    .o__         __o.
+          ./>.         .<\.         .|\.         .||.    .|\.         ./|.
+
+frame B   .o-.         .-o.         .o/.
+          .|\.         ./|.         ./|.
+```
+
+- Standing: frame B of the last direction.
+- Bullet: `-` in the upper row of its cell.
+- Reborn guard: `....` and `.@..` for 6 ticks, then `.@..` and `.|..` for 2 ticks.
+
+### Effects
+
+| Event | How it looks |
+| --- | --- |
+| Brick hit | `**`, then `''`, then empty, 2 ticks each |
+| Hole closing, 36 ticks | `..` in the lower row, then `::` in both rows, then the brick in a dim color, 12 ticks each |
+| Player dies | The actors stop. The player blinks for 500 ms, then the level fades out. |
+| Yam taken | `+250` moves up, with `BubbleSprite` |
+| Door opens | `ShimmerShader` for 1 second on the door |
+| New level | `FadeInShader` |
+
+Effects never stop the simulation, except for the death.
+
+## Levels
+
+- Copy the 15 files unchanged to `levels/001.map` to `levels/015.map`, embedded with `go:embed`. Add `levels/CREDITS.md` with the source and a line that the user has to confirm the permission before publishing. Show "Maps from LAND, 1986" on the title screen.
+- In a file, the map is the 16 lines after the line `{`. The text before and after it is ignored.
+- `-levels <folder>` loads all `.map` files of a folder instead, sorted by name. `-level <n>` starts at a level.
+- The loader returns an error with the file, line and column for: an unknown character, a wrong size, a border that isn't solid (except for the door and the two gaps in row 0), no door or more than one, a start position in a wall, and no yams.
+- `?` is read as empty. Two of the other LAND maps have one.
+- Half a ladder isn't an error, because one of the other LAND maps has one. It holds actors but can't be climbed.
+
+All 65 different LAND maps must load. Only the 15 embedded ones need a recorded win.
+
+## Code structure
+
+The simulation doesn't use the engine. That way the rules can be tested without a terminal, tick by tick, and the search for wins is fast.
+
+| File | Content |
+| --- | --- |
+| `main.go` | Flags, `GameInfo`, the scenes, audio, as in `games/snake` |
+| `level.go` | Map files: parsing and checks |
+| `world.go` | The world, the tick, holes, yams, score |
+| `lava.go` | Lava |
+| `actor.go` | Movement rules of the player and the guards |
+| `player.go` | Keys, turning and shooting |
+| `guard.go` | AI, yams, rebirth |
+| `art.go` | Images of cells and actors, colors |
+| `field_sprite.go` | Draws the world |
+| `play_scene.go` | Keys, speed, HUD, dialogs, sounds |
+| `title_scene.go` | Title and keys. The title is made with a font of `prefabs/fonts`. |
+| `levels/*.map`, `*.wav` | Assets |
+| `testdata/wins/*.txt` | Recorded wins |
+
+```go
+// newWorld returns the start of a level. rng picks the yam counters.
+func newWorld(l *level, rng *rand.Rand) *world
+
+// tick moves the world forward by one tick. The events are for sounds, effects and the score.
+func (w *world) tick(in action) []event
+```
+
+- The world is deterministic: the same level, seed and actions always have the same result. It can be cloned for the search.
+- Each frame, `playScene` adds the time since the last frame and runs a tick when 1/18 second has passed, or the time for the chosen speed. It runs at most one tick per frame, so that the game slows down after a hiccup and doesn't jump. The engine has 30 frames per second.
+- `fieldSprite` is one `CanvasSprite` that draws all cells and actors.
+- Lives, score and level number are kept outside the world, because they stay when a level restarts.
+
+## Sounds
+
+- Generated: shot, brick hit, falling (loop), landing, yam taken, door opens, guard killed, player dies, level complete. Write them with a small Go program in `games/yamdigger/internal/gensounds`, so that they can be changed and generated again. No new dependencies.
+- Copied: title music, win and game over, from `games/snake`.
+
+## Tests
+
+- Map parser: each error, and all embedded maps.
+- Rules, on small maps written in the test: each row of the cell table, falling through floors, ladders, early turns, shooting and its limits, holes, death in a closed hole and in lava, a guard that takes, drops and loses a yam, a reborn guard, the door, and level completion.
+- Lava: small maps with the expected cells after each step.
+- Guard AI: a map, a player position and the expected move, for each rule.
+- A recorded win for each embedded map: a seed and a list of ticks and actions. The test plays it with the real rules and guards, and checks that the level is complete without a death.
+- Rendering: the canvas for a small world, and actors between two cells.
+
+### Finding the wins
+
+Use any method: a planner that goes from yam to yam and simulates the guards, a beam search over cloned worlds, or routes written by hand. The search code isn't part of the game. Keep it in a `_test.go` file that runs only with a flag.
+
+If a map has no win after a real effort, don't change the map or the rules, and don't weaken the test. Skip that map in the test with the reason, continue, and list it in the final report with what blocks it: for example the number of yams that were reached.
+
+## Milestones
+
+Create the branch `yamdigger` from `main` first, and commit this spec. Each milestone ends with `gofmt -l .`, `go vet ./...`, `go test ./...` and one commit. Continue with the next one without asking.
+
+1. **Map and player.** Map parser, movement, falling, yams, the door, simple drawing. Done when a test takes yams and completes a small map.
+2. **Shooting and lava.** Bullet, holes, closing, lava, death, lives, restart.
+3. **Guards.** AI, speed, yams, rebirth. Recorded wins for the 15 maps.
+4. **Look.** Final art, animation, HUD, effects, title, pause, game over and win screens. Check rendered frames as text.
+5. **Sound and docs.** Sounds, `-levels`, and the game in the tables of `README.md`, without a picture.
+
+If something is unclear on the way, choose the behavior of LAND for the map and the movement, and the 1983 game for the guards, and list the choice in the final report.
+
+## Final report
+
+- Maps without a recorded win, and why.
+- Engine bugs that were fixed.
+- Choices that this spec doesn't cover.
+- What needs a person: how the game feels, how the sounds sound, the picture for `README.md`, and the permission for the maps before a push.
