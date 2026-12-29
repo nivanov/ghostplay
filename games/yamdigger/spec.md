@@ -16,8 +16,8 @@ Decided by the user on 2026-12-29:
 | Other rules | From the 1983 game where the maps allow it: score, 5 lives, guard speed. |
 | Terminal | 112x34 is acceptable. The field needs only 100x34, so that is the minimum. |
 | Movement keys | The player keeps running until another key is pressed. No key releases, no engine change for them. |
-| Early turn | A direction that isn't possible yet is remembered. The player keeps running and turns at the first chance. |
-| Sounds | Effects are generated with a script. Title music, win and game over are copied from the other games. |
+| Blocked direction | A key for a direction that isn't possible stops the player at the next cell. Changed after the first play test: before, the player kept running and turned at the first chance. |
+| Sounds | Effects are generated with a script. Title music, win and game over are copied from the other games. The music of the levels is `gameplay_loop.wav`. |
 | Proof of the levels | A recorded win with the real rules and guards for each of the 15 maps. |
 | Run | All 5 milestones without a stop. The user plays the game at the end. |
 | Git | Local branch `yamdigger`, one commit per milestone, no push. |
@@ -94,8 +94,8 @@ These rules are the same for the player and the guards. "Both cells" are the two
 
 For the player:
 
-- The last direction key is kept. If that direction is possible, the player goes there. If it isn't, the player continues in the direction before it, and turns at the first cell where the new direction is possible. If neither is possible, the player stands still, and the request is kept.
-- Space, a shot, a fall and a new level delete both directions. Keys are ignored during a fall.
+- The last direction key is kept. If that direction is possible, the player goes there. If it isn't, the player stops at the next aligned position and stands still. The request is kept, so the player goes there if it becomes possible, for example when the door opens.
+- C, a shot, a fall and a new level delete the direction. Keys are ignored during a fall.
 
 ### Shooting
 
@@ -167,18 +167,19 @@ Yams:
 
 ## Controls
 
-Terminals report key presses but no key releases, and the engine passes on only the last key of each frame. So the player keeps moving until another key is pressed.
+Terminals report key presses but no key releases, and the engine passes on only the last key of each frame. So the player keeps moving until another key is pressed or the way is blocked.
 
 | Key | Action |
 | --- | --- |
 | Arrow keys, or W A S D | Move |
 | Z or `,` | Shoot left. The player stops. |
 | X or `.` | Shoot right. The player stops. |
-| Space | Stop |
+| C, or a direction that isn't possible | Stop |
 | P | Pause and continue |
 | R | Give up: lose a life and restart the level |
 | `+` and `-` | Speed |
 | Ctrl-A | Sound on and off, as in the other games |
+| Space | End the game and go back to the title screen, at any time. Only Enter starts a game there, so that holding Space down does not start a new one. |
 | Q, Ctrl-C | Quit, as in the other games |
 
 The engine uses Ctrl-Q and F12. A key that is pressed between two ticks is kept until the next tick, so that quick presses are not lost.
@@ -198,8 +199,8 @@ First draft. `.` is a transparent cell here. Ladder and door are 2 cells wide. B
 
 ```
 brick   solid   floor   yam    lava    ladder   door closed   door open
-_|      ::      ==      ..     ~^      |--|     [##]          [  ]
-|_      ::      ..      ()     ^~      |--|     [##]          [  ]
+_|      ::      ==      ..     ~^      |--|     =][=          ./\.
+|_      ::      ..      ()     ^~      |--|     =][=          ./\.
 ```
 
 The 4 lava phases are `~^`, `^~`, `~~` and `^^` in the upper row, and the next phase in the lower row.
@@ -212,13 +213,13 @@ The 4 lava phases are `~^`, `^~`, `~~` and `^^` in the upper row, and the next p
 | Ladder | white | none |
 | Lava | yellow | orange red |
 | Yam | bright yellow | none |
-| Door | gray when closed, bright green when open | none |
+| Door | gray with a red lock when closed, white and green when open | dark gray when closed, green when open |
 | Player | white | none |
 | Guard | light magenta | none |
-| Guard with a yam | light magenta, head in bright yellow | none |
+| Guard with a yam | violet, also its light | none |
 | Bullet | bright white | none |
 
-Use fixed colors. `games/palette` picks random colors at each start, and the player must always recognize a brick.
+Use fixed colors. `games/palette` picks random colors at each start, and the player must always recognize a brick. Only the GhostPlay logo scene uses `games/palette`.
 
 ### Player and guards
 
@@ -241,14 +242,30 @@ frame B   .o-.         .-o.         .o/.
 
 | Event | How it looks |
 | --- | --- |
-| Brick hit | `**`, then `''`, then empty, 2 ticks each |
-| Hole closing, 36 ticks | `..` in the lower row, then `::` in both rows, then the brick in a dim color, 12 ticks each |
-| Player dies | The actors stop. The player blinks for 500 ms, then the level fades out. |
-| Yam taken | `+250` moves up, with `BubbleSprite` |
-| Door opens | `ShimmerShader` for 1 second on the door |
-| New level | `FadeInShader` |
+| Always | The lava, the yams, the actors and the door light the cave around them. Each level has its own cave color. |
+| Lava | Its colors flow. Sparks go up for 1 to 2 seconds, and bubbles burst. |
+| Yam | Glints and sparkles |
+| Yam taken | `+250` moves up, with `BubbleSprite`, a gold burst and a light |
+| Shot | Muzzle flash, and a trail behind the bullet |
+| Brick hit | `**`, then `''`, then empty, 2 ticks each. Pieces of the brick fly away and bounce off the walls. |
+| Hole closing, 36 ticks | `..` in the lower row, then `::` in both rows, then the brick in a dim color, 12 ticks each, with crumbs |
+| Player runs, falls, lands | Dust, wind, dust |
+| Guard dies | It flies apart, with a wave. Particles gather where it is reborn. |
+| Player dies | The actors stop. The player flies apart with a wave that bends the picture, and the soul goes up. After 900 ms the level closes in a circle. |
+| Closed door | Red lamps beside it and a sign in the wall: `EXIT`, `LOCKED` |
+| Door opens | A green wave. The lock flashes, and the two panels slide into the wall in 1 second. |
+| Open door | Until the end of the level: a green portal with an arrow that moves up, a beam of light into the cave, sparks that fly up, arrows on the sign that run to the door, and a green wave every 3 seconds |
+| Level complete | Confetti for 400 ms, then the level closes in a circle |
+| New level | It opens in a circle around the player, with `FadeInShader` |
+| Pause | The field gets dark |
 
-Effects never stop the simulation, except for the death.
+Title screen: a chase in three acts on a ledge below the logo, bats, a sea of lava, and a logo that falls into place, melts, and explodes when the game starts. Win screen: fireworks, rays of light and a rain of yams. Game over screen: rising lava, dancing guards and the soul of the player.
+
+The surface of the lava on the title and game over screens is drawn with the block characters `▁` to `▇`, so that close columns differ by one eighth of a row at most. In a level, the waves are in the upper row of the lava cells, and the lava slopes down to a side where nothing holds it. This is only the look: the whole cell still counts as lava.
+
+The effects use their own random numbers and never change the world. The engine sends only changed characters to the terminal, so lights flicker 10 times per second and colors have 64 steps per channel. With 8-bit colors the wall of the cave is black.
+
+Effects never stop the simulation, except for the death and the end of a level.
 
 ## Levels
 
@@ -277,8 +294,13 @@ The simulation doesn't use the engine. That way the rules can be tested without 
 | `art.go` | Images of cells and actors, colors |
 | `field_sprite.go` | Draws the world |
 | `play_scene.go` | Keys, speed, HUD, dialogs, sounds |
+| `play_effects.go` | Effects for the events of the world |
+| `effects.go` | Particles, flashes and waves |
+| `light.go` | Light, the look of the cave and the lava, shaders |
+| `end_sprite.go` | The picture of the win and game over screens |
+| `title_chase.go` | The chase on the title screen |
 | `title_scene.go` | Title and keys. The title is made with a font of `prefabs/fonts`. |
-| `levels/*.map`, `*.wav` | Assets |
+| `levels/*.map`, `sounds/*.wav` | Assets |
 | `testdata/wins/*.txt` | Recorded wins |
 
 ```go
@@ -298,11 +320,12 @@ func (w *world) tick(in action) []event
 
 - Generated: shot, brick hit, falling (loop), landing, yam taken, door opens, guard killed, player dies, level complete. Write them with a small Go program in `games/yamdigger/internal/gensounds`, so that they can be changed and generated again. No new dependencies.
 - Copied: title music, win and game over, from `games/snake`.
+- `gameplay_loop.wav`: loops in all levels, also during a pause, and on the win and game over screens after their own sound. The title screen has its own music.
 
 ## Tests
 
 - Map parser: each error, and all embedded maps.
-- Rules, on small maps written in the test: each row of the cell table, falling through floors, ladders, early turns, shooting and its limits, holes, death in a closed hole and in lava, a guard that takes, drops and loses a yam, a reborn guard, the door, and level completion.
+- Rules, on small maps written in the test: each row of the cell table, falling through floors, ladders, blocked directions, shooting and its limits, holes, death in a closed hole and in lava, a guard that takes, drops and loses a yam, a reborn guard, the door, and level completion.
 - Lava: small maps with the expected cells after each step.
 - Guard AI: a map, a player position and the expected move, for each rule.
 - A recorded win for each embedded map: a seed and a list of ticks and actions. The test plays it with the real rules and guards, and checks that the level is complete without a death.

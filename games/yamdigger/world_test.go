@@ -331,50 +331,47 @@ func TestClimbTurnsBack(t *testing.T) {
 	}
 }
 
-func TestEarlyTurn(t *testing.T) {
+func TestBlockedDirectionStops(t *testing.T) {
+	w := newTestWorld(t, "PP        ")
+	for _, in := range []action{actUp, actDown} {
+		x := w.player.x()
+		play(w, actRight, 3) // Between two cells.
+		play(w, in, 10)
+		wantAt(t, w, x+2, 14)
+		if w.player.pose() != poseStand {
+			t.Errorf("pose = %v after %v, want stand", w.player.pose(), in)
+		}
+	}
+
+	w = newTestWorld(t, "[]%", "[]%", "[]%", "[]%")
+	play(w, actUp, 5) // On a ladder beside a wall.
+	play(w, actRight, 10)
+	wantAt(t, w, 1, 12)
+}
+
+// A turn that is possible in the next cell doesn't stop the player.
+func TestTurnBetweenCells(t *testing.T) {
 	w := newTestWorld(t,
 		"        ",
 		"^^^^[]^^",
 		"PP  []  ",
 	)
-	play(w, actRight, 1)
-	play(w, actUp, 7) // The player runs on and goes up at the ladder.
+	play(w, actRight, 5)
+	play(w, actUp, 1) // The player runs on to column 4, and from there to the ladder.
+	wantAt(t, w, 4, 14)
+	play(w, actNone, 2)
 	wantAt(t, w, 5, 14)
 	play(w, actNone, 8)
 	wantAt(t, w, 5, 12)
-	play(w, actNone, 5) // The first direction is forgotten.
-	wantAt(t, w, 5, 12)
 }
 
-func TestEarlyTurnIsKeptAtWall(t *testing.T) {
+func TestBlockedDirectionIsKept(t *testing.T) {
 	w := newTestWorld(t, "PP  %")
-	play(w, actRight, 1)
 	play(w, actUp, 10)
-	wantAt(t, w, 3, 14)
-	if w.player.want != dirUp {
-		t.Errorf("want = %v, want up", w.player.want)
-	}
-	w.cells[3][14], w.cells[4][14], w.cells[3][13], w.cells[4][13] = cellLadderL, cellLadderR, cellEmpty, cellEmpty
+	wantAt(t, w, 1, 14)
+	w.cells[1][14], w.cells[2][14], w.cells[1][13], w.cells[2][13] = cellLadderL, cellLadderR, cellEmpty, cellEmpty
 	play(w, actNone, 4)
-	wantAt(t, w, 3, 13)
-}
-
-func TestEarlyTurnIsReplacedOrDeleted(t *testing.T) {
-	for _, in := range []action{actRight, actStop} {
-		w := newTestWorld(t,
-			"        ",
-			"^^^^[]^^",
-			"PP  []  ",
-		)
-		play(w, actRight, 1)
-		play(w, actUp, 2)
-		play(w, in, 20)
-		if in == actRight {
-			wantAt(t, w, 7, 14)
-		} else {
-			wantAt(t, w, 3, 14)
-		}
-	}
+	wantAt(t, w, 1, 13)
 }
 
 func TestYamsDoorAndLevelComplete(t *testing.T) {

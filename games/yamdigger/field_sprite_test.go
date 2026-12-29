@@ -90,12 +90,44 @@ func TestRenderCells(t *testing.T) {
 	}
 }
 
-func TestRenderDoor(t *testing.T) {
-	w := newTestWorld(t, "<>", "[]", "PP")
-	w.doorX = 1
-	wantArea(t, render(w, 100, 34), 0, 24, "::[##]::", "::[##]::", "::|--|::")
-	w.doorOpen = true
-	wantArea(t, render(w, 100, 34), 0, 24, "::[  ]::", "::[  ]::", "::|--|::")
+func TestDoorLook(t *testing.T) {
+	text := func(frames int) string {
+		var sb strings.Builder
+		for x := range doorW {
+			ch, _, _ := doorLook(x, 0, frames, 0)
+			sb.WriteRune(ch)
+		}
+		return sb.String()
+	}
+	const closed, open = "=][=", ` /\ `
+	for _, tt := range []struct {
+		frames int
+		want   string
+	}{{0, closed}, {unlockTime, closed}, {unlockTime + slideTime, open}, {1000, open}} {
+		if got := text(tt.frames); got != tt.want {
+			t.Errorf("%d frames: %q, want %q", tt.frames, got, tt.want)
+		}
+	}
+	if got := text(unlockTime + slideTime/2); got == closed || got == open {
+		t.Errorf("%q in the middle of the animation", got)
+	}
+}
+
+func TestDoorOnScreen(t *testing.T) {
+	s, ctx := newTestScene(t)
+	lockGuards(s.world)
+	ctx.wait(second)
+	wantArea(t, ctx.canvas, 1, 0, "*=][=*:  EXIT  :", "*=][=*: LOCKED :")
+	s.world.doorOpen = true
+	ctx.wait(1)
+	ctx.wantText(t, ": <<<<<< :")
+	ctx.wait(unlockTime + slideTime)
+	if line := canvasText(ctx.canvas)[0]; strings.Contains(line, "][") {
+		t.Errorf("the door is still closed: %q", line)
+	}
+	s.startLevel()
+	ctx.wait(second)
+	ctx.wantText(t, "LOCKED")
 }
 
 // TestRenderBetweenCells checks actors on their way to the next cell.
@@ -199,8 +231,11 @@ func TestRenderGuards(t *testing.T) {
 	}
 	head(guardPx.WithChar('@'))
 	g.hasYam = true
-	head(yamPx.WithChar('%'))
+	head(thiefPx.WithChar('%'))
 	wantArea(t, render(w, 100, 34), 2, 28, " %- ", " |\\ ")
+	if got, want := render(w, 100, 34).ZPixel(3, 29).Px, thiefPx.WithChar('|').WithBg(ghostplay.ColorBlack); got != want {
+		t.Errorf("body with a yam = %v, want %v", got, want)
+	}
 	for reborn := rebornTicks; reborn > 0; reborn-- {
 		g.reborn = reborn
 		want := []string{"    ", " @  "}

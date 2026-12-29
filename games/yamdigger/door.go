@@ -1,0 +1,201 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package main
+
+import "github.com/nivanov/ghostplay"
+
+/*
+   ______________              ___________________
+   __  ____/__  /________________  /___  __ \__  /_____ _____  __
+   _  / __ __  __ \  __ \_  ___/  __/_  /_/ /_  /_  __ `/_  / / /
+   / /_/ / _  / / / /_/ /(__  )/ /_ _  ____/_  / / /_/ /_  /_/ /
+   \____/  /_/ /_/\____//____/ \__/ /_/     /_/  \__,_/ _\__, /
+                                                        /____/
+
+                    2D ASCII GAME ENGINE FOR GO
+                     (C) 2027 Rowan Games, Inc.
+                        All rights reserved.
+*/
+
+const (
+	doorW       = 2 * cellW
+	unlockTime  = 8  // Frames for which the lock flashes before the panels move.
+	slideTime   = 22 // Frames in which the panels slide into the wall.
+	signX       = doorW + 2
+	beamH       = 14 // Length of the light below the open door, in rows.
+	beaconTicks = 90 // Frames between the waves of the open door.
+)
+
+// The signs beside the door have the same width.
+var (
+	closedSign = [cellH]string{"  EXIT  ", " LOCKED "}
+	openSign   = [cellH]string{"  EXIT  ", " <<<<<< "}
+)
+
+var (
+	portalColors = colorsOf(0x0c5028, 0x1c9848, 0x58e888)
+	leftBlocks   = [...]rune{' ', '▏', '▎', '▍', '▌', '▋', '▊', '▉'} // By eighths of a column.
+
+	panelFg   = rgb{0.66, 0.70, 0.76}
+	panelBg   = rgb{0.27, 0.30, 0.35}
+	frameBg   = rgb{0.12, 0.13, 0.16}
+	lockColor = rgb{1.00, 0.28, 0.22}
+	exitColor = rgb{0.35, 1.00, 0.50}
+	glowColor = rgb{0.92, 1.00, 0.94}
+	lockLight = rgb{0.50, 0.10, 0.07}
+)
+
+// doorGap returns how far the door is open, from 0 to 1. frames is the time since the last yam was taken,
+// and 0 if the door is closed.
+func doorGap(frames int) float32 {
+	p := min(max(float32(frames-unlockTime)/slideTime, 0), 1)
+	return p * p * (3 - 2*p)
+}
+
+// doorLook returns a character of the door: two steel panels with a lock, and a portal behind them.
+func doorLook(x, y, frames, tick int) (ch rune, fg, bg rgb) {
+	t := tick / lightTicks
+	// The portal, with an arrow that moves up.
+	fx, fy, ft := float32(x), float32(y), float32(t)
+	heat := 0.5 + 0.3*sin(fy*1.6+ft*0.5) + 0.2*sin(fx*1.3-ft*0.35)
+	portal := toRGB(gradient(portalColors, heat))
+	ch, fg, bg = rune(" /\\ "[x]), portal.mix(glowColor, 0.25), portal
+	if t/2%3 == cellH-1-y {
+		fg = glowColor
+	}
+
+	panel := (1 - doorGap(frames)) * doorW / 2 // Width of a panel.
+	if x < doorW/2 {
+		switch n := floor(min(max(panel-fx, 0), 1)*8 + 0.5); {
+		case n == 0:
+			return ch, fg, bg
+		case n < 8:
+			return leftBlocks[n], panelBg, portal
+		}
+	} else {
+		switch n := floor(min(max(doorW-panel-fx, 0), 1)*8 + 0.5); {
+		case n == 8:
+			return ch, fg, bg
+		case n > 0:
+			return leftBlocks[n], portal, panelBg
+		}
+	}
+	ch, fg = rune("=][="[x]), panelFg
+	if x == 1 || x == 2 { // The lock.
+		fg = lampColor(frames, 0, tick)
+	}
+	return ch, fg, panelBg.scale(1.15 - 0.3*fy)
+}
+
+// lampColor returns the color of a lamp of the door: red while it is closed, then green. The lamps with
+// a higher index are a bit later.
+func lampColor(frames, i, tick int) rgb {
+	t := tick / lightTicks
+	switch {
+	case frames == 0:
+		return lockColor.scale(0.85 + 0.15*sin(float32(t)*0.3))
+	case frames <= unlockTime && frames/2%2 == 0:
+		return glowColor
+	case (t+i)%3 == 0:
+		return glowColor
+	default:
+		return exitColor.scale(0.7)
+	}
+}
+
+// drawDoor draws the door, its lamps and the sign. The lamps and the sign are only on solid walls.
+func (s *fieldShader) drawDoor(c *ghostplay.Canvas, dim float32) {
+	w, tick := s.scene.world, s.scene.fx.tick
+	if w.doorX < 0 {
+		return
+	}
+	left := w.doorX * cellW
+	draw := func(x, y int, ch rune, fg, bg rgb) {
+		cx, cy := s.scene.fieldX+left+x, s.scene.fieldY+y
+		if !c.Rect().Contains(cx, cy) {
+			return
+		}
+		zpx := c.ZPixel(cx, cy)
+		switch {
+		case zpx.Z == dialogZ:
+			return
+		case zpx.Z > 0: // Something is in front of the door. It needs a dark background.
+			zpx.Px = zpx.Px.WithBg(bg.scale(0.55 * dim).color())
+		default:
+			zpx.Px = shadedPixel(zpx.Px.WithChar(ch), fg.scale(dim), bg.scale(dim))
+		}
+		c.DrawPixel(zpx.Px, cx, cy, zpx.Z)
+	}
+	isSolid := func(x int) bool {
+		x += left
+		return x >= 0 && x < fieldW && w.cells[x/cellW][0] == cellSolid
+	}
+
+	sign := closedSign
+	if s.doorFrames > 0 {
+		sign = openSign
+	}
+	hasSign := isSolid(signX) && isSolid(signX+len(sign[0])-1)
+	for y := range cellH {
+		for x := range doorW {
+			ch, fg, bg := doorLook(x, y, s.doorFrames, tick)
+			draw(x, y, ch, fg, bg)
+		}
+		for _, x := range []int{-1, doorW} {
+			if isSolid(x) {
+				draw(x, y, '*', lampColor(s.doorFrames, y, tick), frameBg)
+			}
+		}
+		if !hasSign {
+			continue
+		}
+		for i, ch := range sign[y] {
+			fg := lampColor(s.doorFrames, i, tick)
+			if y == 0 && s.doorFrames > 0 { // Only the arrows run.
+				fg = exitColor
+			}
+			draw(signX+i, y, ch, fg, frameBg)
+		}
+	}
+}
+
+// addDoorLight adds the light of the door. When it is open, a beam falls into the cave.
+func (s *fieldShader) addDoorLight(tick int) {
+	w, m := s.scene.world, &s.light
+	if w.doorX < 0 {
+		return
+	}
+	center := float32(w.doorX*cellW) + doorW/2
+	if s.doorFrames == 0 {
+		m.add(center, 1, 12, lockLight.scale(0.85+0.15*sin(float32(tick)*0.3)))
+		return
+	}
+	gap := doorGap(s.doorFrames)
+	m.add(center, 1, 22, doorLight.scale((0.3+0.7*gap)*(0.85+0.15*sin(float32(tick)*0.5))))
+	for x := range m.w {
+		for y := cellH; y < cellH+beamH && !w.cells[x/cellW][y/cellH].is(isWall); y++ {
+			depth := float32(y - cellH)
+			pos := (float32(x) + 0.5 - center) / (doorW/2 + 0.6*depth) // From -1 to 1 in the beam.
+			if edge := 1 - pos*pos; edge > 0 {
+				rays := 0.8 + 0.2*sin(pos*7+float32(tick)*0.15)
+				i := y*m.w + x
+				m.px[i] = m.px[i].add(doorLight.scale(3 * gap * edge * rays * (1 - depth/beamH)))
+			}
+		}
+	}
+}

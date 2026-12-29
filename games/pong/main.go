@@ -49,7 +49,7 @@ import (
                         All rights reserved.
 */
 
-//go:embed *.wav *.xp
+//go:embed sounds/*.wav *.xp
 var assets embed.FS
 
 var bgPx = ghostplay.NewPixelBg('.', ghostplay.ColorGray18, ghostplay.NewColor(0, 0, 15))
@@ -120,7 +120,7 @@ func loadAudio() (*audio, error) {
 		{&a.won, "you_won.wav", 0.5},
 		{&a.lost, "you_lost.wav", 0.5},
 	} {
-		snd, err := ghostplay.LoadSound(assets, s.name)
+		snd, err := ghostplay.LoadSound(assets, "sounds/"+s.name)
 		if err != nil {
 			return nil, err
 		}

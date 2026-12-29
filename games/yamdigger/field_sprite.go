@@ -39,22 +39,24 @@ const (
 	hudH   = 2 // Rows below the field.
 )
 
-// Z-indexes. The cells and the HUD have 0.
+// Z-indexes. The cells and the HUD have 0. [fieldShader] darkens only them.
 const (
-	guardZ = iota + 1
+	emberZ = iota + 1 // Particles behind the actors.
+	guardZ
 	playerZ
 	bulletZ
+	fxZ // Particles in front of the actors.
 	bubbleZ
 	dialogZ
 )
 
 var bgPx = ghostplay.NewPixelBg(' ', ghostplay.ColorBlack, ghostplay.ColorBlack)
 
-// fieldSprite draws the world in the center of the canvas.
+// fieldSprite draws the world in the center of the canvas, except for the door. [fieldShader] draws it.
 type fieldSprite struct {
 	*ghostplay.CanvasSprite
 	world      *world
-	hidePlayer bool // For the blinking after a death.
+	hidePlayer bool // After a death.
 }
 
 func newFieldSprite() *fieldSprite {
@@ -67,7 +69,7 @@ func (s *fieldSprite) Render(ctx ghostplay.SceneObjectContext) {
 	x0, y0 := fieldOrigin(c)
 	for x := range mapW {
 		for y := range mapH {
-			a, px := cellLook(w.cells[x][y], w.doorOpen)
+			a, px := cellLook(w.cells[x][y])
 			drawArt(c, a, px, x0+x*cellW, y0+y*cellH, 0)
 		}
 	}

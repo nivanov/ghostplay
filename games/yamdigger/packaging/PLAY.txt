@@ -1,0 +1,55 @@
+YAM DIGGER
+
+Take all yams, then leave through the door. Two guards are after you.
+
+
+HOW TO START
+
+The game runs in a terminal window of at least 100 columns by 34 rows. Make the
+window big first, then go to the folder with this file and start the game.
+
+macOS (Terminal or iTerm2):
+
+    xattr -d com.apple.quarantine yamdigger
+    ./yamdigger
+
+The first line is needed only once. It tells macOS that you trust the game,
+which was not signed with an Apple certificate. If it says "No such xattr",
+that is fine.
+
+Linux:
+
+    ./yamdigger
+
+Windows (Windows Terminal):
+
+    .\yamdigger.exe
+
+If Windows shows "Windows protected your PC", choose "More info" and then
+"Run anyway".
+
+
+KEYS
+
+    Enter               start
+    Arrows or W A S D   run and climb
+    C                   stop running
+    Z, X                shoot left, shoot right
+    P                   pause
+    R                   give up the level
+    + and -             change the speed
+    Ctrl-A              sound on and off
+    Space               back to the title screen
+    Q                   quit
+
+
+IF SOMETHING IS WRONG
+
+"terminal is too small": make the window bigger or the font smaller.
+
+Wrong colors: the terminal may have only 256 colors. Turn them on like this:
+
+    macOS, Linux:   GHOSTPLAY_FORCE_8BIT_COLOR=true ./yamdigger
+    Windows:        $env:GHOSTPLAY_FORCE_8BIT_COLOR="true"; .\yamdigger.exe
+
+The game writes a log file into the folder .ghostplay in your home folder.

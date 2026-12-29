@@ -199,7 +199,7 @@ func encode(s []float64) []byte {
 }
 
 func main() {
-	out := flag.String("out", "games/yamdigger", "folder for the WAV files")
+	out := flag.String("out", "games/yamdigger/sounds", "folder for the WAV files")
 	flag.Parse()
 	for name, s := range effects() {
 		if err := os.WriteFile(filepath.Join(*out, name), encode(s), 0o644); err != nil {

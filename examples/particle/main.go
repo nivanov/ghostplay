@@ -46,7 +46,7 @@ import (
                         All rights reserved.
 */
 
-//go:embed boom.wav
+//go:embed sounds/*.wav
 var sounds embed.FS
 
 var bombLines = []string{
@@ -72,7 +72,7 @@ func run() error {
 	}
 	defer eng.Close()
 
-	boom, err := ghostplay.LoadSound(sounds, "boom.wav")
+	boom, err := ghostplay.LoadSound(sounds, "sounds/boom.wav")
 	if err != nil {
 		return err
 	}

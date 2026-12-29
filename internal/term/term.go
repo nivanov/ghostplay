@@ -54,7 +54,8 @@ var ErrTimeout = errors.New("timeout")
 // Terminal is the terminal of the process, in raw mode and on the alternate screen.
 type Terminal struct {
 	in, out *os.File
-	state   *term.State // Mode of the terminal before Open.
+	state   *term.State  // Mode of the terminal before Open.
+	restore func() error // Restores the output mode, see enableEscapes.
 	signals chan os.Signal
 	keys    chan rune
 	done    chan struct{} // Closed by Close.
@@ -90,6 +91,10 @@ func open(in, out *os.File) (*Terminal, error) {
 		return nil, fmt.Errorf("terminal raw mode: %w", err)
 	}
 	t.state = state
+	if t.restore, err = enableEscapes(out); err != nil {
+		signal.Stop(t.signals)
+		return nil, errors.Join(err, term.Restore(int(in.Fd()), state))
+	}
 	go t.exitOnSignal()
 
 	_, err = io.WriteString(t, ansi.WindowTitleSave+ansi.CursorSave+ansi.UseAltScreen+ansi.CursorHide+ansi.ClearScreen)
@@ -181,7 +186,7 @@ func (t *Terminal) Close() error {
 		seq += ansi.WindowsTermReset
 	}
 	_, writeErr := t.out.WriteString(seq)
-	restoreErr := term.Restore(int(t.in.Fd()), t.state)
+	restoreErr := errors.Join(t.restore(), term.Restore(int(t.in.Fd()), t.state))
 	signal.Stop(t.signals)
 	return errors.Join(writeErr, restoreErr)
 }

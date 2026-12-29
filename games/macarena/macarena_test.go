@@ -71,7 +71,7 @@ func TestDancerToggles(t *testing.T) {
 }
 
 func TestNewDanceScene(t *testing.T) {
-	music, err := ghostplay.LoadSound(assets, "macarena.wav")
+	music, err := ghostplay.LoadSound(assets, "sounds/macarena.wav")
 	if err != nil {
 		t.Fatal(err)
 	}

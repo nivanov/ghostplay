@@ -37,13 +37,14 @@ import (
                         All rights reserved.
 */
 
-//go:embed *.wav
+//go:embed sounds/*.wav
 var assets embed.FS
 
 // audio has the sounds of all scenes.
 type audio struct {
 	on     bool // Whether the player wants to hear them.
 	intro  *ghostplay.Sound
+	music  *ghostplay.Sound // A loop for the levels and the end screens.
 	fall   *ghostplay.Sound // A loop.
 	won    *ghostplay.Sound
 	lost   *ghostplay.Sound
@@ -55,7 +56,7 @@ type audio struct {
 func loadAudio() (*audio, error) {
 	a := &audio{on: true, events: map[eventKind]*ghostplay.Sound{}}
 	load := func(name string, volume float64) (*ghostplay.Sound, error) {
-		snd, err := ghostplay.LoadSound(assets, name)
+		snd, err := ghostplay.LoadSound(assets, "sounds/"+name)
 		if err != nil {
 			return nil, err
 		}
@@ -69,7 +70,8 @@ func loadAudio() (*audio, error) {
 		volume float64
 	}{
 		{&a.intro, "intro.wav", 0.5},
-		{&a.fall, "fall.wav", 0.7},
+		{&a.music, "gameplay_loop.wav", 0.6},
+		{&a.fall, "fall.wav", 0.22},
 		{&a.won, "you_won.wav", 1},
 		{&a.lost, "you_lost.wav", 1},
 	} {
@@ -89,7 +91,7 @@ func loadAudio() (*audio, error) {
 		evPlayerDied:  "died.wav",
 		evLevelDone:   "level_done.wav",
 	} {
-		snd, err := load(name, 0.8)
+		snd, err := load(name, 0.25)
 		if err != nil {
 			return nil, err
 		}
@@ -109,6 +111,14 @@ func (a *audio) play(snd *ghostplay.Sound) {
 func (a *audio) playEvent(kind eventKind) {
 	if snd, ok := a.events[kind]; ok {
 		a.play(snd)
+	}
+}
+
+// loopMusic starts the music of the game if it doesn't play yet. It waits for the end of the win and game
+// over sounds.
+func (a *audio) loopMusic() {
+	if a.on && !a.music.IsPlaying() && !a.won.IsPlaying() && !a.lost.IsPlaying() {
+		a.music.Loop(2 * time.Second)
 	}
 }
 

@@ -1,0 +1,278 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package main
+
+import (
+	"math/rand/v2"
+	"slices"
+	"testing"
+
+	"github.com/nivanov/ghostplay"
+)
+
+/*
+   ______________              ___________________
+   __  ____/__  /________________  /___  __ \__  /_____ _____  __
+   _  / __ __  __ \  __ \_  ___/  __/_  /_/ /_  /_  __ `/_  / / /
+   / /_/ / _  / / / /_/ /(__  )/ /_ _  ____/_  / / /_/ /_  /_/ /
+   \____/  /_/ /_/\____//____/ \__/ /_/     /_/  \__,_/ _\__, /
+                                                        /____/
+
+                    2D ASCII GAME ENGINE FOR GO
+                     (C) 2027 Rowan Games, Inc.
+                        All rights reserved.
+*/
+
+func newTestEffects() (*effects, *ghostplay.ParticleSprite) {
+	fx := newEffects()
+	fx.area = ghostplay.NewRect(0, 0, ghostplay.MustDim(fieldW, fieldH))
+	return fx, fx.newSprite()
+}
+
+// playParticles updates the sprite of fx for some frames and returns on how many it had particles.
+func playParticles(fx *effects, spr *ghostplay.ParticleSprite, frames int) int {
+	ctx := newTestContext(fieldW, fieldH)
+	n := 0
+	for range frames {
+		fx.update()
+		spr.Update(ctx)
+		if spr.HasLiveParticles() {
+			n++
+		}
+	}
+	return n
+}
+
+func TestEmber(t *testing.T) {
+	for range 100 {
+		fx, spr := newTestEffects()
+		fx.ember(50, 30)
+		p := fx.queue[0]
+		if n := playParticles(fx, spr, 100); n < second || n > 2*second {
+			t.Fatalf("an ember lives for %d frames, want 1 to 2 seconds", n)
+		}
+		if p.Y() >= 30 {
+			t.Fatalf("the ember is in row %d, want it above the lava", p.Y())
+		}
+	}
+}
+
+func TestParticleHitsWall(t *testing.T) {
+	const wallY = 10
+	for _, tt := range []struct {
+		hit         wallHit
+		isAbove     bool // Whether it ends above the wall.
+		isShortened bool
+	}{
+		{hitNothing, false, false},
+		{hitEnd, true, true},
+		{hitBounce, true, false},
+	} {
+		fx, spr := newTestEffects()
+		fx.wall = func(_, y int) bool { return y == wallY }
+		ended := 0
+		fx.add(particle{
+			x: 5, y: 5, vy: 0.5, life: 20, chars: "*", colors: goldColors, hit: tt.hit,
+			onEnd: func(_, _ float32) { ended++ },
+		})
+		p := fx.queue[0]
+		n := playParticles(fx, spr, 30)
+		if (n < 20) != tt.isShortened || ended != 1 || (p.Y() < wallY) != tt.isAbove {
+			t.Errorf("hit %d: %d frames, ended %d times in row %d", tt.hit, n, ended, p.Y())
+		}
+	}
+}
+
+func TestClearEffects(t *testing.T) {
+	fx, spr := newTestEffects()
+	fx.burst(10, 1, particle{x: 5, y: 5, life: 50, chars: "*", colors: goldColors})
+	fx.wave(5, 5, 10, lavaLight, 1, 50)
+	fx.flash(5, 5, 10, lavaLight, 50)
+	if playParticles(fx, spr, 5) != 5 {
+		t.Error("there should be particles")
+	}
+	fx.clear()
+	if playParticles(fx, spr, 5) != 0 || len(fx.waves) != 0 || len(fx.flashes) != 0 {
+		t.Error("the effects should be gone")
+	}
+}
+
+func TestLightMap(t *testing.T) {
+	var m lightMap
+	m.reset(20, 10, ambientLight)
+	m.add(10, 5, 6, lavaLight)
+	near, far := m.at(10, 5), m.at(13, 5)
+	if near.r <= far.r || far.r <= ambientLight.r || m.at(0, 0) != ambientLight {
+		t.Errorf("near = %v, far = %v, corner = %v", near, far, m.at(0, 0))
+	}
+	m.add(-3, 20, 9, lavaLight) // Partly outside.
+}
+
+// TestChase plays all acts on several widths.
+func TestChase(t *testing.T) {
+	for _, w := range []int{100, 161, 300} {
+		fx, _ := newTestEffects()
+		c := newChase(fx)
+		changes, last, crushed := 0, 0, false
+		for range 6000 {
+			yams := len(c.yams)
+			c.update(w, 9)
+			fx.queue = nil
+			crushed = crushed || c.act == 2 && c.guards[0].isGone && c.guards[1].dir == dirLeft
+			if c.act != last {
+				if c.act != (last+1)%3 {
+					t.Errorf("width %d: act %d after act %d", w, c.act, last)
+				}
+				if last == 0 && yams != 0 {
+					t.Errorf("width %d: %d yams are left", w, yams)
+				}
+				changes++
+				last = c.act
+			}
+		}
+		if changes < 3 || !crushed {
+			t.Errorf("width %d: %d changes of the act, crushed = %t", w, changes, crushed)
+		}
+	}
+}
+
+// TestEffectsKeepWorld checks that a level is played in the same way with and without effects.
+func TestEffectsKeepWorld(t *testing.T) {
+	s, ctx := newTestScene(t)
+	s.rng = rand.New(rand.NewPCG(1, 2))
+	s.startLevel()
+	w := newWorld(s.levels[0], rand.New(rand.NewPCG(1, 2)))
+	ctx.frame(ghostplay.KeyLoX)
+	for s.world.ticks < 200 && s.phase == phasePlay {
+		ctx.wait(1)
+	}
+	for in := actShootRight; w.ticks < s.world.ticks; in = actNone {
+		w.tick(in)
+	}
+	got := s.world
+	if w.ticks < 50 || w.cells != got.cells || w.player != got.player || w.guards != got.guards || w.rnd != got.rnd {
+		t.Errorf("the effects have changed the world after %d ticks", w.ticks)
+	}
+}
+
+// TestEndScreens draws both end screens on several sizes.
+func TestEndScreens(t *testing.T) {
+	levels, err := embeddedLevels()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, dim := range [][2]int{{100, 34}, {161, 51}} {
+		for _, isWon := range []bool{true, false} {
+			s, ctx := newTestSceneOf(t, levels, dim[0], dim[1])
+			ctx.wait(1)
+			s.showEnd(isWon)
+			ctx.wait(3 * second)
+			if !s.sparks.HasLiveParticles() || s.fx.area != ctx.canvas.Rect() {
+				t.Errorf("%v: no particles, or not on the whole screen: %v", dim, s.fx.area)
+			}
+			px := ctx.canvas.ZPixel(0, dim[1]-1).Px
+			if isWon && px.Char != '=' {
+				t.Errorf("%v: no floor at the bottom: %v", dim, px)
+			}
+			if !isWon && bgOf(px).r < 0.3 {
+				t.Errorf("%v: no lava at the bottom: %v", dim, px)
+			}
+			ctx.wantText(t, "[SPACE]    Title screen")
+		}
+	}
+}
+
+// TestLavaSea checks that the waves have no steps, and that the cave is visible above them.
+func TestLavaSea(t *testing.T) {
+	const w, h, top = 200, 10, 6
+	cave := rgb{0, 0, 1}
+	for tick := 0; tick < 3000; tick += lightTicks {
+		c := ghostplay.NewCanvas(ghostplay.MustDim(w, h), ghostplay.NewPixelBg(' ', ghostplay.ColorBlack, cave.color()))
+		drawLavaSea(c, w, top, h, tick)
+		last := 0
+		for x := range w {
+			level := 0 // Height of the lava in the column, in eighths of a row.
+			for y := range h {
+				px := c.ZPixel(x, y).Px
+				if i := slices.Index(lowerBlocks, px.Char); i >= 0 {
+					level += i + 1
+					if bgOf(px) != toRGB(cave.color()) {
+						t.Fatalf("tick %d: no cave behind the surface at %d, %d: %v", tick, x, y, px)
+					}
+				} else if px.Char != ' ' {
+					level += 8
+				}
+			}
+			if x > 0 && max(level-last, last-level) > 1 {
+				t.Fatalf("tick %d: a step from %d to %d eighths in column %d", tick, last, level, x)
+			}
+			last = level
+		}
+	}
+}
+
+// TestLavaFill checks the surface of the lava in a level.
+func TestLavaFill(t *testing.T) {
+	w := newTestWorld(t, "   1      ", "#111111#  ", "PP        ")
+	// The cells are in rows 12 and 13 of the map. The height is the one above the bottom of row 13.
+	height := func(x, tick int) int {
+		h := 0
+		for y := 12 * cellH; y < 14*cellH; y++ {
+			if w.cells[x/cellW][y/cellH].is(isLava) {
+				h += min(lavaFill(w, x, y, tick), 8)
+			}
+		}
+		return h
+	}
+	for tick := 0; tick < 3000; tick += lightTicks {
+		// The cell on top is open on both sides.
+		if a, b := height(4*cellW, tick), height(4*cellW+1, tick); a != 8*cellH+lavaSlope[0] || a != b {
+			t.Fatalf("tick %d: the cell on top has the heights %d and %d", tick, a, b)
+		}
+		// The others are between walls, so they have only waves.
+		for x := 5 * cellW; x < 8*cellW; x++ {
+			h := height(x, tick)
+			if h <= 8 || h > 16 {
+				t.Fatalf("tick %d: height %d in column %d", tick, h, x)
+			}
+			if last := height(x-1, tick); x > 5*cellW && max(h-last, last-h) > 1 {
+				t.Fatalf("tick %d: a step from %d to %d in column %d", tick, last, h, x)
+			}
+		}
+	}
+}
+
+// TestLavaOnScreen checks that the lava of a level is drawn with a smooth surface.
+func TestLavaOnScreen(t *testing.T) {
+	s, ctx := newTestScene(t)
+	ctx.wait(2 * second)
+	partial := 0
+	for x, y := range ghostplay.NewRect(0, 0, ghostplay.MustDim(fieldW, fieldH)).Points() {
+		zpx := ctx.canvas.ZPixel(s.fieldX+x, s.fieldY+y)
+		if !slices.Contains(lowerBlocks, zpx.Px.Char) {
+			continue
+		}
+		partial++
+		if !s.world.cells[x/cellW][y/cellH].is(isLava) || y%cellH != 0 {
+			t.Errorf("a surface at (%d, %d)", x, y)
+		}
+	}
+	if partial == 0 {
+		t.Error("the lava has no surface")
+	}
+}

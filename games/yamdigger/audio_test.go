@@ -147,3 +147,38 @@ func TestFallLoop(t *testing.T) {
 		wantSilence(t, s)
 	})
 }
+
+// TestMusic checks that the music plays in the whole game, except during the win and game over sounds.
+func TestMusic(t *testing.T) {
+	s, ctx := newTestScene(t)
+	music := s.snd.music
+	want := func(when string, isPlaying bool) {
+		t.Helper()
+		if music.IsPlaying() != isPlaying {
+			t.Errorf("%s: playing = %t, want %t", when, !isPlaying, isPlaying)
+		}
+	}
+	ctx.wait(1)
+	want("start", true)
+	ctx.frame(ghostplay.KeyRight)
+	ctx.frame(ghostplay.KeyLoP)
+	want("pause", true)
+	ctx.frame(ghostplay.KeyCtrlA)
+	want("mute", false)
+	ctx.frame(ghostplay.KeyCtrlA)
+	want("sound on", true)
+
+	s.snd.play(s.snd.lost)
+	s.showEnd(false)
+	music.Stop(0) // Skip the fade-out.
+	ctx.wait(2)
+	want("game over sound", false)
+	s.snd.lost.Stop(0)
+	ctx.wait(2)
+	want("after the game over sound", true)
+
+	ctx.frame(ghostplay.KeySpace)
+	music.Stop(0)
+	ctx.wait(2)
+	want("leaving", false)
+}

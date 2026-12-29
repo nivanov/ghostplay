@@ -49,11 +49,13 @@ There is also Yam Digger, which has no picture yet: `go run ./games/yamdigger`. 
 | Snake | Eat 100 yams without biting yourself or the border | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> turn | 80x24 |
 | Pong | Get 10 points before the computer does | <kbd>Enter</kbd> start, <kbd>Space</kbd> serve, <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd> move | 80x24, or 80x37 to see the whole title screen |
 | Macarena | Get everybody dancing | <kbd>1</kbd> to <kbd>5</kbd> start and stop a dancer | 100x23 |
-| Yam Digger | Take all yams in 15 levels, shoot holes in brick walls and run from two guards | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> run and climb, <kbd>Z</kbd> <kbd>X</kbd> shoot left and right, <kbd>Space</kbd> stop, <kbd>P</kbd> pause | 100x34 |
+| Yam Digger | Take all yams in 15 levels, shoot holes in brick walls and run from two guards | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> run and climb, <kbd>Z</kbd> <kbd>X</kbd> shoot left and right, <kbd>C</kbd> stop, <kbd>P</kbd> pause, <kbd>Space</kbd> title screen | 100x34 |
 
 <kbd>Q</kbd> quits every game. In Bird, Snake, Pong and Yam Digger, <kbd>Ctrl</kbd>+<kbd>A</kbd> turns the sound on and off.
 
 The maps of Yam Digger are from LAND, a game from 1986. With `-levels <folder>` it plays the `.map` files of a folder instead, and `-level 3` starts at the third level.
+
+To give a game to people who don't have Go, see [how to package a game](games/yamdigger/packaging/README.md) for macOS, Linux and Windows. Yam Digger is the example there.
 
 > [!TIP]
 > Press <kbd>Ctrl</kbd>+<kbd>Q</kbd> in any game or example to see the frame rate, and <kbd>F12</kbd> to save the screen as a [REXPaint](https://www.gridsagegames.com/rexpaint/) `.xp` file.

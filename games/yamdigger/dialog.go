@@ -52,9 +52,50 @@ var (
 
 // newDialog returns a hidden sprite for a dialog in the center.
 func newDialog(img *ghostplay.Image) *ghostplay.CenteredImageSprite {
-	s := ghostplay.NewCenteredImageSprite(img, ghostplay.CenterBoth, ghostplay.SpriteOptions{Z: dialogZ})
+	s := ghostplay.NewCenteredImageSprite(img, ghostplay.CenterBoth, ghostplay.SpriteOptions{
+		Z:       dialogZ,
+		Shaders: []ghostplay.Shader{ghostplay.ShaderFunc(shadeDialog)},
+	})
 	s.SetVisible(false)
 	return s
+}
+
+// shadeDialog lets two lights run around the border of a dialog, and draws the shadow of the dialog.
+func shadeDialog(ctx ghostplay.SceneObjectContext, r ghostplay.Rect, inCamera bool) {
+	if !inCamera || !ctx.IsVisible() {
+		return
+	}
+	c := ctx.Canvas()
+	shadow := ghostplay.NewRect(r.X+2, r.Y+1, r.Dim())
+	for x, y := range shadow.Intersect(c.Rect()).Points() {
+		if zpx := c.ZPixel(x, y); zpx.Z < dialogZ {
+			c.DrawPixel(zpx.Px.WithDarkerFg(0.7).WithDarkerBg(0.7), x, y, zpx.Z)
+		}
+	}
+	w, h := r.Width(), r.Height()
+	length := 2 * (w + 2*h) // Around the border, in columns.
+	start := int(ctx.Frame() * 2 % int64(length))
+	for x, y := range r.Intersect(c.Rect()).Points() {
+		zpx := c.ZPixel(x, y)
+		if bg, _ := zpx.Px.Bg(); bg != dialogBorders {
+			continue
+		}
+		dx, dy := x-r.X, y-r.Y
+		pos := 0 // Clockwise from the top left corner.
+		switch {
+		case dy == 0:
+			pos = dx
+		case dx >= w-dialogBorderW:
+			pos = w + 2*dy
+		case dy == h-1:
+			pos = w + 2*h + w - dx
+		default:
+			pos = 2*w + 2*h + 2*(h-dy)
+		}
+		behind := (start - pos + 2*length) % (length / 2) // The lights are on opposite sides.
+		glow := max(0, 1-float32(behind)/30)
+		c.DrawPixel(zpx.Px.WithBg(ghostplay.MixColors(dialogBorders.Darker(0.35), yamPx.Fg, glow)), x, y, zpx.Z)
+	}
 }
 
 // dialogImage returns a panel with a title and lines of text. Keys in the lines are in [brackets].

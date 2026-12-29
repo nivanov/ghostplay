@@ -46,7 +46,7 @@ import (
                         All rights reserved.
 */
 
-//go:embed bg3.flac
+//go:embed sounds/*.flac
 var assets embed.FS
 
 func main() {
@@ -71,7 +71,7 @@ func run() error {
 	}
 	defer eng.Close()
 
-	music, err := ghostplay.LoadSound(assets, "bg3.flac")
+	music, err := ghostplay.LoadSound(assets, "sounds/bg3.flac")
 	if err != nil {
 		return err
 	}

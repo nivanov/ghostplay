@@ -49,7 +49,7 @@ import (
                         All rights reserved.
 */
 
-//go:embed bg0.wav step.wav hop.wav
+//go:embed sounds/*.wav
 var sounds embed.FS
 
 var (
@@ -206,7 +206,7 @@ type player struct {
 func newPlayer(shds []ghostplay.Shader) (*player, error) {
 	var bg, step, hop *ghostplay.Sound
 	for name, snd := range map[string]**ghostplay.Sound{"bg0.wav": &bg, "step.wav": &step, "hop.wav": &hop} {
-		s, err := ghostplay.LoadSound(sounds, name)
+		s, err := ghostplay.LoadSound(sounds, "sounds/"+name)
 		if err != nil {
 			return nil, err
 		}

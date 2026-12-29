@@ -30,7 +30,7 @@ Public functions that are left out for now are "To port" entries in the notes be
 - `CPEmuTerminal` and `CPGuiLog` will not be ported (decided 2026-12-27). They are desktop GUI windows, and GhostPlay runs only in a real terminal. When porting their callers, leave out the `emuTerm` argument of `CPEngine.init` and the `emuterm` argument of the examples and games. `CPJLineTerminal` uses `CPGuiLog` as the root log. In Go the root log is `RootLog()`, which writes to a file.
 - The engine and games must never print to stdout or stderr while the terminal is open, because it corrupts the screen. Use `Log`.
 - `golang.org/x/term` is used for raw mode and the terminal size (decided 2026-12-27).
-- `github.com/gopxl/beep/v2` is used to decode sound files, and `github.com/ebitengine/oto/v3`, which beep also uses, for the audio device (decided 2026-12-27). beep is pinned to commit `0ca406a247a7`, because the release v2.1.1 can't read WAV files with 32-bit floats, such as `games/pong/bg.wav`. Go back to a release when there is one after v2.1.1.
+- `github.com/gopxl/beep/v2` is used to decode sound files, and `github.com/ebitengine/oto/v3`, which beep also uses, for the audio device (decided 2026-12-27). beep is pinned to commit `0ca406a247a7`, because the release v2.1.1 can't read WAV files with 32-bit floats, such as `games/pong/sounds/bg.wav`. Go back to a release when there is one after v2.1.1.
 
 ## Engine
 
@@ -747,7 +747,7 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - `getDim` is `Size`, which asks the system on each call. There is no thread that polls the size.
 - The shutdown hook is a signal handler. It restores the terminal and exits on SIGINT, SIGTERM and SIGHUP. As in Scala, Ctrl-C is an ordinary key, so a game needs its own way to exit. After a panic the terminal is restored only if `Close` is deferred.
 - `TestOpen` needs a real terminal, so `go test` skips it. The comment on the test has the command to run it.
-- Not done: on Windows, escape sequences in the output may need to be turned on with `SetConsoleMode`. The code compiles for Windows but was not run there.
+- On Windows, `Open` turns on escape sequences in the output with `SetConsoleMode`, and `Close` restores the mode. The code compiles for Windows but was not run there.
 
 ### CPInputContext and CPInput
 

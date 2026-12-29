@@ -46,7 +46,7 @@ import (
                         All rights reserved.
 */
 
-//go:embed *.wav *.xp
+//go:embed sounds/*.wav *.xp
 var assets embed.FS
 
 var (
@@ -137,7 +137,7 @@ func loadAudio() (*audio, error) {
 		{&a.fall, "fall.wav", 0.7},
 		{&a.lost, "you_lost.wav", 0.5},
 	} {
-		snd, err := ghostplay.LoadSound(assets, s.name)
+		snd, err := ghostplay.LoadSound(assets, "sounds/"+s.name)
 		if err != nil {
 			return nil, err
 		}

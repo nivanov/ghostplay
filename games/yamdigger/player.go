@@ -33,8 +33,7 @@ package main
 // player is the actor that the user controls.
 type player struct {
 	actor
-	want direction // The last direction key. It is kept until the player can go there.
-	cur  direction // Where the player goes until then.
+	want direction // The last direction key. If the player can't go there, it stands still.
 	aim  direction // Where the player shoots or will shoot in the next cell, or dirNone.
 	shot int       // Ticks since the start of the shot, or 0.
 }
@@ -51,8 +50,8 @@ func (p *player) pose() pose {
 	return p.actor.pose()
 }
 
-// stop deletes the directions. The player still moves on to the next cell.
-func (p *player) stop() { p.want, p.cur = dirNone, dirNone }
+// stop deletes the direction. The player still moves on to the next cell.
+func (p *player) stop() { p.want = dirNone }
 
 // movePlayer moves the player by one step or continues a shot.
 func (w *world) movePlayer(in action) {
@@ -132,7 +131,7 @@ func (w *world) shoot(d direction) {
 func (p *player) turn(d direction) {
 	p.want = d
 	if !p.isAligned() && d == p.dir.opposite() {
-		p.dir, p.cur = d, d
+		p.dir = d
 	}
 }
 
@@ -147,13 +146,5 @@ func (w *world) startMove() {
 		w.addEvent(evFall, x, y)
 		return
 	}
-	if d := w.route(x, y, p.want); d != dirNone {
-		p.cur = p.want
-		p.dir = d
-		return
-	}
-	p.dir = w.route(x, y, p.cur)
-	if p.dir == dirNone {
-		p.cur = dirNone
-	}
+	p.dir = w.route(x, y, p.want)
 }

@@ -21,8 +21,9 @@
 //	go run ./games/yamdigger
 //
 // Press Enter on the title screen to start. The arrow keys or W, A, S and D move the player, who keeps
-// running until another key is pressed. Space stops. Z and X shoot left and right, R gives up the level,
-// P pauses, + and - change the speed, Ctrl-A turns the sound on and off, and Q exits.
+// running until another key is pressed. C stops. Z and X shoot left and right, R gives up the level,
+// P pauses, + and - change the speed, Ctrl-A turns the sound on and off, Space goes back to the title
+// screen, and Q exits.
 //
 // The flag -level starts at another level, and -levels loads all .map files of a folder:
 //
@@ -35,6 +36,7 @@ import (
 	"os"
 
 	"github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/games/palette"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
 )
 
@@ -83,7 +85,7 @@ func run() error {
 	return eng.StartGame(
 		scenes.NewFadeShimmerLogoScene("logo", scenes.FadeShimmerLogoOptions{
 			BgPx:      bgPx,
-			Colors:    []ghostplay.Color{yamPx.Fg, keyColor, brickPx.Fg},
+			Colors:    palette.Colors(),
 			NextScene: title.ID(),
 		}),
 		title,

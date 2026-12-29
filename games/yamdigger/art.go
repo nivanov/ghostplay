@@ -34,21 +34,42 @@ import "github.com/nivanov/ghostplay"
 
 // The colors are fixed, so that the player always recognizes a brick.
 var (
-	brickPx      = ghostplay.NewPixelBg(' ', ghostplay.ColorFromRGB(0xe8806a), ghostplay.ColorFromRGB(0x5c1610))
-	dimBrickPx   = ghostplay.NewPixelBg(' ', ghostplay.ColorFromRGB(0x8a4a3e), ghostplay.ColorFromRGB(0x2c0a08))
-	holePx       = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xe8806a))
-	solidPx      = ghostplay.NewPixelBg(' ', ghostplay.ColorFromRGB(0xa8a8a8), ghostplay.ColorFromRGB(0x3c3c3c))
-	floorPx      = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xd2a06a))
-	ladderPx     = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xd0d0d0))
-	lavaPx       = ghostplay.NewPixelBg(' ', ghostplay.ColorFromRGB(0xffe600), ghostplay.ColorFromRGB(0xd83c00))
-	yamPx        = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xffff40))
-	doorPx       = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0x909090))
-	openDoorPx   = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0x40ff60))
-	playerPx     = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xffffff))
-	guardPx      = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xff80ff))
-	bulletPx     = ghostplay.NewPixel('-', ghostplay.ColorFromRGB(0xffffff))
-	shimmerColor = []ghostplay.Color{openDoorPx.Fg, yamPx.Fg, playerPx.Fg}
+	brickPx    = ghostplay.NewPixelBg(' ', ghostplay.ColorFromRGB(0xe8806a), ghostplay.ColorFromRGB(0x5c1610))
+	dimBrickPx = ghostplay.NewPixelBg(' ', ghostplay.ColorFromRGB(0x8a4a3e), ghostplay.ColorFromRGB(0x2c0a08))
+	holePx     = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xe8806a))
+	solidPx    = ghostplay.NewPixelBg(' ', ghostplay.ColorFromRGB(0xa8a8a8), ghostplay.ColorFromRGB(0x3c3c3c))
+	floorPx    = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xd2a06a))
+	ladderPx   = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xd0d0d0))
+	lavaPx     = ghostplay.NewPixelBg(' ', ghostplay.ColorFromRGB(0xffe600), ghostplay.ColorFromRGB(0xd83c00))
+	yamPx      = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xffff40))
+	openDoorPx = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0x40ff60))
+	playerPx   = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xffffff))
+	guardPx    = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xff80ff))
+	thiefPx    = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0x9070ff)) // A guard with a yam.
+	bulletPx   = ghostplay.NewPixel('-', ghostplay.ColorFromRGB(0xffffff))
 )
+
+// The colors of particles, from the first to the last one in their life.
+var (
+	emberColors  = colorsOf(0xfff8a0, 0xffb020, 0xf05000, 0x601000)
+	goldColors   = colorsOf(0xffffff, 0xffff40, 0xe0a000, 0x403000)
+	dustColors   = colorsOf(0xb0a090, 0x706050, 0x201c18)
+	debrisColors = colorsOf(0xffc090, 0xe8806a, 0x8a3020, 0x2c0a08)
+	shotColors   = colorsOf(0xffffff, 0xffd060, 0x603000)
+	guardColors  = colorsOf(0xffffff, 0xff80ff, 0xa030c0, 0x200828)
+	playerColors = colorsOf(0xffffff, 0xff6050, 0x900000, 0x200000)
+	soulColors   = colorsOf(0xffffff, 0xa0d8ff, 0x4070b0, 0x081020)
+	doorColors   = colorsOf(0xe0ffe0, 0x40ff60, 0x108030, 0x001808)
+	windColors   = colorsOf(0x90a0b0, 0x303840)
+)
+
+func colorsOf(rgbs ...int) []ghostplay.Color {
+	colors := make([]ghostplay.Color, len(rgbs))
+	for i, c := range rgbs {
+		colors[i] = ghostplay.ColorFromRGB(c)
+	}
+	return colors
+}
 
 // art is what an actor or a cell looks like. Both are 2 rows high. Spaces are transparent.
 type art [cellH]string
@@ -64,14 +85,9 @@ var cellArt = [numCells]art{
 	cellLava2:   {"^~", "~~"},
 	cellLava3:   {"~~", "^^"},
 	cellLava4:   {"^^", "~^"},
-	cellDoorL:   {"[#", "[#"},
-	cellDoorR:   {"#]", "#]"},
 }
 
 var (
-	openDoorL = art{"[ ", "[ "}
-	openDoorR = art{" ]", " ]"}
-
 	hitArt     = [...]art{{"**", "**"}, {"''", "''"}} // A brick that was just hit, for hitTicks each.
 	closingArt = [...]art{{"  ", ".."}, {"::", "::"}} // For a third of closingTicks each. Then it is a dim brick.
 )
@@ -96,8 +112,8 @@ var (
 	rebornArt     = [...]art{{"    ", " @  "}, {" @  ", " |  "}}
 )
 
-// cellLook returns the shape and the colors of a cell of the map.
-func cellLook(c cell, doorOpen bool) (art, ghostplay.Pixel) {
+// cellLook returns the shape and the colors of a cell of the map. The door has none, see [doorLook].
+func cellLook(c cell) (art, ghostplay.Pixel) {
 	switch {
 	case c == cellBrick:
 		return cellArt[c], brickPx
@@ -109,12 +125,6 @@ func cellLook(c cell, doorOpen bool) (art, ghostplay.Pixel) {
 		return cellArt[c], yamPx
 	case c.is(isLava):
 		return cellArt[c], lavaPx
-	case c == cellDoorL && doorOpen:
-		return openDoorL, openDoorPx
-	case c == cellDoorR && doorOpen:
-		return openDoorR, openDoorPx
-	case c == cellDoorL || c == cellDoorR:
-		return cellArt[c], doorPx
 	default:
 		return cellArt[c], ladderPx
 	}
@@ -170,16 +180,17 @@ func drawArt(c *ghostplay.Canvas, a art, px ghostplay.Pixel, x, y, z int) {
 	}
 }
 
-// drawGuard draws a guard, which has the shapes of the player with another head.
+// drawGuard draws a guard, which has the shapes of the player with another head. With a yam, it also
+// has another color.
 func drawGuard(c *ghostplay.Canvas, a art, hasYam bool, x, y, z int) {
-	head := guardPx.WithChar(guardHead)
+	px, head := guardPx, guardHead
 	if hasYam {
-		head = yamPx.WithChar(yamHead)
+		px, head = thiefPx, yamHead
 	}
-	drawArt(c, a, guardPx, x, y, z)
+	drawArt(c, a, px, x, y, z)
 	for dx, ch := range []rune(a[0]) {
 		if ch == playerHead {
-			c.DrawPixel(head, x+dx, y, z)
+			c.DrawPixel(px.WithChar(head), x+dx, y, z)
 		}
 	}
 }

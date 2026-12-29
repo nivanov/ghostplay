@@ -137,18 +137,18 @@ func newTestSceneOf(t *testing.T, levels []*level, w, h int) (*playScene, *testC
 	t.Helper()
 	s := newPlayScene(levels, 0, silentAudio(t))
 	t.Cleanup(s.OnDeactivate)
-	return s, newTestContext(w, h, s.control, s.field, s.effects, s.pauseDlg, s.endDlg)
+	return s, newTestContext(w, h, s.control, s.field, s.end, s.sparks, s.shaders, s.pauseDlg, s.endDlg)
 }
 
 const (
 	second     = ghostplay.FPS
-	deathTicks = second + 3 // Frames for the blinking and the fade.
+	deathTicks = second + 3 // Frames for the fade after a death, and a new level.
 )
 
 func TestSceneTicks(t *testing.T) {
 	s, ctx := newTestScene(t)
 	ctx.wait(second)
-	ctx.frame(ghostplay.KeySpace)
+	ctx.frame(ghostplay.KeyLoC)
 	ctx.frame(ghostplay.KeyLoR)
 	if s.world.ticks != 0 || s.phase != phaseReady || s.round.lives != startLives {
 		t.Fatalf("ticks = %d, phase = %d, lives = %d before the first key", s.world.ticks, s.phase, s.round.lives)
@@ -228,17 +228,16 @@ func TestSceneGiveUp(t *testing.T) {
 		ctx.frame(ghostplay.KeyLoP)
 		n := s.world.ticks
 		ctx.frame(ghostplay.KeyLoR)
-		hidden, shown := 0, 0
+		if !s.field.hidePlayer || len(s.fx.waves) == 0 {
+			t.Error("the player should explode")
+		}
+		frames := 0
 		for s.phase == phaseDying {
 			ctx.wait(1)
-			if s.field.hidePlayer {
-				hidden++
-			} else {
-				shown++
-			}
+			frames++
 		}
-		if hidden < 5 || shown < 5 {
-			t.Errorf("the player blinks: hidden for %d frames and shown for %d", hidden, shown)
+		if frames < 26 || frames > 28 || !s.sparks.HasLiveParticles() {
+			t.Errorf("the death takes %d frames, want 27 with particles", frames)
 		}
 		if s.round.lives != want || s.world.ticks != n || s.pauseDlg.IsVisible() {
 			t.Fatalf("lives = %d, want %d; ticks = %d, want %d", s.round.lives, want, s.world.ticks, n)
@@ -247,9 +246,11 @@ func TestSceneGiveUp(t *testing.T) {
 		if want > 0 && (s.world.ticks != 0 || s.phase != phaseReady) {
 			t.Fatalf("ticks = %d, phase = %d after a restart", s.world.ticks, s.phase)
 		}
+		if want > 0 && s.field.hidePlayer {
+			t.Error("the player should be back")
+		}
 	}
 	ctx.wantText(t, "GAME OVER")
-	ctx.wantText(t, "Lives   0")
 	ctx.frame(ghostplay.KeyLoP)
 	if s.paused {
 		t.Error("a finished game can't be paused")
@@ -258,6 +259,35 @@ func TestSceneGiveUp(t *testing.T) {
 	ctx.wait(second)
 	if ctx.next != "title" {
 		t.Errorf("next scene = %q, want title", ctx.next)
+	}
+}
+
+func TestSceneSpaceLeaves(t *testing.T) {
+	for name, prepare := range map[string]func(s *playScene, ctx *testContext){
+		"ready":   func(*playScene, *testContext) {},
+		"playing": func(_ *playScene, ctx *testContext) { ctx.frame(ghostplay.KeyRight); ctx.wait(5) },
+		"paused":  func(_ *playScene, ctx *testContext) { ctx.frame(ghostplay.KeyRight); ctx.frame(ghostplay.KeyLoP) },
+		"dying":   func(_ *playScene, ctx *testContext) { ctx.frame(ghostplay.KeyRight); ctx.frame(ghostplay.KeyLoR) },
+		"fading": func(s *playScene, ctx *testContext) {
+			ctx.frame(ghostplay.KeyRight)
+			ctx.frame(ghostplay.KeyLoR)
+			for s.phase != phaseFading {
+				ctx.wait(1)
+			}
+			ctx.wait(3)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, ctx := newTestScene(t)
+			ctx.wait(second)
+			prepare(s, ctx)
+			for range second { // Held down.
+				ctx.frame(ghostplay.KeySpace)
+			}
+			if ctx.next != "title" {
+				t.Errorf("next scene = %q, want title", ctx.next)
+			}
+		})
 	}
 }
 
@@ -271,6 +301,7 @@ func lockGuards(w *world) {
 // winLevel takes the last yam of a level, which is below the door, and climbs out.
 func winLevel(t *testing.T, s *playScene, ctx *testContext) {
 	t.Helper()
+	ctx.wait(second) // Until the whole level is visible.
 	w := s.world
 	lockGuards(w)
 	x := w.doorX
@@ -283,8 +314,8 @@ func winLevel(t *testing.T, s *playScene, ctx *testContext) {
 	w.player.actor = newActor(x, 3)
 	ctx.frame(ghostplay.KeyLoX)
 	ctx.wait(2)
-	if !w.doorOpen || !s.shimmer.IsActive() || len(ctx.added) != 1 {
-		t.Fatalf("doorOpen = %t, shimmer = %t, %d bubbles", w.doorOpen, s.shimmer.IsActive(), len(ctx.added))
+	if !w.doorOpen || len(ctx.added) != 1 {
+		t.Fatalf("doorOpen = %t, %d bubbles", w.doorOpen, len(ctx.added))
 	}
 	ctx.wantText(t, "+250")
 	w.cells[x][3] = cellLadderL // The yam was in the place of this half.
@@ -324,7 +355,7 @@ func TestTitleScene(t *testing.T) {
 	}
 	s := newTitleScene(levels, 0, silentAudio(t))
 	for _, dim := range [][2]int{{100, 34}, {161, 51}} {
-		ctx := newTestContext(dim[0], dim[1], s.screen, s.effects)
+		ctx := newTestContext(dim[0], dim[1], s.screen, s.sparks, s.shaders)
 		s.OnActivate()
 		ctx.wait(second + 1)
 		ctx.wantText(t, "Maps from LAND, 1986")

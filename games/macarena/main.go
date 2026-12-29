@@ -51,7 +51,7 @@ import (
                         All rights reserved.
 */
 
-//go:embed macarena.wav
+//go:embed sounds/macarena.wav
 var assets embed.FS
 
 const (
@@ -76,7 +76,7 @@ func main() {
 
 func run() error {
 	// The sound is loaded before the game starts, because that takes longer than a frame.
-	music, err := ghostplay.LoadSound(assets, "macarena.wav") // https://freesound.org
+	music, err := ghostplay.LoadSound(assets, "sounds/macarena.wav") // https://freesound.org
 	if err != nil {
 		return err
 	}

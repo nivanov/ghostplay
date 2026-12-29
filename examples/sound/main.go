@@ -45,7 +45,7 @@ import (
                         All rights reserved.
 */
 
-//go:embed bg1.flac bg2.flac bg3.flac
+//go:embed sounds/*.flac
 var sounds embed.FS
 
 const fade = 500 * time.Millisecond
@@ -64,7 +64,7 @@ func run() error {
 	}
 	defer eng.Close()
 
-	snd, err := ghostplay.LoadSound(sounds, ghostplay.Rand([]string{"bg1.flac", "bg2.flac", "bg3.flac"}))
+	snd, err := ghostplay.LoadSound(sounds, ghostplay.Rand([]string{"sounds/bg1.flac", "sounds/bg2.flac", "sounds/bg3.flac"}))
 	if err != nil {
 		return err
 	}

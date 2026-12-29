@@ -106,7 +106,7 @@ func TestBulletPassesEverythingButWalls(t *testing.T) {
 	}
 }
 
-// A shot between two cells starts in the next cell, and deletes the directions.
+// A shot between two cells starts in the next cell, and deletes the direction.
 func TestShootWhileRunning(t *testing.T) {
 	w := newTestWorld(t, "PP        %")
 	play(w, actRight, 1)
