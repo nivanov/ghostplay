@@ -38,7 +38,7 @@ import (
                         All rights reserved.
 */
 
-const titleH = 28 // Rows of the title screen. It is as wide as the field.
+const titleH = 29 // Rows of the title screen. It is as wide as the field.
 
 // titleKeys are the lines with the keys on the title screen.
 var titleKeys = [][2]string{
@@ -49,12 +49,14 @@ var titleKeys = [][2]string{
 	{"P", "Pause"},
 	{"R", "Give up: lose a life"},
 	{"+ and -", "Speed"},
+	{"Ctrl-A", "Sound on and off"},
 	{"Q", "Quit"},
 }
 
 // titleScene shows the title and the keys until the player presses Enter.
 type titleScene struct {
 	*ghostplay.BaseScene
+	snd     *audio
 	logo    *ghostplay.Image
 	screen  *ghostplay.CanvasSprite
 	effects *ghostplay.OffScreenSprite // Has the shaders.
@@ -63,15 +65,15 @@ type titleScene struct {
 }
 
 // newTitleScene returns the title scene for games that start with the level that has the index first.
-func newTitleScene(levels []*level, first int) *titleScene {
-	s := &titleScene{logo: titleLogo()}
+func newTitleScene(levels []*level, first int, snd *audio) *titleScene {
+	s := &titleScene{snd: snd, logo: titleLogo()}
 	s.fadeIn = shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
 		EntireFrame: true, Duration: time.Second, BgPx: bgPx,
 	})
 	s.fadeOut = ghostplay.NewFadeOutShader(ghostplay.DurationShaderOptions{
 		EntireFrame: true, Duration: fadeTime, BgPx: bgPx,
 		OnFinish: func(ctx ghostplay.SceneObjectContext) {
-			play := newPlayScene(levels, first)
+			play := newPlayScene(levels, first, snd)
 			ctx.AddScene(play)
 			ctx.SwitchScene(play.ID())
 		},
@@ -82,6 +84,7 @@ func newTitleScene(levels []*level, first int) *titleScene {
 		s.screen,
 		s.effects,
 		newQuitSprite(),
+		ghostplay.NewKeySprite(func(ghostplay.SceneObjectContext) { s.toggleAudio() }, ghostplay.KeyCtrlA),
 		ghostplay.NewKeySprite(func(ghostplay.SceneObjectContext) {
 			if !s.fadeOut.IsActive() {
 				s.fadeOut.Start()
@@ -104,7 +107,24 @@ func titleLogo() *ghostplay.Image {
 }
 
 // OnActivate implements [ghostplay.Scene].
-func (s *titleScene) OnActivate() { s.fadeIn.Start() }
+func (s *titleScene) OnActivate() {
+	s.fadeIn.Start()
+	s.startMusic()
+}
+
+// OnDeactivate implements [ghostplay.Scene].
+func (s *titleScene) OnDeactivate() { s.snd.intro.Stop(400 * time.Millisecond) }
+
+func (s *titleScene) startMusic() {
+	if s.snd.on {
+		s.snd.intro.Loop(2 * time.Second)
+	}
+}
+
+func (s *titleScene) toggleAudio() {
+	s.snd.toggle()
+	s.startMusic()
+}
 
 func (s *titleScene) draw(ctx ghostplay.SceneObjectContext) {
 	c := ctx.Canvas()
@@ -151,6 +171,9 @@ func (s *titleScene) draw(ctx ghostplay.SceneObjectContext) {
 	item("Lava", 0, 3, cells(cellLava1, cellLava2, false))
 	item("Open door", 1, 3, cells(cellDoorL, cellDoorR, true))
 
-	center("Press ENTER to start", yamPx.Fg, 25)
-	center("Maps from LAND, 1986", solidPx.Fg, 27)
+	center("Press ENTER to start", yamPx.Fg, 26)
+	center("Maps from LAND, 1986", solidPx.Fg, 28)
+	if !s.snd.on {
+		center("Sound off", solidPx.Fg, 24)
+	}
 }

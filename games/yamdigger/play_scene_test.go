@@ -130,11 +130,13 @@ func newTestScene(t *testing.T) (*playScene, *testContext) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return newTestSceneOf(levels, fieldW, fieldH+hudH)
+	return newTestSceneOf(t, levels, fieldW, fieldH+hudH)
 }
 
-func newTestSceneOf(levels []*level, w, h int) (*playScene, *testContext) {
-	s := newPlayScene(levels, 0)
+func newTestSceneOf(t *testing.T, levels []*level, w, h int) (*playScene, *testContext) {
+	t.Helper()
+	s := newPlayScene(levels, 0, silentAudio(t))
+	t.Cleanup(s.OnDeactivate)
 	return s, newTestContext(w, h, s.control, s.field, s.effects, s.pauseDlg, s.endDlg)
 }
 
@@ -301,7 +303,7 @@ func TestSceneWin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, ctx := newTestSceneOf(levels[:2], 120, 40)
+	s, ctx := newTestSceneOf(t, levels[:2], 120, 40)
 	for i := range 2 {
 		winLevel(t, s, ctx)
 		ctx.wantText(t, fmt.Sprintf("Level  %d/2", i+1)) // Also during the fade.
@@ -320,17 +322,31 @@ func TestTitleScene(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := newTitleScene(levels, 0)
+	s := newTitleScene(levels, 0, silentAudio(t))
 	for _, dim := range [][2]int{{100, 34}, {161, 51}} {
 		ctx := newTestContext(dim[0], dim[1], s.screen, s.effects)
 		s.OnActivate()
 		ctx.wait(second + 1)
 		ctx.wantText(t, "Maps from LAND, 1986")
 		ctx.wantText(t, "Press ENTER to start")
+		if !s.snd.intro.IsPlaying() {
+			t.Error("the music should play")
+		}
+		s.toggleAudio()
+		ctx.wait(1)
+		ctx.wantText(t, "Sound off")
+		if s.snd.intro.IsPlaying() {
+			t.Error("Ctrl-A should stop the music")
+		}
+		s.toggleAudio()
+		if !s.snd.intro.IsPlaying() {
+			t.Error("Ctrl-A should start the music again")
+		}
 		s.fadeOut.Start()
 		ctx.wait(second)
 		if ctx.next != "play" {
 			t.Errorf("next scene = %q, want play", ctx.next)
 		}
+		s.OnDeactivate()
 	}
 }

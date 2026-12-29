@@ -22,7 +22,11 @@
 //
 // Press Enter on the title screen to start. The arrow keys or W, A, S and D move the player, who keeps
 // running until another key is pressed. Space stops. Z and X shoot left and right, R gives up the level,
-// P pauses, + and - change the speed, and Q exits.
+// P pauses, + and - change the speed, Ctrl-A turns the sound on and off, and Q exits.
+//
+// The flag -level starts at another level, and -levels loads all .map files of a folder:
+//
+//	go run ./games/yamdigger -levels ~/maps -level 3
 package main
 
 import (
@@ -56,13 +60,15 @@ func main() {
 
 func run() error {
 	first := flag.Int("level", 1, "the `number` of the first level")
+	folder := flag.String("levels", "", "a `folder` with .map files to play, sorted by name")
 	flag.Parse()
-	levels, err := embeddedLevels()
+	levels, err := chooseLevels(*folder, *first)
 	if err != nil {
 		return err
 	}
-	if *first < 1 || *first > len(levels) {
-		return fmt.Errorf("-level must be from 1 to %d", len(levels))
+	snd, err := loadAudio()
+	if err != nil {
+		return err
 	}
 
 	info := ghostplay.NewGameInfo("Yam Digger")
@@ -73,7 +79,7 @@ func run() error {
 	}
 	defer eng.Close()
 
-	title := newTitleScene(levels, *first-1)
+	title := newTitleScene(levels, *first-1, snd)
 	return eng.StartGame(
 		scenes.NewFadeShimmerLogoScene("logo", scenes.FadeShimmerLogoOptions{
 			BgPx:      bgPx,
@@ -82,6 +88,35 @@ func run() error {
 		}),
 		title,
 	)
+}
+
+// chooseLevels returns the maps in the folder, or those of the game if it is empty. It also checks the
+// number of the first level.
+func chooseLevels(folder string, first int) ([]*level, error) {
+	load := embeddedLevels
+	if folder != "" {
+		load = func() ([]*level, error) { return folderLevels(folder) }
+	}
+	levels, err := load()
+	if err != nil {
+		return nil, err
+	}
+	if first < 1 || first > len(levels) {
+		return nil, fmt.Errorf("-level must be from 1 to %d", len(levels))
+	}
+	return levels, nil
+}
+
+func folderLevels(folder string) ([]*level, error) {
+	// The errors of os.DirFS don't have the name of the folder.
+	if _, err := os.ReadDir(folder); err != nil {
+		return nil, fmt.Errorf("-levels: %w", err)
+	}
+	levels, err := loadLevels(os.DirFS(folder))
+	if err != nil {
+		return nil, fmt.Errorf("-levels %s: %w", folder, err)
+	}
+	return levels, nil
 }
 
 // newQuitSprite returns a sprite that ends the game when the player presses Q or Ctrl-C.

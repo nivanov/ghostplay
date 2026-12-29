@@ -68,6 +68,7 @@ const (
 type playScene struct {
 	*ghostplay.BaseScene
 	levels []*level
+	snd    *audio
 	rng    *rand.Rand
 	round  round
 	world  *world
@@ -96,9 +97,10 @@ type playScene struct {
 }
 
 // newPlayScene returns a game that starts with the level that has the index first.
-func newPlayScene(levels []*level, first int) *playScene {
+func newPlayScene(levels []*level, first int, snd *audio) *playScene {
 	s := &playScene{
 		levels: levels,
+		snd:    snd,
 		rng:    rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
 		round:  newRound(first),
 		speed:  normalSpeed,
@@ -108,6 +110,7 @@ func newPlayScene(levels []*level, first int) *playScene {
 			"[P]        Continue",
 			"[R]        Give up: lose a life",
 			"[+] [-]    Speed",
+			"[CTRL+A]   Sound on and off",
 			"[Q]        Quit",
 		)),
 	}
@@ -139,6 +142,9 @@ func newPlayScene(levels []*level, first int) *playScene {
 		newQuitSprite(), s.control, s.field, s.effects, s.pauseDlg, s.endDlg)
 	return s
 }
+
+// OnDeactivate implements [ghostplay.Scene].
+func (s *playScene) OnDeactivate() { s.snd.stop(0) }
 
 // controlSprite calls the scene on each frame and draws the HUD.
 type controlSprite struct {
@@ -185,6 +191,8 @@ func (s *playScene) update(ctx ghostplay.SceneObjectContext) {
 		}
 	}
 	s.pauseDlg.SetVisible(s.paused)
+	// In all other phases the player doesn't fall anymore, or not yet.
+	s.snd.loopFall(s.phase == phasePlay && !s.paused && s.world.player.falling)
 }
 
 // advance runs a tick when it is time for one. It never runs more than one, so that the game doesn't
@@ -213,8 +221,9 @@ func (s *playScene) advance(ctx ghostplay.SceneObjectContext, delta time.Duratio
 	}
 }
 
-// show starts the effects for an event.
+// show starts the sound and the effects for an event.
 func (s *playScene) show(ctx ghostplay.SceneObjectContext, e event) {
+	s.snd.playEvent(e.kind)
 	switch e.kind {
 	case evYam:
 		img := ghostplay.ImageFromPixels(ghostplay.StyledString(fmt.Sprintf("+%d", e.points()), yamPx.Fg))
@@ -233,9 +242,14 @@ func (s *playScene) show(ctx ghostplay.SceneObjectContext, e event) {
 }
 
 func (s *playScene) press(key ghostplay.KeyboardKey) {
+	if key == ghostplay.KeyCtrlA {
+		s.snd.toggle()
+		return
+	}
 	if s.phase == phaseOver {
 		if key == ghostplay.KeySpace || key == ghostplay.KeyEnter {
 			s.isLeaving = true
+			s.snd.stop(fadeTime)
 			s.fadeOutThen(func(ctx ghostplay.SceneObjectContext) { ctx.DeleteAndSwitchScene("title") })
 		}
 		return
@@ -257,6 +271,7 @@ func (s *playScene) press(key ghostplay.KeyboardKey) {
 		return
 	case ghostplay.KeyLoR, ghostplay.KeyUpR:
 		if s.phase == phasePlay { // Before that, there is nothing to restart.
+			s.snd.playEvent(evPlayerDied)
 			s.die()
 		}
 		return
@@ -322,6 +337,7 @@ func (s *playScene) afterDeath(ghostplay.SceneObjectContext) {
 	if s.round.lives > 0 {
 		s.startLevel()
 	} else {
+		s.snd.play(s.snd.lost)
 		s.end("GAME OVER", lostColor)
 	}
 }
@@ -330,6 +346,7 @@ func (s *playScene) afterWin(ghostplay.SceneObjectContext) {
 	if s.round.level < len(s.levels) {
 		s.startLevel()
 	} else {
+		s.snd.play(s.snd.won)
 		s.end("YOU WIN!", openDoorPx.Fg)
 	}
 }
@@ -343,6 +360,7 @@ func (s *playScene) end(title string, color ghostplay.Color) {
 		fmt.Sprintf("Level      %d of %d", s.number, len(s.levels)),
 		"",
 		"[SPACE]    Title screen",
+		"[CTRL+A]   Sound on and off",
 		"[Q]        Quit",
 	))
 	s.endDlg.SetVisible(true)
@@ -360,4 +378,8 @@ func (s *playScene) drawHUD(ctx ghostplay.SceneObjectContext) {
 	text := fmt.Sprintf("Score %06d     Yams %3d     Lives %3d     Level %2d/%d     Speed %d/%d",
 		s.round.score, s.world.yamsLeft, s.round.lives, s.number, len(s.levels), s.speed+1, len(speeds))
 	c.DrawPixels(ghostplay.StyledString(text, playerPx.Fg), x+1, y+1, 0)
+	if !s.snd.on {
+		const off = "Sound off"
+		c.DrawPixels(ghostplay.StyledString(off, solidPx.Fg), x+fieldW-len(off)-1, y+1, 0)
+	}
 }
