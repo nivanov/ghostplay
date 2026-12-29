@@ -56,7 +56,7 @@ type FadeShimmerLogoOptions struct {
 
 	FadeIn   time.Duration // Duration of the fade in. If it is 0, it is 2 seconds.
 	FadeOut  time.Duration // Duration of the fade out. If it is 0, it is 1 second.
-	KeyFrame int           // How often the colors change, in frames. If it is 0, it is 2.
+	KeyFrame int           // How often the colors change, in frames. If it is 0, it is 2.5 on average.
 }
 
 // NewFadeShimmerLogoScene returns a scene that shows the GhostPlay logo in the center for a few

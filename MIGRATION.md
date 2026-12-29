@@ -909,7 +909,7 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 ### CPFadeShimmerLogoScene
 
 - `new CPFadeShimmerLogoScene(id, dim, bgPx, colors, nextSc)` is `scenes.NewFadeShimmerLogoScene(id, scenes.FadeShimmerLogoOptions{Dim: dim, BgPx: bgPx, Colors: colors, NextScene: nextSc})`. It returns a `*ghostplay.BaseScene`.
-- `fadeInMs`, `fadeOutMs` and `shimmerKeyFrame` are `FadeIn`, `FadeOut` and `KeyFrame`. 0 means the default value, which is the same as in Scala.
+- `fadeInMs`, `fadeOutMs` and `shimmerKeyFrame` are `FadeIn`, `FadeOut` and `KeyFrame`. 0 means the default value, which is the same as in Scala, except for `KeyFrame`: the colors change every 2.5 frames on average instead of every 2, because the user wanted a shimmer that is 20% slower.
 - The logo is the one of GhostPlay instead of CosPlay. It is 62 characters wide.
 - Not ported: `skipFn`, which is public in Scala, but only the shimmer shader of the scene uses it.
 - The sprite with the logo and the shimmer shader is in `logo.go`, because `CPSlideShimmerLogoScene` uses the same one.
@@ -943,7 +943,7 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 ### CPSlideShimmerLogoScene
 
 - `new CPSlideShimmerLogoScene(id, dim, bgPx, colors, nextSc)` is `scenes.NewSlideShimmerLogoScene(id, scenes.SlideShimmerLogoOptions{Dim: dim, BgPx: bgPx, Colors: colors, NextScene: nextSc})`.
-- `slideInMs`, `slideInDir`, `slideOutMs`, `slideOutDir` and `shimmerKeyFrame` are `SlideIn`, `SlideInDir`, `SlideOut`, `SlideOutDir` and `KeyFrame`. The zero values mean the defaults, which are the same as in Scala.
+- `slideInMs`, `slideInDir`, `slideOutMs`, `slideOutDir` and `shimmerKeyFrame` are `SlideIn`, `SlideInDir`, `SlideOut`, `SlideOutDir` and `KeyFrame`. The zero values mean the defaults, which are the same as in Scala, except for `KeyFrame`. See CPFadeShimmerLogoScene.
 - For the logo and `skipFn` see CPFadeShimmerLogoScene.
 - There is no Scala test.
 

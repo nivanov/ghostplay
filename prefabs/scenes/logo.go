@@ -38,22 +38,37 @@ import (
 */
 
 // newLogo returns a sprite with the logo in the center. It shimmers with the given colors, which
-// change every keyFrame frames, or every 2 frames if keyFrame is 0.
+// change every keyFrame frames, or every 2.5 frames on average if keyFrame is 0.
 func newLogo(
 	bgPx ghostplay.Pixel, colors []ghostplay.Color, keyFrame int, in, out ghostplay.Shader,
 ) *ghostplay.CenteredImageSprite {
-	shimmer := shaders.NewShimmerShader(shaders.ShimmerOptions{
+	shader := shaders.NewShimmerShader(shaders.ShimmerOptions{
 		Colors:    colors,
-		KeyFrame:  cmp.Or(keyFrame, 2),
+		KeyFrame:  cmp.Or(keyFrame, 5),
 		AutoStart: true,
 		Skip: func(zpx ghostplay.ZPixel, _, _ int) bool {
 			return zpx.Px.Char == ' ' || zpx.Px == bgPx
 		},
 	})
+	var shimmer ghostplay.Shader = shader
+	if keyFrame == 0 {
+		shimmer = defaultShimmer{shader}
+	}
 	return ghostplay.NewCenteredImageSprite(logoImage(bgPx), ghostplay.CenterBoth, ghostplay.SpriteOptions{
 		ID:      "logo",
 		Shaders: []ghostplay.Shader{shimmer, in, out},
 	})
+}
+
+// defaultShimmer is a shimmer shader with a key frame of 5 that also changes the colors in between,
+// so they change after 3 and 2 frames in turn. A key frame of 2 is too fast, and 3 is too slow.
+type defaultShimmer struct{ *shaders.ShimmerShader }
+
+func (s defaultShimmer) Render(ctx ghostplay.SceneObjectContext, objRect ghostplay.Rect, inCamera bool) {
+	if ctx.Frame()%5 == 3 {
+		s.Start() // Picks new colors.
+	}
+	s.ShimmerShader.Render(ctx, objRect, inCamera)
 }
 
 // logoImage returns the logo in the background color of bgPx, so it is invisible without a shader.

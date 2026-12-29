@@ -34,17 +34,20 @@ import "github.com/nivanov/ghostplay"
 
 const (
 	doorW       = 2 * cellW
-	unlockTime  = 8  // Frames for which the lock flashes before the panels move.
-	slideTime   = 22 // Frames in which the panels slide into the wall.
-	signX       = doorW + 2
-	beamH       = 14 // Length of the light below the open door, in rows.
-	beaconTicks = 90 // Frames between the waves of the open door.
+	unlockTime  = 8         // Frames for which the lock flashes before the panels move.
+	slideTime   = 22        // Frames in which the panels slide into the wall.
+	signX       = doorW + 2 // Of the sign beside the open door.
+	neonW       = 8         // Width of the sign in the place of the locked door.
+	beamH       = 14        // Length of the light below the open door, in rows.
+	beaconTicks = 90        // Frames between the waves of the open door.
 )
 
-// The signs beside the door have the same width.
 var (
-	closedSign = [cellH]string{"  EXIT  ", " LOCKED "}
-	openSign   = [cellH]string{"  EXIT  ", " <<<<<< "}
+	neonSign = [cellH][neonW]rune{
+		{'╭', ' ', 'E', 'X', 'I', 'T', ' ', '╮'},
+		{'╰', 'L', 'O', 'C', 'K', 'E', 'D', '╯'},
+	}
+	openSign = [cellH]string{"  EXIT  ", " <<<<<< "}
 )
 
 var (
@@ -54,20 +57,23 @@ var (
 	panelFg   = rgb{0.66, 0.70, 0.76}
 	panelBg   = rgb{0.27, 0.30, 0.35}
 	frameBg   = rgb{0.12, 0.13, 0.16}
-	lockColor = rgb{1.00, 0.28, 0.22}
+	neonText  = rgb{1.00, 0.42, 0.36}
+	neonTube  = rgb{0.95, 0.08, 0.10} // The frame.
+	neonBg    = rgb{0.20, 0.02, 0.03}
 	exitColor = rgb{0.35, 1.00, 0.50}
 	glowColor = rgb{0.92, 1.00, 0.94}
-	lockLight = rgb{0.50, 0.10, 0.07}
+	neonLight = rgb{1.10, 0.10, 0.09}
 )
 
 // doorGap returns how far the door is open, from 0 to 1. frames is the time since the last yam was taken,
-// and 0 if the door is closed.
+// and 0 if the door is locked.
 func doorGap(frames int) float32 {
 	p := min(max(float32(frames-unlockTime)/slideTime, 0), 1)
 	return p * p * (3 - 2*p)
 }
 
-// doorLook returns a character of the door: two steel panels with a lock, and a portal behind them.
+// doorLook returns a character of the door after the last yam was taken: two steel panels with a lock,
+// and a portal behind them. Before that, there is only the neon sign.
 func doorLook(x, y, frames, tick int) (ch rune, fg, bg rgb) {
 	t := tick / lightTicks
 	// The portal, with an arrow that moves up.
@@ -102,13 +108,10 @@ func doorLook(x, y, frames, tick int) (ch rune, fg, bg rgb) {
 	return ch, fg, panelBg.scale(1.15 - 0.3*fy)
 }
 
-// lampColor returns the color of a lamp of the door: red while it is closed, then green. The lamps with
-// a higher index are a bit later.
+// lampColor returns the color of a lamp of the door. The lamps with a higher index are a bit later.
 func lampColor(frames, i, tick int) rgb {
 	t := tick / lightTicks
 	switch {
-	case frames == 0:
-		return lockColor.scale(0.85 + 0.15*sin(float32(t)*0.3))
 	case frames <= unlockTime && frames/2%2 == 0:
 		return glowColor
 	case (t+i)%3 == 0:
@@ -118,7 +121,18 @@ func lampColor(frames, i, tick int) rgb {
 	}
 }
 
-// drawDoor draws the door, its lamps and the sign. The lamps and the sign are only on solid walls.
+// neonPower returns the brightness of the neon sign. It hums, and sometimes it stutters. t is in lightTicks.
+func neonPower(t int) float32 {
+	switch t % 90 {
+	case 0, 1, 4:
+		return 0.45
+	default:
+		return 0.94 + 0.06*sin(float32(t)*0.8)
+	}
+}
+
+// drawDoor draws the neon sign while the door is locked. Then it draws the door, its lamps and the other
+// sign. The lamps and that sign are only on solid walls.
 func (s *fieldShader) drawDoor(c *ghostplay.Canvas, dim float32) {
 	w, tick := s.scene.world, s.scene.fx.tick
 	if w.doorX < 0 {
@@ -141,16 +155,26 @@ func (s *fieldShader) drawDoor(c *ghostplay.Canvas, dim float32) {
 		}
 		c.DrawPixel(zpx.Px, cx, cy, zpx.Z)
 	}
+	if s.doorFrames == 0 {
+		x0 := min(max((doorW-neonW)/2, -left), fieldW-neonW-left) // The door is in the center, if there is room.
+		power := neonPower(tick / lightTicks)
+		for y, line := range neonSign {
+			for i, ch := range line {
+				fg := neonText
+				if i == 0 || i == neonW-1 {
+					fg = neonTube
+				}
+				draw(x0+i, y, ch, fg.scale(power), neonBg.scale(power))
+			}
+		}
+		return
+	}
 	isSolid := func(x int) bool {
 		x += left
 		return x >= 0 && x < fieldW && w.cells[x/cellW][0] == cellSolid
 	}
 
-	sign := closedSign
-	if s.doorFrames > 0 {
-		sign = openSign
-	}
-	hasSign := isSolid(signX) && isSolid(signX+len(sign[0])-1)
+	hasSign := isSolid(signX) && isSolid(signX+len(openSign[0])-1)
 	for y := range cellH {
 		for x := range doorW {
 			ch, fg, bg := doorLook(x, y, s.doorFrames, tick)
@@ -164,9 +188,9 @@ func (s *fieldShader) drawDoor(c *ghostplay.Canvas, dim float32) {
 		if !hasSign {
 			continue
 		}
-		for i, ch := range sign[y] {
+		for i, ch := range openSign[y] {
 			fg := lampColor(s.doorFrames, i, tick)
-			if y == 0 && s.doorFrames > 0 { // Only the arrows run.
+			if y == 0 { // Only the arrows run.
 				fg = exitColor
 			}
 			draw(signX+i, y, ch, fg, frameBg)
@@ -174,7 +198,8 @@ func (s *fieldShader) drawDoor(c *ghostplay.Canvas, dim float32) {
 	}
 }
 
-// addDoorLight adds the light of the door. When it is open, a beam falls into the cave.
+// addDoorLight adds the light of the neon sign or the door. When the door is open, a beam falls into the
+// cave. tick is in lightTicks.
 func (s *fieldShader) addDoorLight(tick int) {
 	w, m := s.scene.world, &s.light
 	if w.doorX < 0 {
@@ -182,7 +207,7 @@ func (s *fieldShader) addDoorLight(tick int) {
 	}
 	center := float32(w.doorX*cellW) + doorW/2
 	if s.doorFrames == 0 {
-		m.add(center, 1, 12, lockLight.scale(0.85+0.15*sin(float32(tick)*0.3)))
+		m.add(center, 1, 16, neonLight.scale(neonPower(tick)))
 		return
 	}
 	gap := doorGap(s.doorFrames)

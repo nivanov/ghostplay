@@ -103,7 +103,7 @@ func TestDoorLook(t *testing.T) {
 	for _, tt := range []struct {
 		frames int
 		want   string
-	}{{0, closed}, {unlockTime, closed}, {unlockTime + slideTime, open}, {1000, open}} {
+	}{{1, closed}, {unlockTime, closed}, {unlockTime + slideTime, open}, {1000, open}} {
 		if got := text(tt.frames); got != tt.want {
 			t.Errorf("%d frames: %q, want %q", tt.frames, got, tt.want)
 		}
@@ -117,9 +117,10 @@ func TestDoorOnScreen(t *testing.T) {
 	s, ctx := newTestScene(t)
 	lockGuards(s.world)
 	ctx.wait(second)
-	wantArea(t, ctx.canvas, 1, 0, "*=][=*:  EXIT  :", "*=][=*: LOCKED :")
+	wantArea(t, ctx.canvas, 0, 0, "╭ EXIT ╮::", "╰LOCKED╯::") // Without a door.
 	s.world.doorOpen = true
 	ctx.wait(1)
+	wantArea(t, ctx.canvas, 0, 0, ":*=][=*:  EXIT  :", ":*=][=*: <<<<<< :")
 	ctx.wantText(t, ": <<<<<< :")
 	ctx.wait(unlockTime + slideTime)
 	if line := canvasText(ctx.canvas)[0]; strings.Contains(line, "][") {

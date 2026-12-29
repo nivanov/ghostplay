@@ -13,7 +13,8 @@ Decided by the user on 2026-12-29:
 | Lava and exit | As in LAND: lava flows and kills, and the door opens when all yams are taken. |
 | Guards | 2, from the gaps in the top row, with the AI of the 1983 game. They take yams. |
 | Closed hole | Kills the player or the guard in it. |
-| Other rules | From the 1983 game where the maps allow it: score, 5 lives, guard speed. |
+| Other rules | From the 1983 game where the maps allow it: score, 5 lives. |
+| Guard speed | 1/3 of the player's speed, as in LAND. Changed after the first play test: before, it was 1/2, from the 1983 game. |
 | Terminal | 112x34 is acceptable. The field needs only 100x34, so that is the minimum. |
 | Movement keys | The player keeps running until another key is pressed. No key releases, no engine change for them. |
 | Blocked direction | A key for a direction that isn't possible stops the player at the next cell. Changed after the first play test: before, the player kept running and turned at the first chance. |
@@ -125,12 +126,12 @@ The player dies when both of their cells are lava. A guard is killed and reborn.
 
 ### Exit
 
-The door is in row 0, above a ladder. When the last yam is gone, the door opens. The level is complete when the player goes up into the open door.
+The door is in row 0, above a ladder. Until all yams are taken, there is only a red neon sign, "EXIT LOCKED", in its place. When the last yam is gone, the door opens. The level is complete when the player goes up into the open door.
 
 ### Guards
 
 - There are 2 guards. They start in row 0 at columns 15 and 30. The two cells there are empty in every map, whatever the file has.
-- Speed: on each tick one of the guards moves 1 step, in turns. So a guard is half as fast as the player. A guard that is being reborn uses up its turn.
+- Speed: in every 3 ticks, each guard moves 1 step: the first guard in the first tick, the second one in the second, and none in the third. So a guard has 1/3 of the speed of the player. A guard that is being reborn uses up its turn.
 - A guard is a wall for the other guard.
 - The player dies when a guard is at most 2 columns and 1 row away. A guard that is being reborn is harmless.
 - A killed guard is reborn at its own start position, and moves after 8 ticks.
@@ -198,12 +199,12 @@ The engine uses Ctrl-Q and F12. A key that is pressed between two ticks is kept 
 
 ### Cells
 
-First draft. `.` is a transparent cell here. Ladder and door are 2 cells wide. Brick, solid and lava cells also have a background color.
+First draft. `.` is a transparent cell here. Ladder and door are 2 cells wide. The sign of the locked exit is 4 cells wide, with the place of the door in the center. Brick, solid and lava cells also have a background color.
 
 ```
-brick   solid   floor   yam    lava    ladder   door closed   door open
-_|      ::      ==      ..     ~^      |--|     =][=          ./\.
-|_      ::      ..      ()     ^~      |--|     =][=          ./\.
+brick   solid   floor   yam    lava    ladder   exit locked   door open
+_|      ::      ==      ..     ~^      |--|     ╭ EXIT ╮      ./\.
+|_      ::      ..      ()     ^~      |--|     ╰LOCKED╯      ./\.
 ```
 
 The 4 lava phases are `~^`, `^~`, `~~` and `^^` in the upper row, and the next phase in the lower row.
@@ -216,7 +217,7 @@ The 4 lava phases are `~^`, `^~`, `~~` and `^^` in the upper row, and the next p
 | Ladder | nearly white left rail, darker right rail, darkest rungs | none |
 | Lava | yellow | orange red |
 | Yam | bright yellow | none |
-| Door | gray with a red lock when closed, white and green when open | dark gray when closed, green when open |
+| Exit | red neon sign when locked, white and green door when open | very dark red when locked, green when open |
 | Player | white | none |
 | Guard | light magenta | none |
 | Guard with a yam | violet, also its light | none |

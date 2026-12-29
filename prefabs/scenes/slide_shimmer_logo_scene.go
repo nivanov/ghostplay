@@ -57,7 +57,7 @@ type SlideShimmerLogoOptions struct {
 	SlideInDir  shaders.SlideDirection // Left to right by default.
 	SlideOut    time.Duration          // Duration of the slide out. If it is 0, it is 1 second.
 	SlideOutDir shaders.SlideDirection // Left to right by default.
-	KeyFrame    int                    // How often the colors change, in frames. If it is 0, it is 2.
+	KeyFrame    int                    // How often the colors change, in frames. If it is 0, it is 2.5 on average.
 }
 
 // NewSlideShimmerLogoScene returns a scene that shows the GhostPlay logo in the center for a few

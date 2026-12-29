@@ -180,17 +180,17 @@ func TestScanRating(t *testing.T) {
 	}
 }
 
-// Each guard moves in every second tick, so it is half as fast as the player.
+// Each guard moves in every third tick, so it has 1/3 of the speed of the player.
 func TestGuardSpeed(t *testing.T) {
 	w := newTestWorld(t, "GG            PP")
-	for i, want := range []int{3, 3, 4, 4, 5} {
+	for i, want := range []int{3, 3, 3, 4, 4, 4, 5} {
 		if w.tick(actNone); w.guards[0].px != want {
 			t.Errorf("tick %d: px = %d, want %d", i+1, w.guards[0].px, want)
 		}
 	}
 	w = newTestWorld(t, "PP            GG")
 	w.guards[0], w.guards[1] = w.guards[1], w.guards[0]
-	for i, want := range []int{30, 29, 29, 28} {
+	for i, want := range []int{30, 29, 29, 29, 28} {
 		if w.tick(actNone); w.guards[1].px != want {
 			t.Errorf("tick %d: px = %d, want %d", i+1, w.guards[1].px, want)
 		}
@@ -231,8 +231,8 @@ func TestGuardIsWallForGuard(t *testing.T) {
 
 func TestGuardKillsPlayer(t *testing.T) {
 	w := newTestWorld(t, "GG  PP") // 6 columns.
-	kinds := play(w, actNone, 11)
-	if w.state != stateDied || !slices.Equal(kinds, []eventKind{evPlayerDied}) || w.ticks != 11 {
+	kinds := play(w, actNone, 16)
+	if w.state != stateDied || !slices.Equal(kinds, []eventKind{evPlayerDied}) || w.ticks != 16 {
 		t.Errorf("state = %v, events = %v, tick %d", w.state, kinds, w.ticks)
 	}
 	for _, tt := range []struct {
@@ -258,7 +258,7 @@ func TestGuardTakesAndDropsYam(t *testing.T) {
 		"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
 	)
 	g := &w.guards[0]
-	if kinds := play(w, actNone, 7); !slices.Equal(kinds, []eventKind{evGuardYam}) || !g.hasYam || w.cells[4][12] != cellEmpty {
+	if kinds := play(w, actNone, 10); !slices.Equal(kinds, []eventKind{evGuardYam}) || !g.hasYam || w.cells[4][12] != cellEmpty {
 		t.Fatalf("events = %v, guard = %+v", kinds, g)
 	}
 	if g.yamSteps < minYamSteps || g.yamSteps > maxYamSteps || w.yamsLeft != 1 {
@@ -266,24 +266,24 @@ func TestGuardTakesAndDropsYam(t *testing.T) {
 	}
 	g.yamSteps = 3
 	x := g.x()
-	play(w, actNone, 11)
+	play(w, actNone, 16)
 	if !g.hasYam || g.yamSteps != 1 {
 		t.Fatalf("guard = %+v", g)
 	}
-	if kinds := play(w, actNone, 2); !slices.Equal(kinds, []eventKind{evGuardDrop}) || g.hasYam {
+	if kinds := play(w, actNone, 3); !slices.Equal(kinds, []eventKind{evGuardDrop}) || g.hasYam {
 		t.Fatalf("events = %v, guard = %+v", kinds, g)
 	}
 	drop := x + 3
 	if w.cells[drop][12] != cellYam || w.yamsLeft != 1 {
 		t.Errorf("no yam at %d: %q", drop, row(w, 12, 20))
 	}
-	play(w, actNone, 40) // It doesn't take the yam again while it goes away.
+	play(w, actNone, 60) // It doesn't take the yam again while it goes away.
 	if g.hasYam || g.hasDropped || w.cells[drop][12] != cellYam {
 		t.Errorf("guard = %+v", g)
 	}
 	// It takes it again when it comes back.
 	w.player.actor = newActor(1, 12)
-	if kinds := play(w, actNone, 60); !slices.Contains(kinds, evGuardYam) {
+	if kinds := play(w, actNone, 90); !slices.Contains(kinds, evGuardYam) {
 		t.Errorf("events = %v, want a yam", kinds)
 	}
 }

@@ -34,6 +34,7 @@ const (
 	minYamSteps = 24
 	maxYamSteps = 74
 	rebornTicks = 8
+	guardTicks  = 3 // Time between two steps of a guard.
 )
 
 // guard is an actor that runs after the player.
@@ -52,9 +53,13 @@ type guard struct {
 
 func newGuard(startX int) guard { return guard{actor: newActor(startX, 0), startX: startX} }
 
-// moveGuards moves one of the guards by one step. They take turns.
+// moveGuards moves one of the guards by one step, or none in the last tick of guardTicks. So the guards
+// have 1/3 of the speed of the player, as in LAND.
 func (w *world) moveGuards() {
-	i := (w.ticks - 1) % len(w.guards)
+	i := (w.ticks - 1) % guardTicks
+	if i >= len(w.guards) {
+		return
+	}
 	if g := &w.guards[i]; g.reborn == 0 {
 		w.moveGuard(g, &w.guards[1-i])
 	}
