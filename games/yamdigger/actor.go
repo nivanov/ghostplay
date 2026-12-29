@@ -206,6 +206,11 @@ func (w *world) canGoDown(x, y int) bool {
 	return w.cells[x][y+1].is(isLadder) && w.cells[x+1][y+1].is(isLadder)
 }
 
+// canDrop reports whether an actor can let go of the lower end of a ladder.
+func (w *world) canDrop(x, y int) bool {
+	return w.isOnLadder(x, y) && !w.cells[x][y+1].is(holdsActor) && !w.cells[x+1][y+1].is(holdsActor)
+}
+
 // route returns the direction in which an actor has to move to go to d, or dirNone if it can't. It is
 // d or, for an actor that is 1 cell beside the ladder that it wants to climb, the way to the ladder.
 func (w *world) route(x, y int, d direction) direction {

@@ -300,10 +300,34 @@ func TestLadderEnds(t *testing.T) {
 	w.player.actor = newActor(1, 12)
 	play(w, actUp, 5) // Half a brick above is enough.
 	wantAt(t, w, 1, 12)
-	play(w, actDown, 10) // It isn't possible to jump off.
-	wantAt(t, w, 1, 12)
 	play(w, actRight, 20)
 	wantAt(t, w, 3, 14)
+}
+
+func TestDropFromLadder(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		rows []string
+		x, y int // At the start.
+		want int // Row at the end.
+	}{
+		{"both halves", []string{"[]  ", "    ", "    "}, 1, 12, 14},
+		{"one half", []string{" [] ", "$   ", "    "}, 1, 12, 14},
+		{"climbs down first", []string{"[]  ", "[]  ", "    ", "    "}, 1, 11, 14},
+		{"through a floor", []string{"[]  ", "    ", "    ", "^^^^", "    "}, 1, 10, 14},
+		{"onto a floor", []string{"[]  ", "    ", "^^^^"}, 1, 12, 13},
+		{"brick below", []string{"[]  ", "%   ", "    "}, 1, 12, 12},
+		{"floor below", []string{"[]  ", " ^  ", "    "}, 1, 12, 12},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			w := newTestWorld(t, tt.rows...)
+			w.player.actor = newActor(tt.x, tt.y)
+			play(w, actNone, 10)
+			wantAt(t, w, tt.x, tt.y) // The ladder holds the player without a key.
+			play(w, actDown, 40)
+			wantAt(t, w, tt.x, tt.want)
+		})
+	}
 }
 
 func TestHalfLadder(t *testing.T) {

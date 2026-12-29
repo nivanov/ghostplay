@@ -107,6 +107,13 @@ func Analyze(l *Level) (Result, error) {
 	return r, nil
 }
 
+// Proof returns why nobody can win the map, or "" if there is no proof. It is fast, because it doesn't play.
+func Proof(l *Level) string {
+	var v View
+	l.Start(1).Look(&v)
+	return findProof(l, &v)
+}
+
 // check plays the win from the start of the level, only with its keys.
 func (r *Result) check(l *Level) error {
 	g := l.Start(r.Seed)

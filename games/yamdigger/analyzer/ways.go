@@ -210,7 +210,13 @@ func (w *ways) addMoves(g *Grid, x, y, from int) int {
 			add(cellID(x, y-1), costRow)
 		}
 	}
-	if belowL.isLadder() && belowR.isLadder() {
+	switch {
+	case belowL.isLadder() && belowR.isLadder():
+		add(cellID(x, y+1), costRow)
+	case !l.isLadder() && !r.isLadder() || belowL.holds() && belowL != Brick || belowR.holds() && belowR != Brick:
+	case belowL == Brick || belowR == Brick:
+		addShaft(cellID(x, y+1), y+1, belowL, belowR)
+	default: // The player lets go of the ladder.
 		add(cellID(x, y+1), costRow)
 	}
 	return n

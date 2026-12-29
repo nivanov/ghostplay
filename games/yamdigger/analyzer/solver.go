@@ -541,7 +541,7 @@ func (w *walker) keys(v *View) []Key {
 	if l == LadderLeft && r == LadderRight {
 		keys = append(keys, KeyUp)
 	}
-	if belowL == LadderLeft && belowR == LadderRight {
+	if belowL == LadderLeft && belowR == LadderRight || !belowL.holds() && !belowR.holds() {
 		keys = append(keys, KeyDown)
 	}
 	return keys

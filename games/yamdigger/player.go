@@ -147,4 +147,7 @@ func (w *world) startMove() {
 		return
 	}
 	p.dir = w.route(x, y, p.want)
+	if p.dir == dirNone && p.want == dirDown && w.canDrop(x, y) {
+		p.dir = dirDown // The fall starts in the next cell.
+	}
 }

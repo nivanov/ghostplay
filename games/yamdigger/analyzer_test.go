@@ -18,6 +18,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"math/rand/v2"
 	"testing"
@@ -135,7 +136,25 @@ func analyzerLevel(l *level) *analyzer.Level {
 	}
 }
 
+var analyze = flag.Bool("analyze", false, "search for wins in all levels, on all CPU cores and for many minutes")
+
+// This is only a check for a proof, and doesn't search for wins.
+func TestLevelsAreNotImpossible(t *testing.T) {
+	levels, err := embeddedLevels()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range levels {
+		if reason := analyzer.Proof(analyzerLevel(l)); reason != "" {
+			t.Errorf("%s: %s", l.name, reason)
+		}
+	}
+}
+
 func TestAnalyzeLevels(t *testing.T) {
+	if !*analyze {
+		t.Skip("needs -analyze")
+	}
 	levels, err := embeddedLevels()
 	if err != nil {
 		t.Fatal(err)

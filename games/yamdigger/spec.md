@@ -18,6 +18,7 @@ Decided by the user on 2026-12-29:
 | Movement keys | The player keeps running until another key is pressed. No key releases, no engine change for them. |
 | Blocked direction | A key for a direction that isn't possible stops the player at the next cell. Changed after the first play test: before, the player kept running and turned at the first chance. |
 | Sounds | Effects are generated with a script. Title music, win and game over are copied from the other games. The music of the levels is `gameplay_loop.wav`. |
+| Letting go of a ladder | The player can drop from the lower end of a ladder with Down. Added after the first play test: the rule of LAND was missing. The guards don't do it. |
 | Proof of the levels | A recorded win with the real rules and guards for each of the 15 maps. |
 | Run | All 5 milestones without a stop. The user plays the game at the end. |
 | Git | Local branch `yamdigger`, one commit per milestone, no push. |
@@ -89,7 +90,7 @@ These rules are the same for the player and the guards. "Both cells" are the two
 - **Fall:** a standing actor starts to fall if both cells below are empty, yams, lava or holes, and none of its own cells is a ladder. A fall continues until a cell below is solid, a brick or a ladder. Floors don't stop it. An actor that is in lava with both cells doesn't fall further. A fall is never harmful by itself.
 - **Left and right:** possible if the next cell isn't solid or a brick.
 - **Up:** possible if both cells are a ladder, and no cell above is solid or a brick. The closed door also blocks.
-- **Down:** possible if both cells below are a ladder.
+- **Down:** possible if both cells below are a ladder. The player can also let go of the lower end of a ladder, as in LAND: if one of the player's cells is a ladder and both cells below are empty, yams, lava or holes, the player goes down 1 cell and falls from there. Maps 1, 2, 7 and 14 can't be won without this.
 - An actor that wants to go up or down and is 1 cell beside a ladder is moved to the ladder first.
 
 For the player:
