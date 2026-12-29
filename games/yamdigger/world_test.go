@@ -518,7 +518,7 @@ func BenchmarkTick(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
-	start := newWorld(levels[0], rand.New(rand.NewPCG(1, 2)))
+	start := newWorld(levels[numWarmups], rand.New(rand.NewPCG(1, 2)))
 	w := start.clone()
 	b.ReportAllocs()
 	for i := range b.N {

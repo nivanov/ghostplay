@@ -125,13 +125,14 @@ func (c *testContext) wantText(t *testing.T, want string) {
 	}
 }
 
+// newTestScene returns a scene that starts with the first LAND map.
 func newTestScene(t *testing.T) (*playScene, *testContext) {
 	t.Helper()
 	levels, err := embeddedLevels()
 	if err != nil {
 		t.Fatal(err)
 	}
-	return newTestSceneOf(t, levels, fieldW, fieldH+hudH)
+	return newTestSceneOf(t, levels[numWarmups:], fieldW, fieldH+hudH)
 }
 
 func newTestSceneOf(t *testing.T, levels []*level, w, h int) (*playScene, *testContext) {
@@ -526,5 +527,33 @@ func TestTitleScene(t *testing.T) {
 			t.Errorf("next scene = %q, want play", ctx.next)
 		}
 		s.OnDeactivate()
+	}
+}
+
+func TestStatusLineIsCentered(t *testing.T) {
+	levels, err := embeddedLevels()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range []int{fieldW, fieldW + 20} {
+		s, ctx := newTestSceneOf(t, levels, w, fieldH+hudH)
+		check := func(first, last string) {
+			t.Helper()
+			ctx.wait(1)
+			lines := canvasText(ctx.canvas)
+			line := lines[len(lines)-1]
+			text := strings.TrimLeft(line, " ")
+			left := len(line) - len(text)
+			if right := w - len(line); right < left || right > left+1 {
+				t.Errorf("width %d: %d columns to the left and %d to the right of %q", w, left, right, text)
+			}
+			if !strings.HasPrefix(text, first) || !strings.HasSuffix(text, last) {
+				t.Errorf("width %d: the status line is %q", w, text)
+			}
+		}
+		s.snd.on = true
+		check("Score ", "Space - Menu")
+		s.snd.on = false
+		check("Score ", "Sound off")
 	}
 }

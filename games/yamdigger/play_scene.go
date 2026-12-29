@@ -494,11 +494,30 @@ func (s *playScene) drawHUD(ctx ghostplay.SceneObjectContext) {
 	c := ctx.Canvas()
 	x, y := fieldOrigin(c)
 	y += fieldH
-	if !s.snd.on {
-		const off = "Sound off"
-		c.DrawPixels(ghostplay.StyledString(off, solidPx.Fg), x+fieldW-len(off)-1, y+1, bubbleZ)
+	type part struct {
+		label, value string
+		color        ghostplay.Color
+	}
+	// drawLine draws the status line in the center below the field.
+	drawLine := func(z int, parts ...part) {
+		const gap = 4 // So narrow that all parts fit on the line.
+		if !s.snd.on {
+			parts = append(parts, part{"", "Sound off", solidPx.Fg})
+		}
+		w := gap * (len(parts) - 1)
+		for _, p := range parts {
+			w += len(p.label) + len(p.value)
+		}
+		px := x + (fieldW-w)/2
+		for _, p := range parts {
+			c.DrawPixels(ghostplay.StyledString(p.label, solidPx.Fg), px, y+1, z)
+			px += len(p.label)
+			c.DrawPixels(ghostplay.StyledString(p.value, p.color), px, y+1, z)
+			px += len(p.value) + gap
+		}
 	}
 	if s.phase == phaseOver { // The dialog has the score.
+		drawLine(bubbleZ)
 		return
 	}
 	tick := s.fx.tick / lightTicks
@@ -518,21 +537,12 @@ func (s *playScene) drawHUD(ctx ghostplay.SceneObjectContext) {
 	pop := func(px ghostplay.Pixel, color ghostplay.Color, left int) ghostplay.Color {
 		return ghostplay.MixColors(px.Fg, color, float32(left)/popTime)
 	}
-	x++
-	for _, part := range []struct {
-		label, value string
-		color        ghostplay.Color
-	}{
-		{"Score ", fmt.Sprintf("%06d", s.round.score), pop(playerPx, yamPx.Fg, s.scorePop)},
-		{"     Yams ", fmt.Sprintf("%3d", s.world.yamsLeft), pop(playerPx, yamPx.Fg, s.scorePop)},
-		{"     Lives ", fmt.Sprintf("%3d", s.round.lives), pop(playerPx, lostColor, s.livesPop)},
-		{"     Level ", fmt.Sprintf("%2d/%d", s.number, len(s.levels)), playerPx.Fg},
-		{"     Speed ", fmt.Sprintf("%d/%d", s.speed+1, len(speeds)), playerPx.Fg},
-		{"     ", "Space - Menu", keyColor},
-	} {
-		c.DrawPixels(ghostplay.StyledString(part.label, solidPx.Fg), x, y+1, 0)
-		x += len(part.label)
-		c.DrawPixels(ghostplay.StyledString(part.value, part.color), x, y+1, 0)
-		x += len(part.value)
-	}
+	drawLine(0,
+		part{"Score ", fmt.Sprintf("%06d", s.round.score), pop(playerPx, yamPx.Fg, s.scorePop)},
+		part{"Yams ", fmt.Sprintf("%3d", s.world.yamsLeft), pop(playerPx, yamPx.Fg, s.scorePop)},
+		part{"Lives ", fmt.Sprintf("%3d", s.round.lives), pop(playerPx, lostColor, s.livesPop)},
+		part{"Level ", fmt.Sprintf("%2d/%d", s.number, len(s.levels)), playerPx.Fg},
+		part{"Speed ", fmt.Sprintf("%d/%d", s.speed+1, len(speeds)), playerPx.Fg},
+		part{"", "Space - Menu", keyColor},
+	)
 }

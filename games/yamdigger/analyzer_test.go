@@ -151,6 +151,50 @@ func TestLevelsAreNotImpossible(t *testing.T) {
 	}
 }
 
+// numWarmups is the number of maps before those of LAND.
+const numWarmups = 3
+
+// TestWarmupsCanBeWon finds a win for each warm-up map, with the real rules and guards.
+func TestWarmupsCanBeWon(t *testing.T) {
+	levels, err := embeddedLevels()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range levels[:numWarmups] {
+		r, err := analyzer.Analyze(analyzerLevel(l))
+		if err != nil {
+			t.Error(err)
+		}
+		if r.Verdict != analyzer.Winnable {
+			t.Errorf("%s: %s", l.name, r.Reason)
+		}
+		t.Logf("%s: %d yams, won after %d ticks", l.name, r.Yams, r.Ticks)
+	}
+}
+
+// TestWarmupGuards checks how many guards leave their start in the warm-up maps.
+func TestWarmupGuards(t *testing.T) {
+	levels, err := embeddedLevels()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, l := range levels[:numWarmups] {
+		w := newWorld(l, rand.New(rand.NewPCG(1, 2)))
+		free := map[int]bool{}
+		for range 100 {
+			w.tick(actNone)
+			for j := range w.guards {
+				if w.guards[j].actor != newActor(guardStartX[j], 0) {
+					free[j] = true
+				}
+			}
+		}
+		if len(free) != i {
+			t.Errorf("%s: %d guards are free, want %d", l.name, len(free), i)
+		}
+	}
+}
+
 func TestAnalyzeLevels(t *testing.T) {
 	if !*analyze {
 		t.Skip("needs -analyze")

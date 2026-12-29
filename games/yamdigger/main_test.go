@@ -90,8 +90,8 @@ func TestChooseLevels(t *testing.T) {
 		}
 	}
 
-	levels, err := chooseLevels("", 15)
-	if err != nil || len(levels) != 15 {
-		t.Errorf("%d levels, %v; want the 15 maps of the game", len(levels), err)
+	levels, err := chooseLevels("", 18)
+	if err != nil || len(levels) != 18 {
+		t.Errorf("%d levels, %v; want the 18 maps of the game", len(levels), err)
 	}
 }

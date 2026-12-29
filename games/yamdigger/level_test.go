@@ -155,8 +155,13 @@ func TestEmbeddedLevels(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(levels) != 15 {
-		t.Errorf("%d levels, want 15", len(levels))
+	if len(levels) != 18 {
+		t.Fatalf("%d levels, want 18", len(levels))
+	}
+	for i, want := range []string{"1.map", "2.map", "3.map", "001.map"} {
+		if levels[i].name != want {
+			t.Errorf("level %d is %s, want %s", i+1, levels[i].name, want)
+		}
 	}
 	for _, l := range levels {
 		if l.doorX != 1 || l.yams == 0 {

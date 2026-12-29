@@ -49,11 +49,11 @@ There is also Yam Digger, which has no picture yet: `go run ./games/yamdigger`. 
 | Snake | Eat 100 yams without biting yourself or the border | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> turn | 80x24 |
 | Pong | Get 10 points before the computer does | <kbd>Enter</kbd> start, <kbd>Space</kbd> serve, <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd> move | 80x24, or 80x37 to see the whole title screen |
 | Macarena | Get everybody dancing | <kbd>1</kbd> to <kbd>5</kbd> start and stop a dancer | 100x23 |
-| Yam Digger | Take all yams in 15 levels, shoot holes in brick walls and run from two guards | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> run and climb, <kbd>Z</kbd> <kbd>X</kbd> shoot left and right, <kbd>C</kbd> stop, <kbd>N</kbd> skip the level and lose points, <kbd>P</kbd> pause, <kbd>Space</kbd> menu to continue or start a new game | 100x34 |
+| Yam Digger | Take all yams in 18 levels, shoot holes in brick walls and run from two guards | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> run and climb, <kbd>Z</kbd> <kbd>X</kbd> shoot left and right, <kbd>C</kbd> stop, <kbd>N</kbd> skip the level and lose points, <kbd>P</kbd> pause, <kbd>Space</kbd> menu to continue or start a new game | 100x34 |
 
 <kbd>Q</kbd> quits every game. In Bird, Snake, Pong and Yam Digger, <kbd>Ctrl</kbd>+<kbd>A</kbd> turns the sound on and off.
 
-The maps of Yam Digger are from LAND, a game from 1986. With `-levels <folder>` it plays the `.map` files of a folder instead, and `-level 3` starts at the third level.
+Yam Digger starts with 3 warm-up maps, from easy to harder. The other 15 are from LAND, a game from 1986. `-level 4` starts at the first of those. With `-levels <folder>` it plays the `.map` files of a folder instead.
 
 To give a game to people who don't have Go, see [how to package a game](games/yamdigger/packaging/README.md) for macOS, Linux and Windows. Yam Digger is the example there.
 

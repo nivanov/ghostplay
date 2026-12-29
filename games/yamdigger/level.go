@@ -103,16 +103,25 @@ type level struct {
 	doorX int // Column of the left half of the door, which is in row 0.
 }
 
-//go:embed levels/*.map
+//go:embed levels/*.map levels/warmup/*.map
 var levelFiles embed.FS
 
-// embeddedLevels returns the 15 maps of the game.
+// embeddedLevels returns the maps of the game: the 3 warm-up maps, from easy to harder, and then the 15
+// maps of LAND.
 func embeddedLevels() ([]*level, error) {
-	dir, err := fs.Sub(levelFiles, "levels")
-	if err != nil {
-		return nil, err
+	var levels []*level
+	for _, folder := range []string{"levels/warmup", "levels"} {
+		dir, err := fs.Sub(levelFiles, folder)
+		if err != nil {
+			return nil, err
+		}
+		l, err := loadLevels(dir)
+		if err != nil {
+			return nil, err
+		}
+		levels = append(levels, l...)
 	}
-	return loadLevels(dir)
+	return levels, nil
 }
 
 // loadLevels loads all .map files in the root of fsys, sorted by name.

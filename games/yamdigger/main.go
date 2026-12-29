@@ -16,7 +16,7 @@
  */
 
 // Command yamdigger is a game in which the player collects yams, shoots holes in brick walls and runs
-// from guards. The maps are from LAND, 1986. Run it in a terminal of at least 100x34:
+// from guards. It starts with 3 warm-up maps, and the others are from LAND, 1986. Run it in a terminal of at least 100x34:
 //
 //	go run ./games/yamdigger
 //

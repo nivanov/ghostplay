@@ -9,7 +9,8 @@ Decided by the user on 2026-12-29:
 | Topic | Decision |
 | --- | --- |
 | Digging | Sideways, in the player's own row, as in LAND. Diagonal digging doesn't work in ASCII. |
-| Levels | The 15 maps of `LAND.SAV`, embedded. Other LAND maps can be loaded from a folder. |
+| Levels | 3 warm-up maps, then the 15 maps of `LAND.SAV`, all embedded. Other LAND maps can be loaded from a folder. |
+| Warm-up maps | They go from very easy to harder, so that the player doesn't start in a complex map. Added after the first play tests. See [Warm-up maps](#warm-up-maps). |
 | Lava and exit | As in LAND: lava flows and kills, and the door opens when all yams are taken. |
 | Guards | 2, from the gaps in the top row, with the AI of the 1983 game. They take yams. |
 | Closed hole | Kills the player or the guard in it. |
@@ -46,7 +47,7 @@ Copy only the maps. Neither repository has a license file, so don't copy their c
 
 ## Scope
 
-In the first version: the rules below, 15 levels, title, play, pause, game over and win screens, sounds, and loading levels from a folder.
+In the first version: the rules below, 18 levels, title, play, pause, game over and win screens, sounds, and loading levels from a folder.
 
 Not in the first version: level editor, high scores, demo mode, saved games, gamepads, two players, digging down, bars, and the sound and picture files that need a person (see [Final report](#final-report)).
 
@@ -168,6 +169,20 @@ Yams:
 - The player can skip a level. They lose all points from this level, also those from before a death, and 1500 more, but the score never goes below 0. They keep their lives and get no new one. The last level can't be skipped.
 - After the last level the player sees the win screen.
 
+### Warm-up maps
+
+The game starts with 3 maps that aren't from LAND. They are in `levels/warmup` and count as levels 1 to 3, with the same rules, points and extra lives. The first LAND map is level 4. In the rest of this spec, map numbers are the file names of the LAND maps.
+
+| Map | Yams | Guards that can move | New for the player |
+| --- | --- | --- | --- |
+| `1.map` | 6 | 0 | Running, climbing, the door |
+| `2.map` | 8 | 1 | A guard, and shooting through a brick to get to 2 yams |
+| `3.map` | 12 | 2 | Lava, a gap in the floor above it, 2 rooms behind bricks |
+
+A guard that must not move has solid cells below its start position. The rules have no exception for it.
+
+A test searches for a win on each of these maps with the real rules and guards.
+
 ## Controls
 
 Terminals report key presses but no key releases, and the engine passes on only the last key of each frame. So the player keeps moving until another key is pressed or the way is blocked.
@@ -193,7 +208,7 @@ The engine uses Ctrl-Q and F12. A key that is pressed between two ticks is kept 
 ### Size and movement
 
 - Field: 50 x 2 = 100 columns, 16 x 2 = 32 rows.
-- Below it: 1 row for a line and 1 row for the score, yams left, lives, level and speed.
+- Below it: 1 row for a line and 1 row for the score, yams left, lives, level and speed. This status line is centered under the field.
 - `GameInfo.MinDim` is 100x34. In a larger terminal the field is centered.
 - Positions are already in characters, so the renderer doesn't round. An actor uses animation frame A if `px/2 + py/2` is even and frame B if it is odd. An actor that stands still doesn't animate.
 
@@ -304,7 +319,7 @@ The simulation doesn't use the engine. That way the rules can be tested without 
 | `end_sprite.go` | The picture of the win and game over screens |
 | `title_chase.go` | The chase on the title screen |
 | `title_scene.go` | Title and keys. The title is made with a font of `prefabs/fonts`. |
-| `levels/*.map`, `sounds/*.wav` | Assets |
+| `levels/*.map`, `levels/warmup/*.map`, `sounds/*.wav` | Assets |
 | `testdata/wins/*.txt` | Recorded wins |
 
 ```go

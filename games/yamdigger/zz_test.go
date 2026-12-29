@@ -20,6 +20,6 @@ func TestZZ(t *testing.T) {
 		var n int
 		fmt.Sscan(m, &n)
 		s := time.Now()
-		fmt.Println(analyzer.DebugSolve(analyzerLevel(levels[n-1]), seed, beam, tries, steps, sweeps, greed), time.Since(s).Round(time.Millisecond))
+		fmt.Println(analyzer.DebugSolve(analyzerLevel(levels[numWarmups+n-1]), seed, beam, tries, steps, sweeps, greed), time.Since(s).Round(time.Millisecond))
 	}
 }
