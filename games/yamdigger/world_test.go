@@ -1,0 +1,483 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package main
+
+import (
+	"math/rand/v2"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+)
+
+/*
+   ______________              ___________________
+   __  ____/__  /________________  /___  __ \__  /_____ _____  __
+   _  / __ __  __ \  __ \_  ___/  __/_  /_/ /_  /_  __ `/_  / / /
+   / /_/ / _  / / / /_/ /(__  )/ /_ _  ____/_  / / /_/ /_  /_/ /
+   \____/  /_/ /_/\____//____/ \__/ /_/     /_/  \__,_/ _\__, /
+                                                        /____/
+
+                    2D ASCII GAME ENGINE FOR GO
+                     (C) 2027 Rowan Games, Inc.
+                        All rights reserved.
+*/
+
+// newTestWorld returns a world with a small map. The last row is row 14, the first column is column 1,
+// and everything around it is solid. PP is where the player starts. If the map has no yams, there is one
+// that can't be reached, so that the door stays closed.
+func newTestWorld(t *testing.T, rows ...string) *world {
+	t.Helper()
+	l := &level{doorX: -1}
+	for x := range mapW {
+		for y := range mapH {
+			l.cells[x][y] = cellSolid
+		}
+	}
+	px, py := playerStartX, playerStartY
+	for i, row := range rows {
+		y := mapH - 1 - len(rows) + i
+		for j, ch := range row {
+			x := j + 1
+			if ch == 'P' {
+				if j == 0 || row[j-1] != 'P' {
+					px, py = x, y
+				}
+				ch = ' '
+			}
+			c, ok := mapCells[ch]
+			if !ok {
+				t.Fatalf("unknown character %q", ch)
+			}
+			l.cells[x][y] = c
+			switch c {
+			case cellYam:
+				l.yams++
+			case cellDoorL:
+				l.doorX = x
+			}
+		}
+	}
+	if l.yams == 0 {
+		l.yams = 1
+	}
+	w := newWorld(l, rand.New(rand.NewPCG(1, 2)))
+	w.player.actor = newActor(px, py)
+	return w
+}
+
+// row returns the cells of a row from column 1 on, as in newTestWorld. Holes are o.
+func row(w *world, y, width int) string {
+	var sb strings.Builder
+	for x := 1; x <= width; x++ {
+		c := w.cells[x][y]
+		if c == cellHole {
+			sb.WriteByte('o')
+			continue
+		}
+		for ch, mc := range mapCells {
+			if mc == c && ch != '?' {
+				sb.WriteRune(ch)
+			}
+		}
+	}
+	return sb.String()
+}
+
+// play does one tick with in and then ticks without keys. It returns the kinds of all events.
+func play(w *world, in action, ticks int) []eventKind {
+	var kinds []eventKind
+	for range ticks {
+		for _, e := range w.tick(in) {
+			kinds = append(kinds, e.kind)
+		}
+		in = actNone
+	}
+	return kinds
+}
+
+// wantAt checks the position of the player's left cell. The player must be aligned.
+func wantAt(t *testing.T, w *world, x, y int) {
+	t.Helper()
+	p := &w.player
+	if p.x() != x || p.y() != y || !p.isAligned() {
+		t.Fatalf("tick %d: the player is at (%d, %d) + %d, want (%d, %d)", w.ticks, p.px, p.py, p.sub, x*cellW, y*cellH)
+	}
+}
+
+func TestMoveSideways(t *testing.T) {
+	w := newTestWorld(t, "PP  %")
+	for i, in := range []action{actRight, actNone, actNone, actNone} {
+		w.tick(in)
+		if w.player.px != 3+i {
+			t.Fatalf("tick %d: px = %d, want %d", i+1, w.player.px, 3+i)
+		}
+	}
+	if w.player.pose() != poseRun {
+		t.Errorf("pose = %v, want run", w.player.pose())
+	}
+	play(w, actNone, 3) // The brick stops the player.
+	wantAt(t, w, 3, 14)
+	if w.player.pose() != poseStand || w.player.last != dirRight {
+		t.Errorf("pose = %v, last = %v", w.player.pose(), w.player.last)
+	}
+	play(w, actLeft, 1)
+	if w.player.px != 5 {
+		t.Errorf("px = %d, want 5", w.player.px)
+	}
+	play(w, actRight, 1) // Turn back between two cells.
+	wantAt(t, w, 3, 14)
+}
+
+func TestStop(t *testing.T) {
+	w := newTestWorld(t, "PP      ")
+	play(w, actRight, 3)
+	play(w, actStop, 5) // It still gets to the next cell.
+	wantAt(t, w, 3, 14)
+}
+
+// TestCells checks each row of the cell table in the spec. The player walks, climbs and falls through
+// the two cells, and stands on them.
+func TestCells(t *testing.T) {
+	for _, tt := range []struct {
+		cells                              string
+		walk, climb, fallThrough, standsOn bool
+	}{
+		{"  ", true, true, true, false},
+		{"##", false, false, false, true},
+		{"%%", false, false, false, true},
+		{"^^", true, true, true, true},
+		{"[]", true, true, false, true},
+		{"$$", true, true, true, false},
+		{"12", true, true, true, false},
+		{"34", true, true, true, false},
+		{"<>", true, false, true, false}, // The door is only in row 0, above a ladder.
+	} {
+		t.Run(tt.cells, func(t *testing.T) {
+			w := newTestWorld(t, "PP"+tt.cells)
+			if got := w.canGoRight(1, 14); got != tt.walk {
+				t.Errorf("walk = %t", got)
+			}
+			w = newTestWorld(t, tt.cells, "[]")
+			if got := w.canGoUp(1, 14); got != tt.climb {
+				t.Errorf("climb = %t", got)
+			}
+			w = newTestWorld(t, "PP", tt.cells, "  ")
+			if got := w.canFall(1, 12, true); got != tt.fallThrough {
+				t.Errorf("falls through = %t", got)
+			}
+			if got := !w.canFall(1, 12, false); got != tt.standsOn {
+				t.Errorf("stands on = %t", got)
+			}
+		})
+	}
+}
+
+func TestFall(t *testing.T) {
+	w := newTestWorld(t,
+		"PP  ",
+		"^^  ",
+		"  ^^",
+		"    ",
+	)
+	got := play(w, actRight, 4)
+	if len(got) != 0 {
+		t.Errorf("events = %v, want none", got)
+	}
+	wantAt(t, w, 3, 11)
+	play(w, actNone, 1)
+	if w.player.pose() != poseFall {
+		t.Errorf("pose = %v, want fall", w.player.pose())
+	}
+	play(w, actLeft, 3) // Keys are ignored.
+	wantAt(t, w, 3, 12)
+	play(w, actNone, 8) // The floor doesn't stop the fall.
+	wantAt(t, w, 3, 14)
+	if got := play(w, actNone, 10); !slices.Equal(got, []eventKind{evLand}) {
+		t.Errorf("events = %v, want a landing", got)
+	}
+	wantAt(t, w, 3, 14) // The player stops after a fall.
+}
+
+func TestFallNeedsBothCells(t *testing.T) {
+	w := newTestWorld(t,
+		"PP     ",
+		"^^ ^  ^",
+		"       ",
+	)
+	play(w, actRight, 8)
+	wantAt(t, w, 5, 12) // Over a gap of 1 cell.
+	play(w, actNone, 10)
+	wantAt(t, w, 5, 14)
+}
+
+func TestFallStopsAtLadder(t *testing.T) {
+	w := newTestWorld(t,
+		"PP  ",
+		"^^  ",
+		"    ",
+		"  []",
+	)
+	play(w, actRight, 30)
+	wantAt(t, w, 3, 13)
+}
+
+func TestFallStopsInLava(t *testing.T) {
+	w := newTestWorld(t,
+		"PP",
+		"12",
+		"12",
+	)
+	if !w.canFall(1, 12, true) || w.canFall(1, 13, true) {
+		t.Error("the fall should stop in the first lava")
+	}
+}
+
+func TestLadder(t *testing.T) {
+	w := newTestWorld(t,
+		"        ",
+		"  []^^^ ",
+		"PP[]    ",
+	)
+	play(w, actUp, 4) // The player is 1 cell too far to the left.
+	wantAt(t, w, 1, 14)
+	play(w, actRight, 2)
+	wantAt(t, w, 2, 14)
+	play(w, actUp, 2)
+	wantAt(t, w, 3, 14)
+	play(w, actNone, 1)
+	if w.player.py != 28 || w.player.pose() != poseClimb {
+		t.Errorf("py = %d, pose = %v", w.player.py, w.player.pose())
+	}
+	play(w, actNone, 1)
+	if w.player.py != 27 {
+		t.Errorf("py = %d, want 27", w.player.py)
+	}
+	play(w, actNone, 2)
+	wantAt(t, w, 3, 13)
+	play(w, actNone, 10)
+	wantAt(t, w, 3, 12) // On top of the ladder.
+	play(w, actRight, 2)
+	wantAt(t, w, 4, 12)
+	play(w, actStop, 1)
+	play(w, actDown, 2) // Now it is 1 cell too far to the right.
+	wantAt(t, w, 3, 12)
+	play(w, actNone, 20)
+	wantAt(t, w, 3, 14)
+}
+
+func TestLadderEnds(t *testing.T) {
+	w := newTestWorld(t,
+		"%   ",
+		"[]  ",
+		"    ",
+		"    ",
+	)
+	w.player.actor = newActor(1, 12)
+	play(w, actUp, 5) // Half a brick above is enough.
+	wantAt(t, w, 1, 12)
+	play(w, actDown, 10) // It isn't possible to jump off.
+	wantAt(t, w, 1, 12)
+	play(w, actRight, 20)
+	wantAt(t, w, 3, 14)
+}
+
+func TestHalfLadder(t *testing.T) {
+	w := newTestWorld(t,
+		"PP    ",
+		"   [  ",
+		"      ",
+	)
+	w.player.actor = newActor(4, 12)
+	play(w, actDown, 10)
+	wantAt(t, w, 4, 12)
+	w.player.actor = newActor(4, 13)
+	play(w, actUp, 10)
+	wantAt(t, w, 4, 13)
+}
+
+func TestClimbTurnsBack(t *testing.T) {
+	w := newTestWorld(t, "[]", "[]", "[]")
+	for ticks := 1; ticks < 4; ticks++ {
+		w.player.actor = newActor(1, 13)
+		play(w, actStop, 1)
+		play(w, actUp, ticks)
+		play(w, actDown, ticks)
+		wantAt(t, w, 1, 13)
+	}
+}
+
+func TestEarlyTurn(t *testing.T) {
+	w := newTestWorld(t,
+		"        ",
+		"^^^^[]^^",
+		"PP  []  ",
+	)
+	play(w, actRight, 1)
+	play(w, actUp, 7) // The player runs on and goes up at the ladder.
+	wantAt(t, w, 5, 14)
+	play(w, actNone, 8)
+	wantAt(t, w, 5, 12)
+	play(w, actNone, 5) // The first direction is forgotten.
+	wantAt(t, w, 5, 12)
+}
+
+func TestEarlyTurnIsKeptAtWall(t *testing.T) {
+	w := newTestWorld(t, "PP  %")
+	play(w, actRight, 1)
+	play(w, actUp, 10)
+	wantAt(t, w, 3, 14)
+	if w.player.want != dirUp {
+		t.Errorf("want = %v, want up", w.player.want)
+	}
+	w.cells[3][14], w.cells[4][14], w.cells[3][13], w.cells[4][13] = cellLadderL, cellLadderR, cellEmpty, cellEmpty
+	play(w, actNone, 4)
+	wantAt(t, w, 3, 13)
+}
+
+func TestEarlyTurnIsReplacedOrDeleted(t *testing.T) {
+	for _, in := range []action{actRight, actStop} {
+		w := newTestWorld(t,
+			"        ",
+			"^^^^[]^^",
+			"PP  []  ",
+		)
+		play(w, actRight, 1)
+		play(w, actUp, 2)
+		play(w, in, 20)
+		if in == actRight {
+			wantAt(t, w, 7, 14)
+		} else {
+			wantAt(t, w, 3, 14)
+		}
+	}
+}
+
+func TestYamsDoorAndLevelComplete(t *testing.T) {
+	rows := make([]string, 15) // Up to row 0.
+	for y := range rows {
+		rows[y] = "[]    "
+	}
+	rows[0] = "<>####"
+	rows[14] = "[]  $$"
+	w := newTestWorld(t, rows...)
+	play(w, actUp, 60)
+	wantAt(t, w, 1, 1) // The door is closed.
+	play(w, actDown, 60)
+	wantAt(t, w, 1, 14)
+
+	r := newRound(3)
+	var kinds []eventKind
+	play := func(in action, ticks int) {
+		for range ticks {
+			events := w.tick(in)
+			r.add(events)
+			for _, e := range events {
+				kinds = append(kinds, e.kind)
+			}
+			in = actNone
+		}
+	}
+	play(actRight, 10)
+	wantAt(t, w, 5, 14)
+	if want := []eventKind{evYam, evYam, evDoorOpen}; !slices.Equal(kinds, want) || !w.doorOpen {
+		t.Errorf("events = %v, want %v", kinds, want)
+	}
+	if r.score != 500 {
+		t.Errorf("score = %d, want 500", r.score)
+	}
+	play(actLeft, 8)
+	play(actUp, 55)
+	if w.state != statePlaying {
+		t.Error("the player isn't in the door yet")
+	}
+	play(actNone, 1)
+	if w.state != stateWon || kinds[len(kinds)-1] != evLevelDone {
+		t.Errorf("state = %v, events = %v", w.state, kinds)
+	}
+	if r != (round{level: 4, lives: 6, score: 2000}) {
+		t.Errorf("round = %+v", r)
+	}
+	if ticks := w.ticks; w.tick(actDown) != nil || w.ticks != ticks {
+		t.Error("nothing should happen after the end")
+	}
+}
+
+func TestRoundLives(t *testing.T) {
+	r := newRound(0)
+	for i := 1; i <= startLives; i++ {
+		if got := r.loseLife(); got != (i < startLives) {
+			t.Errorf("life %d: %t", i, got)
+		}
+	}
+	r.lives = maxLives
+	r.add([]event{{kind: evLevelDone}})
+	if r.lives != maxLives {
+		t.Errorf("lives = %d", r.lives)
+	}
+}
+
+// TestClone plays the same random actions in a world and in its clone.
+func TestClone(t *testing.T) {
+	levels, err := embeddedLevels()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range levels {
+		a := newWorld(l, rand.New(rand.NewPCG(1, 2)))
+		rng := rand.New(rand.NewPCG(3, 4))
+		play := func(worlds ...*world) {
+			for range 1000 {
+				in := actNone
+				if rng.IntN(5) == 0 {
+					in = action(rng.IntN(int(numActions)))
+				}
+				var first []event
+				for i, w := range worlds {
+					if events := w.tick(in); i == 0 {
+						first = events
+					} else if !slices.Equal(events, first) {
+						t.Fatalf("%s: events = %v, want %v", l.name, events, first)
+					}
+				}
+			}
+		}
+		play(a)
+		b := a.clone()
+		play(a, b)
+		a.events, b.events, a.eventBuf, b.eventBuf = nil, nil, [16]event{}, [16]event{}
+		if !reflect.DeepEqual(a, b) {
+			t.Errorf("%s: the clone is different", l.name)
+		}
+	}
+}
+
+func BenchmarkTick(b *testing.B) {
+	levels, err := embeddedLevels()
+	if err != nil {
+		b.Fatal(err)
+	}
+	start := newWorld(levels[0], rand.New(rand.NewPCG(1, 2)))
+	w := start.clone()
+	b.ReportAllocs()
+	for i := range b.N {
+		if w.tick(action(i >> 4 % int(actStop))); w.state != statePlaying {
+			*w = *start
+		}
+	}
+}
