@@ -50,6 +50,7 @@ const (
 	winTime   = 400 * time.Millisecond // The same for the end of a level.
 	fadeTime  = 500 * time.Millisecond
 	irisTime  = 700 * time.Millisecond // At the start of a level.
+	skipPause = time.Second            // A skip key that comes sooner after the last one is held down.
 	popTime   = 20                     // Frames for which a number in the HUD glows after a change.
 )
 
@@ -97,6 +98,7 @@ type playScene struct {
 	keys           []action
 	last           time.Time // Start of the last frame.
 	elapsed        time.Duration
+	skipKeyAt      time.Time // When the last key for skipping a level came.
 	endedAt        time.Time // When the player died or was in the door.
 	shown          round     // What the HUD has shown before.
 	scorePop       int       // Frames for which the score still glows.
@@ -119,6 +121,7 @@ func newPlayScene(levels []*level, first int, snd *audio) *playScene {
 		pauseDlg: newDialog(dialogImage("PAUSE", yamPx.Fg,
 			"[P]        Continue",
 			"[R]        Give up: lose a life",
+			"[N]        Skip level: lose points",
 			"[+] [-]    Speed",
 			"[CTRL+A]   Sound on and off",
 			"[SPACE]    Title screen",
@@ -293,7 +296,17 @@ func (s *playScene) press(key ghostplay.KeyboardKey) {
 		s.speed = max(s.speed-1, 0)
 		return
 	}
+	isSkip := false
+	if key == ghostplay.KeyLoN || key == ghostplay.KeyUpN {
+		// Also during a fade, so that a key that is held down doesn't skip the next level too.
+		isSkip = s.last.Sub(s.skipKeyAt) >= skipPause
+		s.skipKeyAt = s.last
+	}
 	if s.phase != phaseReady && s.phase != phasePlay {
+		return
+	}
+	if isSkip {
+		s.skipLevel()
 		return
 	}
 	switch key {
@@ -357,6 +370,17 @@ func (s *playScene) die() {
 	s.phase = phaseDying
 	s.endedAt = s.last
 	s.explodePlayer()
+}
+
+// skipLevel goes to the next level for a loss of points. The last level can't be skipped, because that
+// would win the game.
+func (s *playScene) skipLevel() {
+	if s.round.level+1 >= len(s.levels) {
+		return
+	}
+	s.round.skipLevel()
+	s.paused = false
+	s.fadeOutThen(func(ghostplay.SceneObjectContext) { s.startLevel() })
 }
 
 // leave ends the game and goes back to the title screen.

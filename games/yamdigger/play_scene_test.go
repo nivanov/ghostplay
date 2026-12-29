@@ -262,6 +262,54 @@ func TestSceneGiveUp(t *testing.T) {
 	}
 }
 
+func TestSceneSkipLevel(t *testing.T) {
+	for name, keys := range map[string][]ghostplay.KeyboardKey{
+		"ready":   nil,
+		"playing": {ghostplay.KeyRight},
+		"paused":  {ghostplay.KeyRight, ghostplay.KeyLoP},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, ctx := newTestScene(t)
+			ctx.wait(second)
+			for _, k := range keys {
+				ctx.frame(k)
+			}
+			s.round.levelScore, s.round.score = 4000, 5000
+			ctx.frame(ghostplay.KeyLoN)
+			ctx.wait(second / 3) // Until the terminal repeats the key.
+			for range 3 * second {
+				ctx.frame(ghostplay.KeyLoN)
+			}
+			want := round{level: 1, lives: startLives, score: 4000 - skipCost, levelScore: 4000 - skipCost}
+			if s.round != want || s.number != 2 || s.phase != phaseReady || s.paused {
+				t.Fatalf("round = %+v, want %+v; number = %d, phase = %d, paused = %t",
+					s.round, want, s.number, s.phase, s.paused)
+			}
+			ctx.wantText(t, "Level 2: press")
+			ctx.wait(second)
+			ctx.frame(ghostplay.KeyUpN)
+			ctx.wait(second)
+			if s.number != 3 {
+				t.Errorf("number = %d after a second press, want 3", s.number)
+			}
+		})
+	}
+}
+
+func TestSceneSkipLastLevel(t *testing.T) {
+	levels, err := embeddedLevels()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, ctx := newTestSceneOf(t, levels[:1], fieldW, fieldH+hudH)
+	s.round.score = 5000
+	ctx.frame(ghostplay.KeyRight)
+	ctx.frame(ghostplay.KeyLoN)
+	if s.phase != phasePlay || s.round.score != 5000 {
+		t.Errorf("phase = %d, score = %d", s.phase, s.round.score)
+	}
+}
+
 func TestSceneSpaceLeaves(t *testing.T) {
 	for name, prepare := range map[string]func(s *playScene, ctx *testContext){
 		"ready":   func(*playScene, *testContext) {},

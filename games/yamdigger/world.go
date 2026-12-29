@@ -297,6 +297,7 @@ func (w *world) removeHole(i int) {
 const (
 	startLives = 5
 	maxLives   = 100
+	skipCost   = 1500 // Points for skipping a level, on top of the points from the level.
 )
 
 // round is what stays when a level restarts.
@@ -304,6 +305,8 @@ type round struct {
 	level int // Index of the current level.
 	lives int
 	score int
+
+	levelScore int // The score when the player first got to the level. A restart doesn't change it.
 }
 
 func newRound(level int) round { return round{level: level, lives: startLives} }
@@ -315,8 +318,17 @@ func (r *round) add(events []event) {
 		if e.kind == evLevelDone {
 			r.level++
 			r.lives = min(r.lives+1, maxLives)
+			r.levelScore = r.score
 		}
 	}
+}
+
+// skipLevel goes to the next level without a new life. The player loses all points from this level, also
+// those from before a restart, and skipCost. The score is never below 0.
+func (r *round) skipLevel() {
+	r.level++
+	r.score = max(r.levelScore-skipCost, 0)
+	r.levelScore = r.score
 }
 
 // loseLife is for a death and for giving up. It returns false if this was the last life.

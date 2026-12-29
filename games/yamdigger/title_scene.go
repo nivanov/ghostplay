@@ -57,6 +57,7 @@ var titleKeys = [][2]string{
 	{"X or .", "Shoot right"},
 	{"P", "Pause"},
 	{"R", "Give up: lose a life"},
+	{"N", "Skip level: lose points"},
 	{"+ and -", "Speed"},
 	{"Ctrl-A", "Sound on and off"},
 	{"Space", "Back to this screen"},

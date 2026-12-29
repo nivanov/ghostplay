@@ -416,7 +416,7 @@ func TestYamsDoorAndLevelComplete(t *testing.T) {
 	if w.state != stateWon || kinds[len(kinds)-1] != evLevelDone {
 		t.Errorf("state = %v, events = %v", w.state, kinds)
 	}
-	if r != (round{level: 4, lives: 6, score: 2000}) {
+	if r != (round{level: 4, lives: 6, score: 2000, levelScore: 2000}) {
 		t.Errorf("round = %+v", r)
 	}
 	if ticks := w.ticks; w.tick(actDown) != nil || w.ticks != ticks {
@@ -439,6 +439,22 @@ func TestRoundLives(t *testing.T) {
 }
 
 // TestClone plays the same random actions in a world and in its clone.
+func TestRoundSkipLevel(t *testing.T) {
+	for _, tt := range []struct{ levelScore, score, want int }{
+		{0, 0, 0},
+		{0, 5000, 0},
+		{1000, 3000, 0},
+		{4000, 4000, 4000 - skipCost},
+		{4000, 6000, 4000 - skipCost},
+	} {
+		r := round{level: 2, lives: 3, score: tt.score, levelScore: tt.levelScore}
+		r.skipLevel()
+		if want := (round{level: 3, lives: 3, score: tt.want, levelScore: tt.want}); r != want {
+			t.Errorf("%+v: round = %+v, want %+v", tt, r, want)
+		}
+	}
+}
+
 func TestClone(t *testing.T) {
 	levels, err := embeddedLevels()
 	if err != nil {

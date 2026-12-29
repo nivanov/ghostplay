@@ -163,6 +163,7 @@ Yams:
 - The player starts with 5 lives and gets 1 more for each completed level, up to 100.
 - A death costs a life and restarts the level. The score stays.
 - The player starts at column 1, row 14. A level starts when the player presses a movement or shooting key.
+- The player can skip a level. They lose all points from this level, also those from before a death, and 1500 more, but the score never goes below 0. They keep their lives and get no new one. The last level can't be skipped.
 - After the last level the player sees the win screen.
 
 ## Controls
@@ -177,6 +178,7 @@ Terminals report key presses but no key releases, and the engine passes on only 
 | C, or a direction that isn't possible | Stop |
 | P | Pause and continue |
 | R | Give up: lose a life and restart the level |
+| N | Skip the level and lose points, also before the level starts and during a pause. Holding it down skips only one level. |
 | `+` and `-` | Speed |
 | Ctrl-A | Sound on and off, as in the other games |
 | Space | End the game and go back to the title screen, at any time. Only Enter starts a game there, so that holding Space down does not start a new one. |

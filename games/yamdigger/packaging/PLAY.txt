@@ -36,7 +36,8 @@ KEYS
     C                   stop running
     Z, X                shoot left, shoot right
     P                   pause
-    R                   give up the level
+    R                   give up: lose a life and restart the level
+    N                   skip the level: lose its points and 1500 more
     + and -             change the speed
     Ctrl-A              sound on and off
     Space               back to the title screen
