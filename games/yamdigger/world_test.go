@@ -39,7 +39,8 @@ import (
 */
 
 // newTestWorld returns a world with a small map. The last row is row 14, the first column is column 1,
-// and everything around it is solid. PP is where the player starts. If the map has no yams, there is one
+// and everything around it is solid. PP is where the player starts, and
+// GG is the first guard. Other guards are locked in at the top. If the map has no yams, there is one
 // that can't be reached, so that the door stays closed.
 func newTestWorld(t *testing.T, rows ...string) *world {
 	t.Helper()
@@ -50,6 +51,7 @@ func newTestWorld(t *testing.T, rows ...string) *world {
 		}
 	}
 	px, py := playerStartX, playerStartY
+	gx, gy := guardStartX[0], 0
 	for i, row := range rows {
 		y := mapH - 1 - len(rows) + i
 		for j, ch := range row {
@@ -57,6 +59,12 @@ func newTestWorld(t *testing.T, rows ...string) *world {
 			if ch == 'P' {
 				if j == 0 || row[j-1] != 'P' {
 					px, py = x, y
+				}
+				ch = ' '
+			}
+			if ch == 'G' {
+				if j == 0 || row[j-1] != 'G' {
+					gx, gy = x, y
 				}
 				ch = ' '
 			}
@@ -78,6 +86,7 @@ func newTestWorld(t *testing.T, rows ...string) *world {
 	}
 	w := newWorld(l, rand.New(rand.NewPCG(1, 2)))
 	w.player.actor = newActor(px, py)
+	w.guards[0].actor = newActor(gx, gy)
 	return w
 }
 

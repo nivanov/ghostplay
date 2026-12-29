@@ -129,6 +129,18 @@ func (s *fieldSprite) Render(ctx ghostplay.SceneObjectContext) {
 	if b := w.bullet; b.dir != dirNone {
 		draw([2]string{"-", ""}, ghostplay.ColorWhite, b.x*cellW, b.y*cellH, 3)
 	}
+	for i := range w.guards {
+		g := &w.guards[i]
+		art := poseArt[g.pose()]
+		if g.reborn > 0 {
+			art = [actorH]string{"", " @  "}
+		}
+		fg := ghostplay.ColorMagenta1
+		if g.hasYam {
+			fg = ghostplay.ColorYellow
+		}
+		draw(art, fg, g.px, g.py, 1)
+	}
 	draw(poseArt[w.player.pose()], ghostplay.ColorWhite, w.player.px, w.player.py, 2)
 }
 

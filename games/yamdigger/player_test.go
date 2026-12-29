@@ -18,6 +18,7 @@
 package main
 
 import (
+	"math/rand/v2"
 	"slices"
 	"testing"
 )
@@ -227,6 +228,61 @@ func TestClosedHoleKillsPlayer(t *testing.T) {
 		}
 		if got := slices.Contains(kinds, evPlayerDied); got != tt.dies {
 			t.Errorf("px %d: events = %v", tt.px, kinds)
+		}
+	}
+}
+
+// TestRandomPlay checks after each tick that no actor is in a wall, and that no yam is lost.
+func TestRandomPlay(t *testing.T) {
+	levels, err := embeddedLevels()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rng := rand.New(rand.NewPCG(5, 6))
+	seen := map[eventKind]int{}
+	for i := range 60 * len(levels) {
+		w := newWorld(levels[i%len(levels)], rng)
+		for w.state == statePlaying && w.ticks < 5000 {
+			in := actNone
+			if rng.IntN(8) == 0 {
+				in = action(rng.IntN(int(numActions)))
+			}
+			for _, e := range w.tick(in) {
+				seen[e.kind]++
+			}
+			if w.state == stateDied {
+				break
+			}
+			for _, a := range []*actor{&w.player.actor, &w.guards[0].actor, &w.guards[1].actor} {
+				for x := a.x(); x <= a.x()+2; x++ {
+					for y := a.y(); y <= a.y()+1; y++ {
+						if w.cells[x][y].is(isWall) && a.touches(x, y) {
+							t.Fatalf("%s, tick %d: %+v is in the wall at (%d, %d)", levels[i%len(levels)].name, w.ticks, a, x, y)
+						}
+					}
+				}
+			}
+			yams := 0
+			for _, col := range w.cells {
+				for _, c := range col {
+					if c == cellYam {
+						yams++
+					}
+				}
+			}
+			for _, g := range w.guards {
+				if g.hasYam {
+					yams++
+				}
+			}
+			if yams != w.yamsLeft {
+				t.Fatalf("%s, tick %d: yamsLeft = %d, want %d", levels[i%len(levels)].name, w.ticks, w.yamsLeft, yams)
+			}
+		}
+	}
+	for _, kind := range []eventKind{evFall, evLand, evShot, evBrickHit, evHoleClosed, evYam, evGuardYam, evGuardDrop, evGuardKilled, evPlayerDied} {
+		if seen[kind] == 0 {
+			t.Errorf("no event of kind %d, so this isn't tested", kind)
 		}
 	}
 }

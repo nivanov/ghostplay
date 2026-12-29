@@ -60,14 +60,17 @@ const (
 type eventKind uint8
 
 const (
-	evFall       eventKind = iota // The player starts to fall.
-	evLand                        // The player stops falling.
-	evShot                        // A bullet appears.
-	evBrickHit                    // A bullet made a hole.
-	evHoleClosed                  // The hole is a brick again.
-	evYam                         // The player took a yam.
-	evDoorOpen                    // All yams are gone.
-	evLevelDone                   // The player went through the door.
+	evFall        eventKind = iota // The player starts to fall.
+	evLand                         // The player stops falling.
+	evShot                         // A bullet appears.
+	evBrickHit                     // A bullet made a hole.
+	evHoleClosed                   // The hole is a brick again.
+	evYam                          // The player took a yam.
+	evGuardYam                     // A guard took a yam.
+	evGuardDrop                    // A guard dropped its yam.
+	evGuardKilled                  // By a hole or by lava.
+	evDoorOpen                     // All yams are gone.
+	evLevelDone                    // The player went through the door.
 	evPlayerDied
 )
 
@@ -83,6 +86,8 @@ func (e event) points() int {
 	switch e.kind {
 	case evYam:
 		return 250
+	case evGuardKilled:
+		return 75
 	case evLevelDone:
 		return 1500
 	default:
@@ -130,6 +135,7 @@ type world struct {
 	doorX    int    // Column of the left half of the door, which is in row 0.
 	doorOpen bool
 	player   player
+	guards   [len(guardStartX)]guard
 	bullet   bullet
 	holes    [maxHoles]hole
 	numHoles int
@@ -140,13 +146,28 @@ type world struct {
 
 // newWorld returns the start of a level. rng picks the yam counters.
 func newWorld(l *level, rng *rand.Rand) *world {
-	return &world{
+	w := &world{
 		cells:    l.cells,
 		rnd:      rng.Uint64(),
 		yamsLeft: l.yams,
 		doorX:    l.doorX,
 		player:   player{actor: newActor(playerStartX, playerStartY)},
 	}
+	for i, x := range guardStartX {
+		w.guards[i] = newGuard(x)
+	}
+	return w
+}
+
+// randInt returns a random number from 0 to n-1. The state is in the world, so that a clone continues
+// with the same numbers. This is the SplitMix64 generator.
+func (w *world) randInt(n int) int {
+	w.rnd += 0x9e3779b97f4a7c15
+	z := w.rnd
+	z = (z ^ z>>30) * 0xbf58476d1ce4e5b9
+	z = (z ^ z>>27) * 0x94d049bb133111eb
+	z ^= z >> 31
+	return int(z % uint64(n))
 }
 
 // clone returns a copy with the same random numbers. It has no events.
@@ -171,11 +192,13 @@ func (w *world) tick(in action) []event {
 		return w.events
 	}
 	w.moveBullet()
+	w.moveGuards()
 	if w.ticks%lavaTicks == 0 {
 		w.moveLava()
 	}
 	isCrushed := w.updateHoles()
-	if p := &w.player; isCrushed || w.isInLava(&p.actor) {
+	w.updateGuards()
+	if p := &w.player; isCrushed || w.isInLava(&p.actor) || w.isCaught() {
 		w.state = stateDied
 		w.addEvent(evPlayerDied, p.x(), p.y())
 	}
@@ -240,8 +263,8 @@ func (w *world) moveBullet() {
 	*b = bullet{}
 }
 
-// updateHoles closes the holes whose time is over. It reports whether one of them has crushed the
-// player.
+// updateHoles closes the holes whose time is over, and kills the guards in them. It reports whether one
+// of them has crushed the player.
 func (w *world) updateHoles() (isCrushed bool) {
 	for i := 0; i < w.numHoles; {
 		h := &w.holes[i]
@@ -255,6 +278,11 @@ func (w *world) updateHoles() (isCrushed bool) {
 		w.addEvent(evHoleClosed, x, y)
 		if w.player.touches(x, y) {
 			isCrushed = true
+		}
+		for j := range w.guards {
+			if g := &w.guards[j]; g.reborn == 0 && g.touches(x, y) {
+				w.killGuard(g)
+			}
 		}
 	}
 	return isCrushed
