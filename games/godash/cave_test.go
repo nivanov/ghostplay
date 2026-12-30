@@ -234,3 +234,34 @@ func TestEmbeddedCaves(t *testing.T) {
 		}
 	}
 }
+
+// TestOriginalCavesCanBeWon wins the original caves of the first game for which there are recorded games.
+func TestOriginalCavesCanBeWon(t *testing.T) {
+	sets, err := embeddedCaves()
+	if err != nil {
+		t.Fatal(err)
+	}
+	example, expert := loadTestCaves(t, exampleFile), loadTestCaves(t, expert1File)
+	names := letters(sets[0])
+	find := func(set *caveSet, name string) *cave { return set.caves[slices.Index(letters(set), name)] }
+	for _, tt := range []struct {
+		from  *caveSet
+		caves string
+	}{
+		{example, "A B C D F H I K L M i1"},
+		{expert, "E J i2 i4"},
+	} {
+		for _, name := range strings.Fields(tt.caves) {
+			c := sets[0].caves[slices.Index(names, name)]
+			isWon := false
+			for _, r := range find(tt.from, name).replays {
+				r.level = 0
+				w, _ := playReplay(c, &r)
+				isWon = isWon || w.state == stateWon
+			}
+			if !isWon {
+				t.Errorf("no recorded game wins cave %s", name)
+			}
+		}
+	}
+}
