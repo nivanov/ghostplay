@@ -75,6 +75,11 @@ func run() error {
 		return err
 	}
 
+	snd, err := loadAudio()
+	if err != nil {
+		return err
+	}
+
 	info := gp.NewGameInfo("GoDash")
 	info.MinDim = gp.MustDim(80, 24)
 	eng, err := gp.NewEngine(info)
@@ -83,7 +88,7 @@ func run() error {
 	}
 	defer eng.Close()
 
-	title := newTitleScene(first, &audio{on: true})
+	title := newTitleScene(first, snd)
 	return eng.StartGame(
 		scenes.NewFadeShimmerLogoScene("logo", scenes.FadeShimmerLogoOptions{
 			BgPx:      bgPx,

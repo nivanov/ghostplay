@@ -45,7 +45,7 @@ const (
 	coverTime   = 30
 	timeoutTime = 60 // Before the cave closes after the time is over.
 	closeTime   = 20
-	bonusTicks  = 2 // Frames between two sounds while the time runs down.
+	bonusTicks  = 2 // From one sound to the next while the time runs down.
 
 	fadeTime      = 400 * time.Millisecond
 	urgentSeconds = 10
@@ -203,6 +203,18 @@ func (s *playScene) update(ctx gp.SceneObjectContext) {
 	}
 	s.focus.moveTo(s.sprite.playerPos())
 	s.pauseDlg.SetVisible(s.paused)
+	s.loopSounds()
+}
+
+// loopSounds starts and stops the sounds that go on for a while.
+func (s *playScene) loopSounds() {
+	snd, w := s.game.snd, s.world
+	isRunning := s.phase == phasePlay && !s.paused && !s.isWaiting && !s.isLeaving
+	snd.loop(snd.amoeba, isRunning && w.amoeba == amoebaAwake, 0)
+	snd.loop(snd.magic, isRunning && w.magic == magicActive, 0)
+	if !s.isLeaving && s.phase != phaseDone {
+		snd.loopMusic()
+	}
 }
 
 func (s *playScene) setPhase(p phase) { s.phase, s.age = p, 0 }
@@ -212,6 +224,9 @@ func (s *playScene) advance(ctx gp.SceneObjectContext, delta time.Duration) {
 	s.sprite.idle++
 	switch s.phase {
 	case phaseStart:
+		if s.age == 1 {
+			s.game.snd.play(s.game.snd.cover)
+		}
 		s.sprite.covered = 1 - float32(s.age)/uncoverTime
 		if s.age == startTime {
 			s.phase = phasePlay // age goes on.
@@ -238,9 +253,13 @@ func (s *playScene) advance(ctx gp.SceneObjectContext, delta time.Duration) {
 	case phaseBonus:
 		if s.bonusLeft > 0 {
 			s.countBonus()
+			if s.age%bonusTicks == 0 {
+				s.game.snd.play(s.game.snd.count)
+			}
 		} else if s.age > gp.FPS/2 {
 			s.game.round.next()
 			s.setPhase(phaseCover)
+			s.game.snd.play(s.game.snd.cover)
 		}
 	case phaseCover:
 		s.sprite.covered = float32(s.age) / coverTime
@@ -271,19 +290,25 @@ func (s *playScene) countBonus() {
 
 // runTick runs a tick when it is time for one. The player only takes part while the cave is played.
 func (s *playScene) runTick(ctx gp.SceneObjectContext, delta time.Duration) {
+	seconds := s.world.secondsLeft()
 	isTick := s.caveView.runTick(delta, func() action {
 		if s.phase != phasePlay {
 			return action{}
 		}
 		return s.input(s.last, s.world)
 	})
-	if isTick {
-		s.showEvents(ctx, s.world.events)
+	if !isTick {
+		return
+	}
+	s.showEvents(ctx, s.world.events)
+	if left := s.world.secondsLeft(); left != seconds && s.world.state == stateAlive {
+		s.game.snd.playTick(left)
 	}
 }
 
 // showEvents counts the points for the events of a tick, and starts their sounds and effects.
 func (s *playScene) showEvents(ctx gp.SceneObjectContext, events []event) {
+	s.game.snd.playEvents(events, s.isNear)
 	for _, e := range events {
 		if e.kind == evDiamond {
 			s.game.round.add(e.n)
@@ -298,6 +323,7 @@ func (s *playScene) finish(ctx gp.SceneObjectContext) {
 	g := s.game
 	if g.round.isOver() {
 		g.scene = nil
+		g.snd.stop(0)
 		end := newEndScene(g)
 		ctx.AddScene(end)
 		ctx.DeleteAndSwitchScene(end.ID())
@@ -314,6 +340,7 @@ func (s *playScene) leave() {
 		return
 	}
 	s.isLeaving = true
+	s.game.snd.stop(fadeTime)
 	switch s.phase { // The try is over, so what would come later has to happen now.
 	case phaseTimeout:
 		s.game.round.fail()

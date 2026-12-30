@@ -85,17 +85,18 @@ The [packaging guide](games/yamdigger/packaging/README.md) also explains how to 
 </tr>
 </table>
 
-All of them have sound too. These are the goals and keys of all five games:
+All of them have sound too. These are the goals and keys of all six games. GoDash starts with `go run ./games/godash`:
 
 | Game | Goal | Keys | Terminal size |
 | --- | --- | --- | --- |
 | Yam Digger | Take 3 out of 4 yams in 20 levels, shoot holes in brick walls and run from two guards | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> run and climb, <kbd>Z</kbd> <kbd>X</kbd> shoot left and right, <kbd>C</kbd> stop, <kbd>N</kbd> skip the level and lose points, <kbd>P</kbd> pause, <kbd>Space</kbd> menu to continue or start a new game | 100x34 |
+| GoDash | Dig through 40 caves, collect diamonds and get to the exit, before a boulder or a firefly gets you. Inspired by Boulder Dash (1984) | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move, <kbd>Shift</kbd> with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or <kbd>X</kbd> before an arrow take without moving, <kbd>Tab</kbd> run mode, <kbd>C</kbd> stop, <kbd>R</kbd> give up a life, <kbd>P</kbd> pause, <kbd>Space</kbd> menu | 80x24, larger shows more of the cave |
 | Bird | Fly between the pipes | <kbd>Space</kbd> start and flap, <kbd>Enter</kbd> try again | 120x40 |
 | Snake | Eat 100 yams without biting yourself or the border | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> turn | 80x24 |
 | Pong | Get 10 points before the computer does | <kbd>Enter</kbd> start, <kbd>Space</kbd> serve, <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd> move | 80x24, or 80x37 to see the whole title screen |
 | Macarena | Get everybody dancing | <kbd>1</kbd> to <kbd>5</kbd> start and stop a dancer | 100x23 |
 
-<kbd>Q</kbd> quits every game. In Bird, Snake, Pong and Yam Digger, <kbd>Ctrl</kbd>+<kbd>A</kbd> turns the sound on and off.
+<kbd>Q</kbd> quits every game. In Bird, Snake, Pong, Yam Digger and GoDash, <kbd>Ctrl</kbd>+<kbd>A</kbd> turns the sound on and off.
 
 > [!TIP]
 > Press <kbd>Ctrl</kbd>+<kbd>Q</kbd> in any game or example to see the frame rate, and <kbd>F12</kbd> to save the screen as a [REXPaint](https://www.gridsagegames.com/rexpaint/) `.xp` file.

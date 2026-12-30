@@ -69,6 +69,7 @@ func (s *hudSprite) Update(ctx gp.SceneObjectContext) {
 		s.livesPop = popTime
 		if now.lives > s.shown.lives {
 			s.lifeGlow = lifeGlowTime
+			s.scene.game.snd.play(s.scene.game.snd.life)
 		}
 	}
 	s.shown = now

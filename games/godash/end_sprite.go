@@ -49,6 +49,7 @@ type endScene struct {
 	isWon  bool
 	view   *caveView // It is nil until the size of the screen is known.
 	fx     *effects
+	snd    *audio
 	logo   *gp.Image
 	dialog *dialogSprite
 	age    int
@@ -70,7 +71,7 @@ func (s *endSprite) Update(ctx gp.SceneObjectContext) {
 
 // newEndScene returns the last screen of a game that is won or lost.
 func newEndScene(g *game) *endScene {
-	s := &endScene{isWon: g.round.isWon(), fx: newEffects()}
+	s := &endScene{isWon: g.round.isWon(), fx: newEffects(), snd: g.snd}
 	title, last := "GAME OVER", fmt.Sprintf("Cave    %s at level %d", g.round.set.label(g.round.cave), g.round.level+1)
 	if s.isWon {
 		title, last = "YOU WIN", fmt.Sprintf("Caves   all %d at level %d", len(g.round.set.caves), numLevels)
@@ -102,6 +103,18 @@ func newEndScene(g *game) *endScene {
 	s.BaseScene = gp.NewScene(fmt.Sprintf("end-%d", g.count), gp.Dim{}, screenPx, s.objs...)
 	return s
 }
+
+// OnActivate implements [gp.Scene].
+func (s *endScene) OnActivate() {
+	if s.isWon {
+		s.snd.play(s.snd.won)
+	} else {
+		s.snd.play(s.snd.lost)
+	}
+}
+
+// OnDeactivate implements [gp.Scene].
+func (s *endScene) OnDeactivate() { s.snd.stop(fadeTime) }
 
 // fill makes an empty cave that is as large as the screen.
 func (s *endScene) fill() {
@@ -136,6 +149,7 @@ func (s *endScene) update(ctx gp.SceneObjectContext) {
 	}
 	s.age++
 	s.fx.update()
+	s.snd.loopMusic()
 	v := s.view
 	v.sprite.tick++
 	now := ctx.FrameStart()

@@ -184,7 +184,7 @@ func newTitleScene(ch choice, snd *audio) *titleScene {
 		s.demo.sparks,
 		gp.NewOffScreenSprite("shaders", []gp.Shader{&waveShader{fx: s.demo.fx}, s.fadeOut}),
 		newQuitSprite(),
-		key(snd.toggle, gp.KeyCtrlA),
+		key(s.toggleAudio, gp.KeyCtrlA),
 		key(func() { s.choice.move(-1) }, gp.KeyUp, gp.KeyLoW, gp.KeyUpW),
 		key(func() { s.choice.move(1) }, gp.KeyDown, gp.KeyLoS, gp.KeyUpS),
 		key(func() { s.choice.change(-1) }, gp.KeyLeft, gp.KeyLoA, gp.KeyUpA),
@@ -221,6 +221,17 @@ func (s *titleScene) OnActivate() {
 	s.isGone = false
 	s.shownAt = s.demo.fx.tick
 	s.demo.fx.clear()
+	s.startMusic()
+}
+
+// OnDeactivate implements [gp.Scene].
+func (s *titleScene) OnDeactivate() { s.snd.stop(fadeTime) }
+
+func (s *titleScene) startMusic() { s.snd.loop(s.snd.intro, true, musicFade) }
+
+func (s *titleScene) toggleAudio() {
+	s.snd.toggle()
+	s.startMusic()
 }
 
 // canContinue reports whether the player has left a game that isn't over.
