@@ -82,8 +82,7 @@ func TestReplayInScene(t *testing.T) {
 		r := examples.caves[cave].replays[0]
 		g := newTestGame(t, 0, cave, r.level)
 		s := g.newScene()
-		s.world = newWorld(s.world.cave, r.level, r.seed)
-		s.sprite.world = s.world
+		s.setWorld(newWorld(s.world.cave, r.level, r.seed))
 		w, moves := s.world, r.moves
 		s.input = func(_ time.Time, _ *world) action {
 			a := moves[0]

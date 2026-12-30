@@ -35,6 +35,7 @@ import gp "github.com/nivanov/ghostplay"
 // Z-indexes. The cells that don't move have 0.
 const (
 	moverZ  = iota + 1 // Everything that moves between two cells.
+	dustZ              // Particles behind the player.
 	playerZ            // The player, and the open exit in front of what falls past it.
 	fxZ                // Particles.
 	bubbleZ            // Points that move up.
@@ -47,6 +48,8 @@ type caveSprite struct {
 	*gp.CanvasSprite
 	world    *world
 	skin     *skin
+	x0, y0   int     // The position of the cave in the scene.
+	clip     gp.Rect // Where it is visible, or empty for everywhere.
 	tick     int     // In frames.
 	progress float32 // How much of the last tick is over, from 0 to 1.
 	covered  float32 // The part of the cells that is covered at the start and the end of a cave.
@@ -62,7 +65,7 @@ func newCaveSprite(w *world, k *skin) *caveSprite {
 // cellPos returns the position of a cell in the scene.
 func (s *caveSprite) cellPos(i int) (x, y int) {
 	v := s.world.cave.visible
-	return (i%mapW - v[0]) * cellW, (i/mapW - v[1]) * cellH
+	return s.x0 + (i%mapW-v[0])*cellW, s.y0 + (i/mapW-v[1])*cellH
 }
 
 // offset returns how far something that moves in a direction still is from its cell, in characters.
@@ -86,6 +89,7 @@ func (s *caveSprite) playerPos() (x, y int) {
 func (s *caveSprite) cellAt(x, y int) (int, bool) {
 	v := s.world.cave.visible
 	w, h := s.world.cave.visibleDim()
+	x, y = x-s.x0, y-s.y0
 	if x < 0 || y < 0 || x >= w*cellW || y >= h*cellH {
 		return 0, false
 	}
@@ -110,7 +114,11 @@ func (s *caveSprite) isCovered(i int) bool { return s.covered > 0 && hash(i, 77)
 func (s *caveSprite) Render(ctx gp.SceneObjectContext) {
 	c, w := ctx.Canvas(), s.world
 	v, frame := w.cave.visible, ctx.CameraFrame()
+	if s.clip.IsEmpty() {
+		s.clip = c.Rect()
+	}
 	// One more cell on each side, because something can move into the frame or out of it.
+	frame.X, frame.Y = frame.X-s.x0, frame.Y-s.y0
 	left, top := max(frame.X/cellW+v[0]-1, v[0]), max(frame.Y/cellH+v[1]-1, v[1])
 	right, bottom := min(frame.XMax()/cellW+v[0]+1, v[2]), min(frame.YMax()/cellH+v[1]+1, v[3])
 	for y := top; y <= bottom; y++ {
@@ -124,14 +132,14 @@ func (s *caveSprite) drawCell(c *gp.Canvas, x, y int) {
 	w, k, i := s.world, s.skin, y*mapW+x
 	px, py := s.cellPos(i)
 	if s.isCovered(i) {
-		k.coverTile(x, y, s.tick).draw(c, px, py, playerZ)
+		k.coverTile(x, y, s.tick).draw(c, s.clip, px, py, playerZ)
 		return
 	}
 	e, dir := w.cells[i], w.moved[i]
 	if dir == dirNone || s.progress >= 1 {
 		if e == elPlayer {
-			s.tileOfCell(i, elSpace).draw(c, px, py, 0)
-			k.playerTile(s.playerArt()).draw(c, px, py, playerZ)
+			s.tileOfCell(i, elSpace).draw(c, s.clip, px, py, 0)
+			k.playerTile(s.playerArt()).draw(c, s.clip, px, py, playerZ)
 			return
 		}
 		t := s.tileOfCell(i, e)
@@ -142,7 +150,7 @@ func (s *caveSprite) drawCell(c *gp.Canvas, x, y int) {
 		if e == elExitOpen {
 			z = playerZ
 		}
-		t.draw(c, px, py, z)
+		t.draw(c, s.clip, px, py, z)
 		return
 	}
 
@@ -158,9 +166,9 @@ func (s *caveSprite) drawCell(c *gp.Canvas, x, y int) {
 			}
 		}
 	}
-	under.draw(c, px, py, 0)
+	under.draw(c, s.clip, px, py, 0)
 	if e == elPlayer {
-		k.playerTile(s.playerArt()).draw(c, px+dx, py+dy, playerZ)
+		k.playerTile(s.playerArt()).draw(c, s.clip, px+dx, py+dy, playerZ)
 		return
 	}
 	turn := 0
@@ -169,7 +177,7 @@ func (s *caveSprite) drawCell(c *gp.Canvas, x, y int) {
 	} else if dy != 0 {
 		turn = int(w.fallen[i])*cellH + dy + 1
 	}
-	k.tileOf(e, x, y, s.tick, turn).draw(c, px+dx, py+dy, moverZ)
+	k.tileOf(e, x, y, s.tick, turn).draw(c, s.clip, px+dx, py+dy, moverZ)
 }
 
 // tileOfCell returns the look of an element that doesn't move.

@@ -53,7 +53,7 @@ func wantCells(t *testing.T, c *testContext, name string, want ...string) {
 	var got []string
 	for y := range want {
 		var sb strings.Builder
-		for x := range len(want[y]) {
+		for x := range []rune(want[y]) {
 			sb.WriteRune(c.canvas.ZPixel(cellW+x, cellH+y).Px.Char)
 		}
 		got = append(got, sb.String())
@@ -76,20 +76,20 @@ func TestDrawBetweenTicks(t *testing.T) {
 	s.afterTick()
 	s.progress = 0
 	wantCells(t, c, "start",
-		` O*/_|__/""\    `,
-		`/|| __|_\_,/    `,
+		`▘▀▀*_|__/""\    `,
+		` ▙▜ __|_\_,/    `,
 		`    _|__        `)
 	s.progress = 0.5
 	wantCells(t, c, "in the middle",
 		`    _|__        `,
-		`\O* __|_/""\    `,
-		` ||\_|__\,_/    `)
+		`▖▀▀*__|_/""\    `,
+		` ▛▟ _|__\,_/    `)
 	s.progress = 1
 	wantCells(t, c, "end",
 		`    _|__        `,
 		`    __|_        `,
-		` O* _|__/""\    `,
-		`/||\__|_\__/    `)
+		` ▀▀*_|__/""\    `,
+		` ▛▜ __|_\__/    `)
 }
 
 func TestDrawDigging(t *testing.T) {
@@ -98,13 +98,13 @@ func TestDrawDigging(t *testing.T) {
 	s.afterTick()
 	s.progress = 0.5
 	c.wait(1)
-	row := func() string { return c.lines()[1+1][cellW : cellW+2*cellW] }
-	if got := row(); got[:2] != "  " || got[2:6] != " O* " || strings.TrimSpace(got[6:]) == "" {
+	row := func() string { return string([]rune(c.lines()[2])[cellW : 3*cellW]) }
+	if got := row(); !strings.HasPrefix(got, "   ▀▀*") || strings.TrimSpace(got[len("   ▀▀*"):]) == "" {
 		t.Errorf("%q in the middle of the step, want the player with dirt ahead", got)
 	}
 	s.progress = 1
 	c.wait(1)
-	if got := row(); got != "     O* " {
+	if got := row(); got != "     ▀▀*" {
 		t.Errorf("%q at the end of the step", got)
 	}
 }
@@ -117,7 +117,7 @@ func TestDrawPush(t *testing.T) {
 	s.afterTick()
 	s.progress = 0.5
 	c.wait(1)
-	if got := string([]rune(c.lines()[2])[cellW : 4*cellW]); !strings.HasPrefix(got, `   O*_/`) {
+	if got := string([]rune(c.lines()[2])[cellW : 4*cellW]); !strings.HasPrefix(got, `   ▀▀*/`) {
 		t.Errorf("%q, want the player and the boulder side by side", got)
 	}
 }

@@ -140,6 +140,9 @@ func (s *hudSprite) Render(ctx gp.SceneObjectContext) {
 		c.DrawPixels(gp.StyledStringBg(p.value, p.color, bg), x, r.Y+1, hudZ)
 		x += len(p.value) + gap
 	}
+	if ax, ay, text, ok := sc.exitArrow(ctx.CameraFrame()); ok && s.scene.sprite.tick/8%3 != 0 {
+		c.DrawPixels(gp.StyledStringBg(text, gp.ColorBlack, exitColor), ax, ay, hudZ)
+	}
 	if text, color := sc.message(); text != "" {
 		text = " " + text + " "
 		c.DrawPixels(gp.StyledStringBg(text, color, bg), r.X+(r.Width()-len(text))/2, r.Y, hudZ)

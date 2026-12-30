@@ -241,7 +241,7 @@ func newSkin(s scheme) *skin {
 		wallFg:      s.c3,
 		steelBg:     over(s.c2, 0.7),
 		steelFg:     s.c2.Darker(0.75),
-		boulderBg:   [cellH]gp.Color{mix(s.c2, s.c3, 0.2), s.c2},
+		boulderBg:   [cellH]gp.Color{mix(s.c2, s.c3, 0.35), s.c2},
 		boulderSide: over(s.c2, 0.5),
 		boulderFg:   [cellH]gp.Color{read(s.c3), read(mix(s.c2, s.c3, 0.5))},
 		diamondBg:   [cellH]gp.Color{s.c3.Lighter(0.5), s.c3},
@@ -261,6 +261,12 @@ func newSkin(s scheme) *skin {
 		slimeFg:     s.slime.Darker(0.5),
 		sparkles:    []gp.Color{white, s.c3.Lighter(0.4), s.c3, s.c3.Darker(0.5)},
 		crumbs:      []gp.Color{s.c1.Lighter(0.35), s.c1, s.c2, s.c1.Darker(0.5)},
+	}
+	if gp.Uses8BitColors() { // The palette turns dark colors into gray, so the surfaces are lighter.
+		k.dirtBg = [cellH]gp.Color{s.c1, s.c1}
+		k.dirtFg = s.c1.Lighter(0.35)
+		k.wallBg = s.c2.Darker(0.15)
+		k.steelBg = s.c2
 	}
 	k.diamondBirthColors = []gp.Color{white, s.c3.Lighter(0.6), s.c3, s.c3, s.c3}
 	return k

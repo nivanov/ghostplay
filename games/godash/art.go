@@ -17,7 +17,11 @@
 
 package main
 
-import gp "github.com/nivanov/ghostplay"
+import (
+	"slices"
+
+	gp "github.com/nivanov/ghostplay"
+)
 
 /*
    ______________              ___________________
@@ -57,38 +61,47 @@ var (
 	butterflyArt = [...]art{{`\\//`, `//\\`}, {` \/ `, ` /\ `}}
 	exitArt      = [...]art{{`.--.`, `|##|`}, {`.--.`, `|  |`}}
 	inboxArt     = art{`+--+`, `+--+`}
-	birthArt     = [...]art{{` .. `, ` '' `}, {`.**.`, `'**'`}, {`\()/`, `/||\`}}
+	birthArt     = [...]art{{` .. `, ` '' `}, {`.**.`, `'**'`}, {` ▀▀ `, ` ▀▀ `}}
 	explosionArt = [...]art{{`####`, `####`}, {`*##*`, `*##*`}, {`%**%`, `%**%`}, {`+:*'`, `.*:+`}, {`. ' `, ` ' .`}}
 	coverArt     = art{`o o `, ` o o`}
 
-	standArt     = art{` O* `, `/||\`}
-	blinkArt     = art{` -* `, `/||\`}
-	tapArt       = art{` O* `, `/||_`}
-	runArt       = [...]art{{` O* `, `</\ `}, {` O* `, ` |\_`}}
-	climbArt     = [...]art{{`\O* `, ` ||\`}, {` O*/`, `/|| `}}
-	pushArt      = [...]art{{` O*_`, `/\| `}, {` O*_`, ` /\|`}}
-	snapArt      = art{` O*-`, `/|'-`}
-	snapUpArt    = art{` O*'`, `/||\`}
-	snapDownArt  = art{` O* `, `/||,`}
+	// The upper half of the first row is the head, and the lower half is the body, see [skin.playerTile].
+	standArt     = art{` ▀▀*`, ` ▛▜ `}
+	blinkArt     = art{` ▀▀.`, ` ▛▜ `}
+	tapArt       = art{` ▀▀*`, ` ▛▀ `}
+	runArt       = [...]art{{` ▀▀*`, `▗▛▚▖`}, {` ▀▀*`, ` ▜▌ `}}
+	climbArt     = [...]art{{`▖▀▀*`, ` ▛▟ `}, {`▘▀▀*`, ` ▙▜ `}}
+	pushArt      = [...]art{{` ▀▀*`, `▗▛▚=`}, {` ▀▀*`, ` ▜▌=`}}
+	snapArt      = art{` ▀▀*`, ` ▛▜>`}
+	snapUpArt    = art{` ▀▀^`, ` ▛▜ `}
+	snapDownArt  = art{` ▀▀*`, ` ▛▜v`}
 	soulArt      = art{` () `, ` || `}
-	mirroredArt  = map[rune]rune{'/': '\\', '\\': '/', '<': '>', '>': '<', '(': ')', ')': '('}
+	mirroredArt  = mirrorPairs(`/\`, `<>`, `()`, `▛▜`, `▙▟`, `▚▞`, `▗▖`, `▘▝`, `▌▐`)
 	dirtChars    = []rune(`.:,'.,:.`)
 	amoebaChars  = []rune(`oO..`)
 	numIdleTicks = 5 * gp.FPS // Until a player who stands still taps with a foot.
 )
 
+func mirrorPairs(pairs ...string) map[rune]rune {
+	m := map[rune]rune{}
+	for _, p := range pairs {
+		r := []rune(p)
+		m[r[0]], m[r[1]] = r[1], r[0]
+	}
+	return m
+}
+
 // mirrored returns the art for the other direction.
 func (a art) mirrored() art {
 	for y, row := range a {
-		b := []byte(row)
-		for x := range b {
-			ch := row[len(row)-1-x]
-			if m, ok := mirroredArt[rune(ch)]; ok {
-				ch = byte(m)
+		r := []rune(row)
+		slices.Reverse(r)
+		for x, ch := range r {
+			if m, ok := mirroredArt[ch]; ok {
+				r[x] = m
 			}
-			b[x] = ch
 		}
-		a[y] = string(b)
+		a[y] = string(r)
 	}
 	return a
 }
@@ -97,8 +110,9 @@ func (a art) mirrored() art {
 // drawn at all.
 func (t *tile) paint(a art, fg func(x, y int) gp.Color, bg func(x, y int) (gp.Color, bool)) {
 	for y, row := range a {
-		for x := range cellW {
-			ch := rune(row[x])
+		x := -1
+		for _, ch := range row {
+			x++
 			switch b, ok := bg(x, y); {
 			case ok:
 				t[y][x] = gp.NewPixelBg(ch, fg(x, y), b)
@@ -111,11 +125,13 @@ func (t *tile) paint(a art, fg func(x, y int) gp.Color, bg func(x, y int) (gp.Co
 	}
 }
 
-// draw draws the tile at a position of the canvas.
-func (t tile) draw(c *gp.Canvas, x, y, z int) {
+// draw draws the part of the tile inside of clip at a position of the canvas.
+func (t tile) draw(c *gp.Canvas, clip gp.Rect, x, y, z int) {
 	for dy := range cellH {
 		for dx := range cellW {
-			c.DrawPixel(t[dy][dx], x+dx, y+dy, z)
+			if clip.Contains(x+dx, y+dy) {
+				c.DrawPixel(t[dy][dx], x+dx, y+dy, z)
+			}
 		}
 	}
 }
@@ -244,17 +260,23 @@ func (k *skin) magicTile(x, y, tick int) tile {
 	return t
 }
 
-// playerTile returns the look of the player. The lamp is the character next to the head.
+// playerTile returns the look of the player. The lamp is next to the head.
 func (k *skin) playerTile(a art) tile {
 	var t tile
 	t.paint(a, func(x, y int) gp.Color {
-		switch ch := a[y][x]; {
-		case y == 0 && ch == '*':
-			return k.lamp
-		case y == 0 && (x == 1 || x == 2):
+		switch {
+		case y == 0 && !isOuter(x):
 			return k.head
+		case y == 0 && !isLimb(a, x):
+			return k.lamp
 		}
 		return k.body
-	}, noBg)
+	}, func(x, y int) (gp.Color, bool) { return k.body, y == 0 && !isOuter(x) })
 	return t
+}
+
+// isLimb reports whether the character next to the head is a hand.
+func isLimb(a art, x int) bool {
+	ch := []rune(a[0])[x]
+	return ch >= '▖' && ch <= '▟'
 }

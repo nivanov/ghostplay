@@ -93,16 +93,14 @@ func (g *game) newScene() *playScene {
 // playScene is one try to get through a cave.
 type playScene struct {
 	*gp.BaseScene
+	*caveView
 	game  *game
-	world *world
-	skin  *skin
 	label string // Of the cave.
 
 	// input returns what the player does in the next tick.
 	input func(now time.Time, w *world) action
 
 	control  *controlSprite
-	sprite   *caveSprite
 	focus    *focusSprite
 	hud      *hudSprite
 	pauseDlg *dialogSprite
@@ -117,18 +115,17 @@ type playScene struct {
 	isLeaving bool // Whether the scene fades out for the title screen.
 	bonusLeft int  // Seconds that aren't counted yet.
 	last      time.Time
-	elapsed   time.Duration // Since the last tick.
 }
 
 func newPlayScene(g *game, w *world) *playScene {
 	k := newSkin(g.round.set.scheme(g.round.cave))
 	s := &playScene{
-		game: g, world: w, skin: k,
-		label:  g.round.set.label(g.round.cave),
-		input:  g.keys.next,
-		sprite: newCaveSprite(w, k),
-		focus:  newFocusSprite(),
-		iris:   &irisShader{},
+		caveView: newCaveView(w, k),
+		game:     g,
+		label:    g.round.set.label(g.round.cave),
+		input:    g.keys.next,
+		focus:    newFocusSprite(),
+		iris:     &irisShader{},
 		pauseDlg: newDialog("pause", dialogImage("PAUSE", lampColor,
 			"[P]             Continue",
 			"[Arrows] [WASD] Move",
@@ -148,7 +145,7 @@ func newPlayScene(g *game, w *world) *playScene {
 		EntireFrame: true, Duration: fadeTime, BgPx: bgPx,
 		OnFinish: func(ctx gp.SceneObjectContext) { s.toTitle(ctx) },
 	})
-	s.shaders = gp.NewOffScreenSprite("shaders", []gp.Shader{s.iris, s.fadeOut})
+	s.shaders = gp.NewOffScreenSprite("shaders", []gp.Shader{&caveShader{scene: s}, &waveShader{fx: s.fx}, s.iris, s.fadeOut})
 	s.sprite.covered = 1
 	s.focus.moveTo(s.sprite.playerPos())
 
@@ -160,7 +157,7 @@ func newPlayScene(g *game, w *world) *playScene {
 // objects returns the objects of the scene. The control sprite is the first one, so that the others see the
 // world as it is after the update.
 func (s *playScene) objects() []gp.SceneObject {
-	return []gp.SceneObject{newQuitSprite(), s.control, s.focus, s.sprite, s.hud, s.shaders, s.pauseDlg}
+	return []gp.SceneObject{newQuitSprite(), s.control, s.focus, s.sprite, s.sparks, s.hud, s.shaders, s.pauseDlg}
 }
 
 // OnActivate implements [gp.Scene]. It continues a game that the player has left.
@@ -191,12 +188,18 @@ func (s *playScene) update(ctx gp.SceneObjectContext) {
 	delta := now.Sub(s.last)
 	s.last = now
 	s.sprite.tick++
-	s.Camera().SetFocusFrameInsets(focusInsets(ctx.CameraFrame()))
+	s.fx.update()
+	s.frame = ctx.CameraFrame()
+	s.Camera().SetFocusFrameInsets(focusInsets(s.frame))
 	if ev, ok := ctx.KeyboardEvent(); ok {
-		s.press(ev.Key)
+		s.press(ctx, ev.Key)
 	}
 	if !s.paused && !s.isWaiting && !s.isLeaving {
 		s.advance(ctx, delta)
+		s.animate(s.hud.lifeGlow > 0)
+		if s.phase == phaseBonus && s.bonusLeft > 0 {
+			s.showBonus()
+		}
 	}
 	s.focus.moveTo(s.sprite.playerPos())
 	s.pauseDlg.SetVisible(s.paused)
@@ -266,23 +269,17 @@ func (s *playScene) countBonus() {
 	s.game.round.add(n * s.world.cave.timeValue[s.world.level])
 }
 
-// runTick runs a tick when it is time for one. It never runs more than one, so that the game doesn't jump
-// after a slow frame.
+// runTick runs a tick when it is time for one. The player only takes part while the cave is played.
 func (s *playScene) runTick(ctx gp.SceneObjectContext, delta time.Duration) {
-	w := s.world
-	period := w.tickTime()
-	s.elapsed = min(s.elapsed+delta, period+gp.FrameTime)
-	if s.elapsed >= period && w.state != stateWon {
-		s.elapsed -= period
-		var in action
-		if s.phase == phasePlay {
-			in = s.input(s.last, w)
+	isTick := s.caveView.runTick(delta, func() action {
+		if s.phase != phasePlay {
+			return action{}
 		}
-		w.tick(in)
-		s.sprite.afterTick()
-		s.showEvents(ctx, w.events)
+		return s.input(s.last, s.world)
+	})
+	if isTick {
+		s.showEvents(ctx, s.world.events)
 	}
-	s.sprite.progress = min(float32(s.elapsed)/float32(w.tickTime()), 1)
 }
 
 // showEvents counts the points for the events of a tick, and starts their sounds and effects.
@@ -291,6 +288,7 @@ func (s *playScene) showEvents(ctx gp.SceneObjectContext, events []event) {
 		if e.kind == evDiamond {
 			s.game.round.add(e.n)
 		}
+		s.showEffects(ctx, e)
 	}
 }
 
@@ -351,7 +349,7 @@ func (s *playScene) toTitle(ctx gp.SceneObjectContext) {
 	ctx.DeleteAndSwitchScene(titleID)
 }
 
-func (s *playScene) press(key gp.KeyboardKey) {
+func (s *playScene) press(ctx gp.SceneObjectContext, key gp.KeyboardKey) {
 	switch key {
 	case gp.KeyCtrlA:
 		s.game.snd.toggle()
@@ -371,7 +369,7 @@ func (s *playScene) press(key gp.KeyboardKey) {
 		keys.toggle()
 		return
 	case gp.KeyLoR, gp.KeyUpR:
-		s.giveUp()
+		s.giveUp(ctx)
 		return
 	}
 	if s.paused {
@@ -414,7 +412,7 @@ func keyAction(key gp.KeyboardKey) action {
 }
 
 // giveUp ends the try. The player explodes if there is one.
-func (s *playScene) giveUp() {
+func (s *playScene) giveUp(ctx gp.SceneObjectContext) {
 	if s.phase != phaseStart && s.phase != phasePlay || s.world.isPlayerGone() {
 		return
 	}
@@ -423,7 +421,7 @@ func (s *playScene) giveUp() {
 		s.lose()
 		return
 	}
-	s.showEvents(nil, s.world.giveUp())
+	s.showEvents(ctx, s.world.giveUp())
 }
 
 func (s *playScene) hudValues() hudValues {
