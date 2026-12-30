@@ -18,7 +18,7 @@ Everything on this page was recorded from a running GhostPlay program, including
 
 <img src="docs/media/yamdigger.webp" width="100%" alt="The Yam Digger title explodes, a cave with lakes of lava opens, and the player climbs, takes yams and shoots bricks while two guards follow">
 
-Take all the yams, shoot your way through brick walls, stay out of the lava, and get to the exit before two guards get to you. Yam Digger has 18 levels, music and sound effects, a menu, a pause screen, scores and lives. You can build it for macOS, Linux and Windows with one command.
+Take 3 out of 4 yams, shoot your way through brick walls, stay out of the lava, and get to the exit before two guards get to you. Yam Digger has 20 levels, music and sound effects, a menu, a pause screen, scores and lives. You can build it for macOS, Linux and Windows with one command.
 
 ```sh
 git clone https://github.com/nivanov/ghostplay.git
@@ -31,11 +31,11 @@ Make the terminal at least 100x34 first, and turn the sound up.
 <table>
 <tr>
 <td width="50%"><img src="docs/media/yamdigger-bricks.webp" alt="The player shoots bricks, which break into pieces and light up the cave"></td>
-<td width="50%"><img src="docs/media/yamdigger-exit.webp" alt="The player takes the last yam, the exit opens with a green glow, and the next level appears"></td>
+<td width="50%"><img src="docs/media/yamdigger-exit.webp" alt="The player takes a yam, the exit opens with a green glow, and the next level appears"></td>
 </tr>
 <tr>
 <td align="center">Bricks break into pieces, and each shot lights up the cave</td>
-<td align="center">The last yam opens the exit to the next level</td>
+<td align="center">Enough yams open the exit to the next level</td>
 </tr>
 </table>
 
@@ -50,9 +50,9 @@ Read the code in [`games/yamdigger`](games/yamdigger) to see how to do these thi
 | **Lava** | It has waves, and flows out when you shoot the bricks that hold it. The rules are in [`lava.go`](games/yamdigger/lava.go) |
 | **Guards** | They chase the player and can carry yams away, in [`guard.go`](games/yamdigger/guard.go) |
 | **Sound** | A title theme, a music loop and 11 other sounds, in [`audio.go`](games/yamdigger/audio.go) |
-| **Levels** | 3 warm-up maps, from easy to harder, and 15 maps from LAND, a game from 1986. They are plain text files in [`levels`](games/yamdigger/levels) |
+| **Levels** | 5 warm-up maps, from easy to harder, and 15 maps from LAND, a game from 1986. They are plain text files in [`levels`](games/yamdigger/levels) |
 
-`-level 4` starts at the first LAND map. To play your own `.map` files, use `-levels <folder>`.
+`-level 6` starts at the first LAND map. To play your own `.map` files, use `-levels <folder>`.
 
 ### Package it for players
 
@@ -89,7 +89,7 @@ All of them have sound too. These are the goals and keys of all five games:
 
 | Game | Goal | Keys | Terminal size |
 | --- | --- | --- | --- |
-| Yam Digger | Take all yams in 18 levels, shoot holes in brick walls and run from two guards | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> run and climb, <kbd>Z</kbd> <kbd>X</kbd> shoot left and right, <kbd>C</kbd> stop, <kbd>N</kbd> skip the level and lose points, <kbd>P</kbd> pause, <kbd>Space</kbd> menu to continue or start a new game | 100x34 |
+| Yam Digger | Take 3 out of 4 yams in 20 levels, shoot holes in brick walls and run from two guards | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> run and climb, <kbd>Z</kbd> <kbd>X</kbd> shoot left and right, <kbd>C</kbd> stop, <kbd>N</kbd> skip the level and lose points, <kbd>P</kbd> pause, <kbd>Space</kbd> menu to continue or start a new game | 100x34 |
 | Bird | Fly between the pipes | <kbd>Space</kbd> start and flap, <kbd>Enter</kbd> try again | 120x40 |
 | Snake | Eat 100 yams without biting yourself or the border | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> turn | 80x24 |
 | Pong | Get 10 points before the computer does | <kbd>Enter</kbd> start, <kbd>Space</kbd> serve, <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd> move | 80x24, or 80x37 to see the whole title screen |

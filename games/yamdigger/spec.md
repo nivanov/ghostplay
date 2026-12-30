@@ -9,9 +9,10 @@ Decided by the user on 2026-12-29:
 | Topic | Decision |
 | --- | --- |
 | Digging | Sideways, in the player's own row, as in LAND. Diagonal digging doesn't work in ASCII. |
-| Levels | 3 warm-up maps, then the 15 maps of `LAND.SAV`, all embedded. Other LAND maps can be loaded from a folder. |
-| Warm-up maps | They go from very easy to harder, so that the player doesn't start in a complex map. Added after the first play tests. See [Warm-up maps](#warm-up-maps). |
-| Lava and exit | As in LAND: lava flows and kills, and the door opens when all yams are taken. |
+| Levels | 5 warm-up maps, then the 15 maps of `LAND.SAV`, all embedded. Other LAND maps can be loaded from a folder. |
+| Warm-up maps | They go from very easy to harder, so that the player doesn't start in a complex map. Added after the first play tests: first 3 maps, then 2 more, because the step to the first LAND map was too big. See [Warm-up maps](#warm-up-maps). |
+| Lava and exit | As in LAND: lava flows and kills, and the door opens. In LAND this needs all yams, here 75%. Changed after the play tests, to make the game simpler. |
+| Death | Yams that are gone stay gone when a level restarts. Added after the play tests, to make the game simpler. |
 | Guards | 2, from the gaps in the top row, with the AI of the 1983 game. They take yams. |
 | Closed hole | Kills the player or the guard in it. |
 | Other rules | From the 1983 game where the maps allow it: score, 5 lives. |
@@ -47,7 +48,7 @@ Copy only the maps. Neither repository has a license file, so don't copy their c
 
 ## Scope
 
-In the first version: the rules below, 18 levels, title, play, pause, game over and win screens, sounds, and loading levels from a folder.
+In the first version: the rules below, 20 levels, title, play, pause, game over and win screens, sounds, and loading levels from a folder.
 
 Not in the first version: level editor, high scores, demo mode, saved games, gamepads, two players, digging down, bars, and the sound and picture files that need a person (see [Final report](#final-report)).
 
@@ -83,7 +84,7 @@ Each tick has this order:
 | `[` `]` | Left and right half of a ladder | |
 | `$` | Yam | Like empty, until it is taken |
 | `1` to `4` | Lava, in 4 animation phases | Like empty for movement, but kills |
-| `<` `>` | Left and right half of the exit door | Closed until all yams are taken |
+| `<` `>` | Left and right half of the exit door | Closed until 75% of the yams are taken |
 
 ### Movement
 
@@ -127,7 +128,7 @@ The player dies when both of their cells are lava. A guard is killed and reborn.
 
 ### Exit
 
-The door is in row 0, above a ladder. Until all yams are taken, there is only a red neon sign, "EXIT LOCKED", in its place. When the last yam is gone, the door opens. The level is complete when the player goes up into the open door.
+The door is in row 0, above a ladder. Until 75% of the yams of the level are gone, rounded up, there is only a red neon sign, "EXIT LOCKED", in its place. Then the door opens. The other yams are only for points. The status line shows the yams that are gone and how many the door needs, for example `12/17`. The level is complete when the player goes up into the open door.
 
 ### Guards
 
@@ -164,20 +165,22 @@ Yams:
 | Level complete | 1500 |
 
 - The player starts with 5 lives and gets 1 more for each completed level, up to 100.
-- A death costs a life and restarts the level. The score stays.
+- A death costs a life and restarts the level. The score stays, and the yams that are gone stay gone. Yams that a guard has or has moved go back to their places. Everything else starts again.
 - The player starts at column 1, row 14. A level starts when the player presses a movement or shooting key.
 - The player can skip a level. They lose all points from this level, also those from before a death, and 1500 more, but the score never goes below 0. They keep their lives and get no new one. The last level can't be skipped.
 - After the last level the player sees the win screen.
 
 ### Warm-up maps
 
-The game starts with 3 maps that aren't from LAND. They are in `levels/warmup` and count as levels 1 to 3, with the same rules, points and extra lives. The first LAND map is level 4. In the rest of this spec, map numbers are the file names of the LAND maps.
+The game starts with 5 maps that aren't from LAND. They are in `levels/warmup` and count as levels 1 to 5, with the same rules, points and extra lives. The first LAND map is level 6. In the rest of this spec, map numbers are the file names of the LAND maps.
 
 | Map | Yams | Guards that can move | New for the player |
 | --- | --- | --- | --- |
 | `1.map` | 6 | 0 | Running, climbing, the door |
 | `2.map` | 8 | 1 | A guard, and shooting through a brick to get to 2 yams |
 | `3.map` | 12 | 2 | Lava, a gap in the floor above it, 2 rooms behind bricks |
+| `4.map` | 16 | 2 | Walls of 2 or 3 bricks, a room with a way through |
+| `5.map` | 21 | 2 | Digging down from a ladder and out of a room, lava behind a brick, walls after the start and before the exit |
 
 A guard that must not move has solid cells below its start position. The rules have no exception for it.
 
@@ -208,7 +211,7 @@ The engine uses Ctrl-Q and F12. A key that is pressed between two ticks is kept 
 ### Size and movement
 
 - Field: 50 x 2 = 100 columns, 16 x 2 = 32 rows.
-- Below it: 1 row for a line and 1 row for the score, yams left, lives, level and speed. This status line is centered under the field.
+- Below it: 1 row for a line and 1 row for the score, yams, lives, level and speed. This status line is centered under the field.
 - `GameInfo.MinDim` is 100x34. In a larger terminal the field is centered.
 - Positions are already in characters, so the renderer doesn't round. An actor uses animation frame A if `px/2 + py/2` is even and frame B if it is odd. An actor that stands still doesn't animate.
 

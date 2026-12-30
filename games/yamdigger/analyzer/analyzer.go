@@ -57,7 +57,7 @@ type KeyPress struct {
 type Result struct {
 	Verdict Verdict
 	Reason  string // Why the map isn't Winnable.
-	Yams    int    // Yams in the map.
+	Yams    int    // Yams that have to go until the door opens.
 	Fewest  int    // The lowest number of yams that were left in a game.
 
 	// The win, if the map is Winnable.
@@ -134,7 +134,8 @@ func (r *Result) check(l *Level) error {
 }
 
 // findProof returns why nobody can win the map, or "" if it finds no proof. It uses ways that allow more than
-// the game does. A guard can also take a yam away, so only yams that no guard can get to count.
+// the game does. The player keeps the yams after a death, so it doesn't matter whether there is a way back
+// from a yam.
 func findProof(l *Level, v *View) string {
 	w := newWays(&v.Grid)
 	byPlayer := w.reach(v.Player.id())
@@ -142,32 +143,17 @@ func findProof(l *Level, v *View) string {
 	touched := func(reached *[numPlaces]bool, cell int) bool {
 		return slices.ContainsFunc(touching(cell), func(p int) bool { return reached[p] })
 	}
-	at := func(cell int) string { return fmt.Sprintf("column %d, row %d", cell/Height, cell%Height) }
-
 	if !byPlayer[l.Door.id()] {
 		return "there is no way to the door"
 	}
-	var yams []int // Those that only the player can take.
+	yams := 0 // Those that somebody can get to.
 	for _, yam := range yamsOf(&v.Grid) {
-		if touched(byGuard, yam) {
-			continue
+		if touched(byPlayer, yam) || touched(byGuard, yam) {
+			yams++
 		}
-		if !touched(byPlayer, yam) {
-			return fmt.Sprintf("nobody can get to the yam in %s", at(yam))
-		}
-		yams = append(yams, yam)
 	}
-	after := make([]*[numPlaces]bool, len(yams))
-	for i, yam := range yams {
-		after[i] = w.reach(touching(yam)...)
-		if !after[i][l.Door.id()] {
-			return fmt.Sprintf("there is no way to the door from the yam in %s", at(yam))
-		}
-		for j, other := range yams[:i] {
-			if !touched(after[i], other) && !touched(after[j], yam) {
-				return fmt.Sprintf("the player can't take both the yam in %s and the one in %s", at(other), at(yam))
-			}
-		}
+	if yams < v.YamsLeft {
+		return fmt.Sprintf("only %d yams can be taken, and the door needs %d", yams, v.YamsLeft)
 	}
 	return ""
 }

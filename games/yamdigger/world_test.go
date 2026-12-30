@@ -448,6 +448,69 @@ func TestYamsDoorAndLevelComplete(t *testing.T) {
 	}
 }
 
+func TestDoorOpensAt75Percent(t *testing.T) {
+	for yams, want := range map[int]int{1: 1, 3: 3, 4: 3, 5: 4, 6: 5, 8: 6, 22: 17, 100: 75} {
+		w := &world{yams: yams, yamsLeft: yams - want + 1}
+		if w.checkDoor(); w.doorOpen {
+			t.Errorf("%d yams: the door is open after %d", yams, want-1)
+		}
+		w.yamsLeft--
+		if w.checkDoor(); !w.doorOpen {
+			t.Errorf("%d yams: the door is closed after %d", yams, want)
+		}
+	}
+}
+
+func TestRestartKeepsYams(t *testing.T) {
+	levels, err := embeddedLevels()
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := levels[numWarmups]
+	rng := rand.New(rand.NewPCG(1, 2))
+	w := newWorld(l, rng)
+	var homes []place
+	for x := range w.cells {
+		for y, c := range w.cells[x] {
+			if c == cellYam {
+				homes = append(homes, place{uint8(x), uint8(y)})
+			}
+		}
+	}
+	at := func(w *world, i int) cell { return w.cells[homes[i].x][homes[i].y] }
+
+	// The player takes yam 0. A guard drops yam 1 somewhere else, and another guard has yam 2.
+	w.player.actor = newActor(int(homes[0].x), int(homes[0].y))
+	w.takeYams()
+	g := &w.guards[0]
+	g.actor = newActor(int(homes[1].x), int(homes[1].y))
+	w.takeGuardYam(g)
+	x, y := playerStartX+20, playerStartY
+	w.cells[x][y], w.cells[x][y+1] = cellEmpty, cellSolid
+	g.actor = newActor(x, y)
+	g.yamSteps = 0
+	w.carryYam(g)
+	g = &w.guards[1]
+	g.actor = newActor(int(homes[2].x), int(homes[2].y))
+	w.takeGuardYam(g)
+	if w.cells[x][y] != cellYam || !g.hasYam || w.yamsLeft != l.yams-1 {
+		t.Fatalf("cell = %d, guard = %+v, yamsLeft = %d", w.cells[x][y], g, w.yamsLeft)
+	}
+
+	next := w.restart(l, rng)
+	want := l.cells
+	want[homes[0].x][homes[0].y] = cellEmpty
+	if next.cells != want || next.yamsLeft != l.yams-1 || next.yams != l.yams {
+		t.Errorf("yams 0 to 2 = %d %d %d, yamsLeft = %d", at(next, 0), at(next, 1), at(next, 2), next.yamsLeft)
+	}
+
+	// A yam is lost with its guard.
+	w.killGuard(g)
+	if next = w.restart(l, rng); at(next, 2) != cellEmpty || next.yamsLeft != l.yams-2 {
+		t.Errorf("yam 2 = %d, yamsLeft = %d", at(next, 2), next.yamsLeft)
+	}
+}
+
 func TestRoundLives(t *testing.T) {
 	r := newRound(0)
 	for i := 1; i <= startLives; i++ {

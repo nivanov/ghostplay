@@ -106,7 +106,7 @@ type level struct {
 //go:embed levels/*.map levels/warmup/*.map
 var levelFiles embed.FS
 
-// embeddedLevels returns the maps of the game: the 3 warm-up maps, from easy to harder, and then the 15
+// embeddedLevels returns the maps of the game: the 5 warm-up maps, from easy to harder, and then the 15
 // maps of LAND.
 func embeddedLevels() ([]*level, error) {
 	var levels []*level

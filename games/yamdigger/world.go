@@ -69,7 +69,7 @@ const (
 	evGuardYam                     // A guard took a yam.
 	evGuardDrop                    // A guard dropped its yam.
 	evGuardKilled                  // By a hole or by lava.
-	evDoorOpen                     // All yams are gone.
+	evDoorOpen                     // Enough yams are gone.
 	evLevelDone                    // The player went through the door.
 	evPlayerDied
 )
@@ -124,6 +124,9 @@ type bullet struct {
 	wait int       // Ticks until the next move.
 }
 
+// place is a cell. The zero value is in the border, where nothing can be.
+type place struct{ x, y uint8 }
+
 // world is a level that is being played. It changes only in tick, and only depending on the level, the
 // seed and the actions. It has no pointers except in events, so that it can be copied.
 type world struct {
@@ -131,6 +134,7 @@ type world struct {
 	ticks    int // Ticks since the start.
 	state    state
 	rnd      uint64 // State of the random numbers.
+	yams     int    // Yams in the level at its start.
 	yamsLeft int    // Yams in the map and those that the guards have.
 	doorX    int    // Column of the left half of the door, which is in row 0.
 	doorOpen bool
@@ -139,6 +143,9 @@ type world struct {
 	bullet   bullet
 	holes    [maxHoles]hole
 	numHoles int
+
+	// For a yam that a guard has dropped, its place at the start of the level. All others are zero.
+	yamHomes [mapW][mapH]place
 
 	events   []event   // Events of the current tick.
 	eventBuf [16]event // For events, so that a tick doesn't allocate.
@@ -149,6 +156,7 @@ func newWorld(l *level, rng *rand.Rand) *world {
 	w := &world{
 		cells:    l.cells,
 		rnd:      rng.Uint64(),
+		yams:     l.yams,
 		yamsLeft: l.yams,
 		doorX:    l.doorX,
 		player:   player{actor: newActor(playerStartX, playerStartY)},
@@ -158,6 +166,55 @@ func newWorld(l *level, rng *rand.Rand) *world {
 	}
 	return w
 }
+
+// restart returns the start of the level l after a death in w. The yams that are gone stay gone, and
+// those that a guard has moved are back in their places.
+func (w *world) restart(l *level, rng *rand.Rand) *world {
+	var isLeft [mapW][mapH]bool
+	for x := range w.cells {
+		for y, c := range w.cells[x] {
+			if c == cellYam {
+				home := w.yamHome(x, y)
+				isLeft[home.x][home.y] = true
+			}
+		}
+	}
+	for i := range w.guards {
+		if g := &w.guards[i]; g.hasYam {
+			isLeft[g.yamHome.x][g.yamHome.y] = true
+		}
+	}
+	next := newWorld(l, rng)
+	for x := range next.cells {
+		for y, c := range next.cells[x] {
+			if c == cellYam && !isLeft[x][y] {
+				next.cells[x][y] = cellEmpty
+				next.yamsLeft--
+			}
+		}
+	}
+	return next
+}
+
+// yamHome returns where the yam in the cell was at the start of the level.
+func (w *world) yamHome(x, y int) place {
+	if home := w.yamHomes[x][y]; home != (place{}) {
+		return home
+	}
+	return place{uint8(x), uint8(y)}
+}
+
+// removeYam takes a yam out of the map.
+func (w *world) removeYam(x, y int) {
+	w.cells[x][y] = cellEmpty
+	w.yamHomes[x][y] = place{}
+}
+
+// yamsForDoor returns how many yams have to be gone before the door opens: 75%, rounded up.
+func (w *world) yamsForDoor() int { return w.yams - w.yams/4 }
+
+// yamsGone returns how many yams were taken by the player or lost by a guard.
+func (w *world) yamsGone() int { return w.yams - w.yamsLeft }
 
 // randInt returns a random number from 0 to n-1. The state is in the world, so that a clone continues
 // with the same numbers. This is the SplitMix64 generator.
@@ -217,16 +274,16 @@ func (w *world) takeYams() {
 	x, y := w.player.x(), w.player.y()
 	for i := x; i <= x+1; i++ {
 		if w.cells[i][y] == cellYam {
-			w.cells[i][y] = cellEmpty
+			w.removeYam(i, y)
 			w.yamsLeft--
 			w.addEvent(evYam, i, y)
 		}
 	}
 }
 
-// checkDoor opens the door when all yams are gone, and completes the level when the player is in it.
+// checkDoor opens the door when enough yams are gone, and completes the level when the player is in it.
 func (w *world) checkDoor() {
-	if !w.doorOpen && w.yamsLeft == 0 {
+	if !w.doorOpen && w.yamsGone() >= w.yamsForDoor() {
 		w.doorOpen = true
 		w.addEvent(evDoorOpen, w.doorX, 0)
 	}

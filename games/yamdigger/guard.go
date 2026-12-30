@@ -44,7 +44,8 @@ type guard struct {
 	reborn int // Ticks until the guard is reborn, from rebornTicks down to 1, or 0 if it is alive.
 
 	hasYam   bool
-	yamSteps int // Moves until the guard drops the yam.
+	yamHome  place // Where the yam was at the start of the level.
+	yamSteps int   // Moves until the guard drops the yam.
 	// The cell of the last drop. Until the guard has left it and the one to the right, it can't take
 	// a yam.
 	hasDropped   bool
@@ -115,7 +116,8 @@ func (w *world) takeGuardYam(g *guard) {
 	}
 	for i := x; i <= x+1; i++ {
 		if w.cells[i][y] == cellYam {
-			w.cells[i][y] = cellEmpty
+			g.yamHome = w.yamHome(i, y)
+			w.removeYam(i, y)
 			g.hasYam = true
 			g.yamSteps = minYamSteps + w.randInt(maxYamSteps-minYamSteps+1)
 			w.addEvent(evGuardYam, i, y)
@@ -138,6 +140,7 @@ func (w *world) carryYam(g *guard) {
 		return
 	}
 	w.cells[x][y] = cellYam
+	w.yamHomes[x][y] = g.yamHome
 	g.hasYam = false
 	g.hasDropped, g.dropX, g.dropY = true, x, y
 	w.addEvent(evGuardDrop, x, y)

@@ -98,7 +98,7 @@ type Status struct {
 type View struct {
 	Status
 	Grid      Grid
-	YamsLeft  int // With those that the guards have.
+	YamsLeft  int // Yams that still have to go until the door opens.
 	Player    Point
 	CanShoot  bool // Whether no bullet is flying.
 	WantsMove Key  // The direction key that is still active, or KeyNone.

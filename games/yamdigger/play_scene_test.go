@@ -264,6 +264,41 @@ func TestSceneGiveUp(t *testing.T) {
 	}
 }
 
+func TestSceneKeepsYamsAfterDeath(t *testing.T) {
+	s, ctx := newTestScene(t)
+	ctx.wait(second)
+	all := s.world.yamsLeft
+	x, y := 0, 0
+	for i := range mapW * mapH {
+		if x, y = i/mapH, i%mapH; s.world.cells[x][y] == cellYam {
+			break
+		}
+	}
+	s.world.removeYam(x, y)
+	s.world.yamsLeft--
+	for range 2 { // It is still gone after the second death.
+		ctx.frame(gp.KeyLoC)
+		ctx.frame(gp.KeyLoX)
+		old := s.world
+		ctx.frame(gp.KeyLoR)
+		for range 5 * second {
+			if s.world != old {
+				break
+			}
+			ctx.wait(1)
+		}
+		if s.world == old || s.world.yamsLeft != all-1 || s.world.cells[x][y] != cellEmpty {
+			t.Fatalf("restarted = %t, yamsLeft = %d, want %d", s.world != old, s.world.yamsLeft, all-1)
+		}
+		ctx.wait(second)
+	}
+	s.skipLevel()
+	ctx.wait(2 * second)
+	if s.number != 2 || s.world.yamsLeft != s.levels[1].yams {
+		t.Errorf("level %d has %d yams, want %d", s.number, s.world.yamsLeft, s.levels[1].yams)
+	}
+}
+
 func TestSceneSkipLevel(t *testing.T) {
 	for name, keys := range map[string][]gp.KeyboardKey{
 		"ready":   nil,
@@ -446,7 +481,7 @@ func lockGuards(w *world) {
 	}
 }
 
-// winLevel takes the last yam of a level, which is below the door, and climbs out.
+// winLevel takes the last yam that the door needs, which is below the door, and climbs out.
 func winLevel(t *testing.T, s *playScene, ctx *testContext) {
 	t.Helper()
 	ctx.wait(second) // Until the whole level is visible.
@@ -458,7 +493,7 @@ func winLevel(t *testing.T, s *playScene, ctx *testContext) {
 	}
 	w.cells[x][3] = cellYam
 	w.cells[x][4], w.cells[x+1][4] = cellSolid, cellSolid
-	w.yamsLeft = 1
+	w.yamsLeft = w.yams - w.yamsForDoor() + 1
 	w.player.actor = newActor(x, 3)
 	ctx.frame(gp.KeyLoX)
 	ctx.wait(2)

@@ -101,7 +101,7 @@ func (g *analyzedGame) Look(v *analyzer.View) {
 	}
 	p := &w.player
 	v.Status = g.Status()
-	v.YamsLeft = w.yamsLeft
+	v.YamsLeft = max(w.yamsForDoor()-w.yamsGone(), 0)
 	v.Player = analyzer.Point{X: p.x(), Y: p.y()}
 	v.CanShoot = w.bullet.dir == dirNone
 	v.WantsMove = analyzerWants[p.want]
@@ -152,7 +152,7 @@ func TestLevelsAreNotImpossible(t *testing.T) {
 }
 
 // numWarmups is the number of maps before those of LAND.
-const numWarmups = 3
+const numWarmups = 5
 
 // TestWarmupsCanBeWon finds a win for each warm-up map, with the real rules and guards.
 func TestWarmupsCanBeWon(t *testing.T) {
@@ -168,7 +168,7 @@ func TestWarmupsCanBeWon(t *testing.T) {
 		if r.Verdict != analyzer.Winnable {
 			t.Errorf("%s: %s", l.name, r.Reason)
 		}
-		t.Logf("%s: %d yams, won after %d ticks", l.name, r.Yams, r.Ticks)
+		t.Logf("%s: %d of %d yams, won after %d ticks with %d keys", l.name, r.Yams, l.yams, r.Ticks, len(r.Keys))
 	}
 }
 
@@ -189,8 +189,8 @@ func TestWarmupGuards(t *testing.T) {
 				}
 			}
 		}
-		if len(free) != i {
-			t.Errorf("%s: %d guards are free, want %d", l.name, len(free), i)
+		if want := min(i, len(w.guards)); len(free) != want {
+			t.Errorf("%s: %d guards are free, want %d", l.name, len(free), want)
 		}
 	}
 }

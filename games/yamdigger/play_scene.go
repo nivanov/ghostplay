@@ -186,8 +186,14 @@ func (s *controlSprite) Update(ctx gp.SceneObjectContext) {
 	s.scene.update(ctx)
 }
 
+// startLevel starts the current level. After a death in it, the yams that are gone stay gone.
 func (s *playScene) startLevel() {
-	s.world = newWorld(s.levels[s.round.level], s.rng)
+	l := s.levels[s.round.level]
+	if isRetry := s.world != nil && s.number == s.round.level+1; isRetry {
+		s.world = s.world.restart(l, s.rng)
+	} else {
+		s.world = newWorld(l, s.rng)
+	}
 	s.number = s.round.level + 1
 	s.field.world = s.world
 	s.phase = phaseReady
@@ -539,7 +545,7 @@ func (s *playScene) drawHUD(ctx gp.SceneObjectContext) {
 	}
 	drawLine(0,
 		part{"Score ", fmt.Sprintf("%06d", s.round.score), pop(playerPx, yamPx.Fg, s.scorePop)},
-		part{"Yams ", fmt.Sprintf("%3d", s.world.yamsLeft), pop(playerPx, yamPx.Fg, s.scorePop)},
+		part{"Yams ", fmt.Sprintf("%2d/%d", s.world.yamsGone(), s.world.yamsForDoor()), pop(playerPx, yamPx.Fg, s.scorePop)},
 		part{"Lives ", fmt.Sprintf("%3d", s.round.lives), pop(playerPx, lostColor, s.livesPop)},
 		part{"Level ", fmt.Sprintf("%2d/%d", s.number, len(s.levels)), playerPx.Fg},
 		part{"Speed ", fmt.Sprintf("%d/%d", s.speed+1, len(speeds)), playerPx.Fg},

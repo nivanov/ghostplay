@@ -108,12 +108,12 @@ func (p *planner) targets(v *View, n int) []int {
 }
 
 // rest returns about how many ticks the player needs for the rest of the level. It is the length of the
-// shortest tree that connects the player, the yams and the door.
+// shortest tree that connects the player, the nearest yams that open the door, and the door.
 func (p *planner) rest(v *View) int {
 	const maxLink = 400
 	yams := yamsOf(&v.Grid)
 	from := &p.places[v.Player.id()]
-	total := 150 * (v.YamsLeft - len(yams)) // Those that the guards have.
+	total := 150 * max(v.YamsLeft-len(yams), 0) // Those that the guards have.
 	link := make([]int, len(yams))
 	for i, yam := range yams {
 		link[i] = from.touch(yam)
@@ -131,7 +131,7 @@ func (p *planner) rest(v *View) int {
 		link[i] = min(link[i], maxLink)
 	}
 	toDoor := noWay
-	for len(yams) > 0 {
+	for range min(v.YamsLeft, len(yams)) {
 		next := 0
 		for i := range yams {
 			if link[i] < link[next] {

@@ -293,7 +293,7 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 	}
 	center := func(str string, fg gp.Color, y int) { text(str, fg, (fieldW-len(str))/2, y) }
 
-	center("Take all yams, then climb out through the door in the top row.", textColor, 11)
+	center("Take 3 of 4 yams, then climb out through the door in the top row.", textColor, 11)
 	center("Shoot holes into bricks to get through. They close again after a while.", textColor, 12)
 
 	const keysX, namesX, legendX, legend2X, topY = 6, 24, 54, 76, 14
