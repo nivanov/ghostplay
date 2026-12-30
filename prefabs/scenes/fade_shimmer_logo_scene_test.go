@@ -21,7 +21,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -37,24 +37,24 @@ import (
                         All rights reserved.
 */
 
-var bgPx = ghostplay.NewPixelBg('.', ghostplay.ColorGray2, ghostplay.ColorGray1)
+var bgPx = gp.NewPixelBg('.', gp.ColorGray2, gp.ColorGray1)
 
 // testContext is a context for playing one sprite.
 type testContext struct {
-	ghostplay.SceneObjectContext
-	canvas   *ghostplay.Canvas
+	gp.SceneObjectContext
+	canvas   *gp.Canvas
 	frame    int64
 	switched []string
 }
 
-func (c *testContext) Canvas() *ghostplay.Canvas   { return c.canvas }
-func (c *testContext) CameraFrame() ghostplay.Rect { return c.canvas.Rect() }
-func (c *testContext) Frame() int64                { return c.frame }
-func (c *testContext) IsVisible() bool             { return true }
-func (c *testContext) SwitchScene(id string)       { c.switched = append(c.switched, id) }
+func (c *testContext) Canvas() *gp.Canvas    { return c.canvas }
+func (c *testContext) CameraFrame() gp.Rect  { return c.canvas.Rect() }
+func (c *testContext) Frame() int64          { return c.frame }
+func (c *testContext) IsVisible() bool       { return true }
+func (c *testContext) SwitchScene(id string) { c.switched = append(c.switched, id) }
 
-func (c *testContext) play(obj ghostplay.SceneObject, dim ghostplay.Dim) {
-	c.canvas = ghostplay.NewCanvas(dim, bgPx)
+func (c *testContext) play(obj gp.SceneObject, dim gp.Dim) {
+	c.canvas = gp.NewCanvas(dim, bgPx)
 	obj.Update(c)
 	obj.Render(c)
 	for _, sh := range obj.Shaders() {
@@ -64,17 +64,17 @@ func (c *testContext) play(obj ghostplay.SceneObject, dim ghostplay.Dim) {
 }
 
 func TestFadeShimmerLogo(t *testing.T) {
-	color := ghostplay.NewColor(200, 100, 50)
+	color := gp.NewColor(200, 100, 50)
 	logo := newFadeShimmerLogo(FadeShimmerLogoOptions{
 		BgPx:      bgPx,
-		Colors:    []ghostplay.Color{color},
+		Colors:    []gp.Color{color},
 		NextScene: "next",
-		FadeIn:    10 * ghostplay.FrameTime,
-		FadeOut:   5 * ghostplay.FrameTime,
+		FadeIn:    10 * gp.FrameTime,
+		FadeOut:   5 * gp.FrameTime,
 	})
 	ctx := &testContext{}
 	// fg is the color of the P in "POWERED BY".
-	fg := func() ghostplay.Color {
+	fg := func() gp.Color {
 		px := ctx.canvas.ZPixel(logo.Rect().X, logo.Rect().Y).Px
 		if px.Char != 'P' {
 			t.Fatalf("frame %d: got %v at the top left corner of the logo, want P", ctx.frame-1, px)
@@ -87,7 +87,7 @@ func TestFadeShimmerLogo(t *testing.T) {
 		if len(ctx.switched) != 0 {
 			t.Fatalf("the scene was switched before frame %d", i)
 		}
-		dim := ghostplay.MustDim(100+i, 40) // The logo stays in the center of a terminal that is resized.
+		dim := gp.MustDim(100+i, 40) // The logo stays in the center of a terminal that is resized.
 		ctx.play(logo, dim)
 		if got, want := logo.Rect().X, (dim.Width()-logo.Rect().Width())/2; got != want {
 			t.Errorf("frame %d: X = %d, want %d", i, got, want)
@@ -95,16 +95,16 @@ func TestFadeShimmerLogo(t *testing.T) {
 		if got := ctx.canvas.ZPixel(0, 0).Px; got != bgPx {
 			t.Errorf("frame %d: background is %v, want %v", i, got, bgPx)
 		}
-		var want ghostplay.Color
+		var want gp.Color
 		switch i {
 		case 0:
 			want = bgPx.Fg
 		case 5:
-			want = ghostplay.MixColors(bgPx.Fg, color, 0.5)
+			want = gp.MixColors(bgPx.Fg, color, 0.5)
 		case 9:
-			want = ghostplay.MixColors(bgPx.Fg, color, 0.9)
+			want = gp.MixColors(bgPx.Fg, color, 0.9)
 		case 13:
-			want = ghostplay.MixColors(color, bgPx.Fg, 0.8)
+			want = gp.MixColors(color, bgPx.Fg, 0.8)
 		default:
 			continue
 		}
@@ -119,20 +119,20 @@ func TestFadeShimmerLogo(t *testing.T) {
 
 func TestFadeShimmerLogoDefaults(t *testing.T) {
 	logo := newFadeShimmerLogo(FadeShimmerLogoOptions{
-		BgPx: bgPx, Colors: ghostplay.ColorsX11Reds, NextScene: "next",
+		BgPx: bgPx, Colors: gp.ColorsX11Reds, NextScene: "next",
 	})
 	ctx := &testContext{}
 	for len(ctx.switched) == 0 && ctx.frame < 1000 {
-		ctx.play(logo, ghostplay.MustDim(100, 40))
+		ctx.play(logo, gp.MustDim(100, 40))
 	}
-	if want := int64(3*ghostplay.FPS - 1); ctx.frame != want {
+	if want := int64(3*gp.FPS - 1); ctx.frame != want {
 		t.Errorf("the logo is shown for %d frames, want %d", ctx.frame, want)
 	}
 }
 
 func TestNewFadeShimmerLogoScene(t *testing.T) {
 	opts := FadeShimmerLogoOptions{
-		Dim: ghostplay.MustDim(100, 40), BgPx: bgPx, Colors: ghostplay.ColorsX11Reds, NextScene: "next",
+		Dim: gp.MustDim(100, 40), BgPx: bgPx, Colors: gp.ColorsX11Reds, NextScene: "next",
 	}
 	sc := NewFadeShimmerLogoScene("logo", opts)
 	if dim, ok := sc.Dim(); sc.ID() != "logo" || dim != opts.Dim || !ok || sc.BgPixel() != bgPx {

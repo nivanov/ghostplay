@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Capsule is a space capsule, 21x22. The art is from https://www.asciiart.eu.
-var Capsule = ghostplay.ImageFromLines(ghostplay.ArtLinesMargin('#', `
+var Capsule = gp.ImageFromLines(gp.ArtLinesMargin('#', `
           #       _..-.._
           #    .'  _   _  `+"`"+`.
           #   /_) (_) (_) (_\
@@ -56,6 +56,6 @@ var Capsule = ghostplay.ImageFromLines(ghostplay.ArtLinesMargin('#', `
           #|___________________|
           #|___________________|
           #  /_______________\
-          #`), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorGreen)
+          #`), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorGreen)
 })

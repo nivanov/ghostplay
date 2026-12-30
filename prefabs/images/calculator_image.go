@@ -20,7 +20,7 @@ package images
 import (
 	"unicode"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -37,7 +37,7 @@ import (
 */
 
 // Calculator is a calculator, 23x14. The art is from https://www.asciiart.eu.
-var Calculator = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Calculator = gp.ImageFromLines(gp.ArtLines(`
       | _____________________
       ||  _________________  |
       || | JO           0. | |
@@ -52,9 +52,9 @@ var Calculator = ghostplay.ImageFromLines(ghostplay.ArtLines(`
       || | . | 0 | = | | / | |
       || |___|___|___| |___| |
       ||_____________________|
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	if unicode.IsDigit(ch) {
-		return ghostplay.NewPixel(ch, ghostplay.ColorX11AntiqueWhite)
+		return gp.NewPixel(ch, gp.ColorX11AntiqueWhite)
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorGreen)
+	return gp.NewPixel(ch, gp.ColorGreen)
 })

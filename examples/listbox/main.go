@@ -31,7 +31,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
@@ -53,29 +53,29 @@ import (
 const listW, listH = 40, 10
 
 var (
-	bg     = ghostplay.ColorBlack
-	fg     = ghostplay.ColorGreen
+	bg     = gp.ColorBlack
+	fg     = gp.ColorGreen
 	liteFg = fg.Lighter(0.5)
 
-	bgPx   = ghostplay.NewPixelBg(' ', ghostplay.ColorGray2, ghostplay.ColorBlack)
-	markup = ghostplay.NewMarkupBg(fg, bg,
-		ghostplay.MarkupElement{OpenTag: "<%", CloseTag: "%>", Skin: pixel(liteFg, bg)}, // Light.
-		ghostplay.MarkupElement{OpenTag: "<@", CloseTag: "@>", Skin: pixel(bg, liteFg)}, // Dark.
+	bgPx   = gp.NewPixelBg(' ', gp.ColorGray2, gp.ColorBlack)
+	markup = gp.NewMarkupBg(fg, bg,
+		gp.MarkupElement{OpenTag: "<%", CloseTag: "%>", Skin: pixel(liteFg, bg)}, // Light.
+		gp.MarkupElement{OpenTag: "<@", CloseTag: "@>", Skin: pixel(bg, liteFg)}, // Dark.
 	)
 )
 
-func pixel(fg, bg ghostplay.Color) func(rune) ghostplay.Pixel {
-	return func(ch rune) ghostplay.Pixel { return ghostplay.NewPixelBg(ch, fg, bg) }
+func pixel(fg, bg gp.Color) func(rune) gp.Pixel {
+	return func(ch rune) gp.Pixel { return gp.NewPixelBg(ch, fg, bg) }
 }
 
 // file is one row of the list.
 type file struct {
 	path string
-	line []ghostplay.Pixel
+	line []gp.Pixel
 }
 
-func (f file) Line() []ghostplay.Pixel { return f.line }
-func (f file) Value() string           { return f.path }
+func (f file) Line() []gp.Pixel { return f.line }
+func (f file) Value() string    { return f.path }
 
 // fileModel is the list of the files of one directory.
 type fileModel struct {
@@ -86,7 +86,7 @@ type fileModel struct {
 func (m *fileModel) Size() int           { return len(m.files) }
 func (m *fileModel) SelectionIndex() int { return m.sel }
 
-func (m *fileModel) Element(i int) (ghostplay.ListBoxElement[string], bool) {
+func (m *fileModel) Element(i int) (gp.ListBoxElement[string], bool) {
 	if i < 0 || i >= len(m.files) {
 		return nil, false
 	}
@@ -108,9 +108,9 @@ func (m *fileModel) scan(dir string) error {
 		width = max(width, len([]rune(e.Name())))
 	}
 	newFile := func(path, name string, isDir bool) file {
-		line := ghostplay.StyledStringBg(name, fg, bg)
+		line := gp.StyledStringBg(name, fg, bg)
 		for len(line) < width {
-			line = append(line, ghostplay.NewPixelBg(' ', fg, bg))
+			line = append(line, gp.NewPixelBg(' ', fg, bg))
 		}
 		if isDir {
 			for i := range line {
@@ -154,8 +154,8 @@ func run() error {
 		return err
 	}
 
-	dim := ghostplay.MustDim(100, 40)
-	layout, err := ghostplay.NewLayoutSprite("layout", `
+	dim := gp.MustDim(100, 40)
+	layout, err := gp.NewLayoutSprite("layout", `
 		border = x: center(), y: center(); // Center layout.
 		listbox = x: center(border), y: center(border); // Centered within 'panel'.
 		label = x: same(border), y: below(border), off: [1, 1];
@@ -167,46 +167,46 @@ func run() error {
 		return err
 	}
 
-	eng, err := ghostplay.NewEngine(ghostplay.NewGameInfo("ListBox Example - File Chooser"))
+	eng, err := gp.NewEngine(gp.NewGameInfo("ListBox Example - File Chooser"))
 	if err != nil {
 		return err
 	}
 	defer eng.Close()
 
-	fadeIn := shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    1500 * time.Millisecond,
 		BgPx:        bgPx,
 		AutoStart:   true,
 	})
-	list := ghostplay.NewListBoxSprite(model, ghostplay.MustDim(listW, listH), ghostplay.ListBoxOptions[string]{
-		OnKey: func(ctx ghostplay.SceneObjectContext, _ ghostplay.ListBoxModel[string], key ghostplay.KeyboardKey) {
+	list := gp.NewListBoxSprite(model, gp.MustDim(listW, listH), gp.ListBoxOptions[string]{
+		OnKey: func(ctx gp.SceneObjectContext, _ gp.ListBoxModel[string], key gp.KeyboardKey) {
 			onKey(ctx, model, key)
 		},
-		SelSkin: func(_ int, px ghostplay.Pixel) ghostplay.Pixel { return px.WithFg(bg).WithBg(fg) },
-	}, ghostplay.SpriteOptions{ID: "listbox", Z: 1})
+		SelSkin: func(_ int, px gp.Pixel) gp.Pixel { return px.WithFg(bg).WithBg(fg) },
+	}, gp.SpriteOptions{ID: "listbox", Z: 1})
 
 	// The bordered panel below the list box. Its border gets darker towards the bottom.
-	border := ghostplay.NewTitlePanelSprite(ghostplay.MustDim(listW+2, listH+2), ghostplay.TitlePanelOptions{
+	border := gp.NewTitlePanelSprite(gp.MustDim(listW+2, listH+2), gp.TitlePanelOptions{
 		Bg:     bg,
-		Border: ghostplay.NewBorder("-.|'-'|.", pixel(fg, bg)),
+		Border: gp.NewBorder("-.|'-'|.", pixel(fg, bg)),
 		Title: slices.Concat(
-			ghostplay.StyledString("< ", fg),
-			ghostplay.StyledString("File Selector", ghostplay.ColorDarkOrange3),
-			ghostplay.StyledString(" >", fg),
+			gp.StyledString("< ", fg),
+			gp.StyledString("File Selector", gp.ColorDarkOrange3),
+			gp.StyledString(" >", fg),
 		),
-		BorderSkin: func(px ghostplay.Pixel, _, y int) ghostplay.Pixel {
+		BorderSkin: func(px gp.Pixel, _, y int) gp.Pixel {
 			return px.WithDarkerFg(0.8 - float32(min(y, 6))/20)
 		},
-	}, ghostplay.SpriteOptions{ID: "border", Z: -1})
+	}, gp.SpriteOptions{ID: "border", Z: -1})
 
-	buttons := func(id, text string) ghostplay.SceneObject {
-		img := ghostplay.ImageFromPixels(markup.Process(text))
-		return ghostplay.NewImageSprite(img, ghostplay.SpriteOptions{ID: id})
+	buttons := func(id, text string) gp.SceneObject {
+		img := gp.ImageFromPixels(markup.Process(text))
+		return gp.NewImageSprite(img, gp.SpriteOptions{ID: id})
 	}
-	label := func(id, text string, color ghostplay.Color) *ghostplay.LabelSprite {
-		return ghostplay.NewLabelSpriteBg(
-			text, color, bg, ghostplay.LabelOptions{}, ghostplay.SpriteOptions{ID: id},
+	label := func(id, text string, color gp.Color) *gp.LabelSprite {
+		return gp.NewLabelSpriteBg(
+			text, color, bg, gp.LabelOptions{}, gp.SpriteOptions{ID: id},
 		)
 	}
 
@@ -214,19 +214,19 @@ func run() error {
 		scenes.NewFadeShimmerLogoScene("logo", scenes.FadeShimmerLogoOptions{
 			Dim:       dim,
 			BgPx:      bgPx,
-			Colors:    []ghostplay.Color{ghostplay.ColorSteelBlue1, ghostplay.ColorLime, ghostplay.ColorOrange1},
+			Colors:    []gp.Color{gp.ColorSteelBlue1, gp.ColorLime, gp.ColorOrange1},
 			NextScene: "scene",
 		}),
-		ghostplay.NewScene("scene", dim, bgPx,
-			ghostplay.NewOffScreenSprite("", []ghostplay.Shader{fadeIn}), // Only for the shader.
-			ghostplay.NewKeySprite(
-				ghostplay.SceneObjectContext.ExitGame, ghostplay.KeyLoQ, ghostplay.KeyUpQ, ghostplay.KeyCtrlC,
+		gp.NewScene("scene", dim, bgPx,
+			gp.NewOffScreenSprite("", []gp.Shader{fadeIn}), // Only for the shader.
+			gp.NewKeySprite(
+				gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC,
 			),
 			list,
 			// Gives the keyboard focus to the list box.
-			ghostplay.NewSingletonSprite(
-				func(ctx ghostplay.SceneObjectContext) { ctx.AcquireFocus("listbox") },
-				ghostplay.SingletonOptions{Scope: ghostplay.SingletonScene},
+			gp.NewSingletonSprite(
+				func(ctx gp.SceneObjectContext) { ctx.AcquireFocus("listbox") },
+				gp.SingletonOptions{Scope: gp.SingletonScene},
 			),
 			border,
 			buttons("btns1", "<%[Up]%>/<%[Down]%>/<%[Left]%>/<%[Right]%>    Selection Move    "+
@@ -241,36 +241,36 @@ func run() error {
 
 // onKey handles the keys of the list box. It has the keyboard focus, so it also handles the keys
 // that exit.
-func onKey(ctx ghostplay.SceneObjectContext, m *fileModel, key ghostplay.KeyboardKey) {
+func onKey(ctx gp.SceneObjectContext, m *fileModel, key gp.KeyboardKey) {
 	switch key {
 	// Ctrl-Up and Ctrl-Down don't work on macOS by default.
-	case ghostplay.KeyUp:
+	case gp.KeyUp:
 		m.selectIndex(m.sel - 1)
-	case ghostplay.KeyDown:
+	case gp.KeyDown:
 		m.selectIndex(m.sel + 1)
-	case ghostplay.KeyCtrlUp, ghostplay.KeyHome:
+	case gp.KeyCtrlUp, gp.KeyHome:
 		m.selectIndex(0)
-	case ghostplay.KeyCtrlDown:
+	case gp.KeyCtrlDown:
 		m.selectIndex(m.Size() - 1)
-	case ghostplay.KeySpace, ghostplay.KeyEnter:
-		if path, ok := ghostplay.SelectedValue[string](m); ok && isDir(path) {
+	case gp.KeySpace, gp.KeyEnter:
+		if path, ok := gp.SelectedValue[string](m); ok && isDir(path) {
 			// A directory that can't be read is not opened.
 			_ = m.scan(path)
 		}
-	case ghostplay.KeyLoQ, ghostplay.KeyUpQ, ghostplay.KeyCtrlC:
+	case gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC:
 		ctx.ExitGame()
 	}
 }
 
 // pathSprite shows the path of the selected file.
 type pathSprite struct {
-	*ghostplay.LabelSprite
+	*gp.LabelSprite
 	model *fileModel
 }
 
-// Update implements [ghostplay.SceneObject].
-func (s *pathSprite) Update(ghostplay.SceneObjectContext) {
-	if path, ok := ghostplay.SelectedValue[string](s.model); ok && path != s.Text() {
+// Update implements [gp.SceneObject].
+func (s *pathSprite) Update(gp.SceneObjectContext) {
+	if path, ok := gp.SelectedValue[string](s.model); ok && path != s.Text() {
 		s.SetText(path)
 	}
 }

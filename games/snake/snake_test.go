@@ -21,7 +21,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -39,18 +39,18 @@ import (
 
 // testContext is a context for a snake without an engine.
 type testContext struct {
-	ghostplay.SceneObjectContext
-	canvas *ghostplay.Canvas
-	key    ghostplay.KeyboardKey // KeyUnknown if no key is pressed.
-	added  []ghostplay.SceneObject
+	gp.SceneObjectContext
+	canvas *gp.Canvas
+	key    gp.KeyboardKey // KeyUnknown if no key is pressed.
+	added  []gp.SceneObject
 }
 
-func (c *testContext) Canvas() *ghostplay.Canvas                   { return c.canvas }
-func (c *testContext) CameraFrame() ghostplay.Rect                 { return c.canvas.Rect() }
-func (c *testContext) AddObject(obj ghostplay.SceneObject)         { c.added = append(c.added, obj) }
-func (c *testContext) IsKeyPressed(key ghostplay.KeyboardKey) bool { return c.key == key }
-func (c *testContext) KeyboardEvent() (ghostplay.KeyboardEvent, bool) {
-	return ghostplay.KeyboardEvent{Key: c.key}, c.key != ghostplay.KeyUnknown
+func (c *testContext) Canvas() *gp.Canvas                   { return c.canvas }
+func (c *testContext) CameraFrame() gp.Rect                 { return c.canvas.Rect() }
+func (c *testContext) AddObject(obj gp.SceneObject)         { c.added = append(c.added, obj) }
+func (c *testContext) IsKeyPressed(key gp.KeyboardKey) bool { return c.key == key }
+func (c *testContext) KeyboardEvent() (gp.KeyboardEvent, bool) {
+	return gp.KeyboardEvent{Key: c.key}, c.key != gp.KeyUnknown
 }
 
 // newTestScene returns a silent 80x24 play scene. The snake moves right, and the yam is far away.
@@ -61,11 +61,11 @@ func newTestScene(t *testing.T) (*playScene, *testContext) {
 		t.Fatal(err)
 	}
 	snd.on = false
-	dim := ghostplay.MustDim(80, 24)
+	dim := gp.MustDim(80, 24)
 	sc := newPlayScene(dim, snd)
 	sc.snake.dx, sc.snake.dy = initSpeed, 0
 	sc.yam.SetXY(2, sc.snake.field.Y)
-	return sc, &testContext{canvas: ghostplay.NewCanvas(dim, bgPx)}
+	return sc, &testContext{canvas: gp.NewCanvas(dim, bgPx)}
 }
 
 func TestSnakeMovesAndTurns(t *testing.T) {
@@ -74,30 +74,30 @@ func TestSnakeMovesAndTurns(t *testing.T) {
 	want := slices.Clone(s.cells)
 	step := func(dx, dy int) {
 		t.Helper()
-		want = slices.Insert(want[:len(want)-1], 0, ghostplay.Int2{X: want[0].X + dx, Y: want[0].Y + dy})
+		want = slices.Insert(want[:len(want)-1], 0, gp.Int2{X: want[0].X + dx, Y: want[0].Y + dy})
 		s.Update(ctx) // At the initial speed, a step takes 2 frames.
 		s.Update(ctx)
 		if !slices.Equal(s.cells, want) {
 			t.Fatalf("cells = %v, want %v", s.cells, want)
 		}
 	}
-	press := func(key ghostplay.KeyboardKey, dx, dy float32) {
+	press := func(key gp.KeyboardKey, dx, dy float32) {
 		t.Helper()
 		ctx.key = key
 		s.turn(ctx)
-		ctx.key = ghostplay.KeyUnknown
+		ctx.key = gp.KeyUnknown
 		if s.dx != dx || s.dy != dy {
 			t.Fatalf("key %v: direction = (%v, %v), want (%v, %v)", key, s.dx, s.dy, dx, dy)
 		}
 	}
 	step(1, 0)
-	press(ghostplay.KeyLeft, initSpeed, 0) // It can't go back.
-	press(ghostplay.KeyDown, 0, initSpeed)
+	press(gp.KeyLeft, initSpeed, 0) // It can't go back.
+	press(gp.KeyDown, 0, initSpeed)
 	step(0, 1)
-	press(ghostplay.KeyLoW, 0, initSpeed)
-	press(ghostplay.KeyLoA, -initSpeed, 0)
+	press(gp.KeyLoW, 0, initSpeed)
+	press(gp.KeyLoA, -initSpeed, 0)
 	step(-1, 0)
-	press(ghostplay.KeyUp, 0, -initSpeed)
+	press(gp.KeyUp, 0, -initSpeed)
 }
 
 func TestSnakeEatsYam(t *testing.T) {
@@ -169,7 +169,7 @@ func TestLose(t *testing.T) {
 					sc.over, s.dead, sc.lost.IsVisible(), sc.won.IsVisible())
 			}
 
-			ctx.key = ghostplay.KeySpace
+			ctx.key = gp.KeySpace
 			s.Update(ctx)
 			if !sc.fadeOut.IsActive() {
 				t.Error("Space should end the round")

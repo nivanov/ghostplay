@@ -23,7 +23,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -78,7 +78,7 @@ func TestEffects(t *testing.T) {
 			int(binary.LittleEndian.Uint32(data[40:])) != 2*len(s) || len(data) != 44+2*len(s) {
 			t.Errorf("%s: invalid header", name)
 		}
-		snd, err := ghostplay.LoadSound(fstest.MapFS{name: {Data: data}}, name)
+		snd, err := gp.LoadSound(fstest.MapFS{name: {Data: data}}, name)
 		if err != nil {
 			t.Errorf("%s: %v", name, err)
 			continue

@@ -21,7 +21,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -40,16 +40,16 @@ import (
 // The shaders are tested with 4 frames on a row of 4 pixels, which are finished on the frames 1 to 4.
 // All colors have one value for red, green and blue: 0 for the background and 120 for the object.
 var (
-	slideBgPx = ghostplay.NewPixelBg(' ', ghostplay.NewColor(0, 0, 0), ghostplay.NewColor(0, 0, 0))
-	slidePx   = ghostplay.NewPixelBg('x', ghostplay.NewColor(120, 120, 120), ghostplay.NewColor(120, 120, 120)).WithTag(7)
+	slideBgPx = gp.NewPixelBg(' ', gp.NewColor(0, 0, 0), gp.NewColor(0, 0, 0))
+	slidePx   = gp.NewPixelBg('x', gp.NewColor(120, 120, 120), gp.NewColor(120, 120, 120)).WithTag(7)
 )
 
-func testSlide(t *testing.T, sh ghostplay.Shader, area ghostplay.Rect, want [][]uint8) {
+func testSlide(t *testing.T, sh gp.Shader, area gp.Rect, want [][]uint8) {
 	t.Helper()
 	ctx := &testContext{}
 	for i, want := range want {
 		ctx.draw(slidePx)
-		ctx.camera = ghostplay.NewRect(0, 0, ghostplay.MustDim(4, 1))
+		ctx.camera = gp.NewRect(0, 0, gp.MustDim(4, 1))
 		sh.Render(ctx, area, true)
 		var got []uint8
 		for x := range 4 {
@@ -70,16 +70,16 @@ func TestSlideInShader(t *testing.T) {
 	want := [][]uint8{{0, 0, 0, 0}, {120, 60, 40, 30}, {120, 120, 80, 60}, {120, 120, 120, 90}, {120, 120, 120, 120}}
 	for _, entireFrame := range []bool{false, true} {
 		finished := 0
-		sh := NewSlideInShader(SlideLeftToRight, ghostplay.DurationShaderOptions{
+		sh := NewSlideInShader(SlideLeftToRight, gp.DurationShaderOptions{
 			EntireFrame: entireFrame,
-			Duration:    4 * ghostplay.FrameTime,
+			Duration:    4 * gp.FrameTime,
 			BgPx:        slideBgPx,
 			AutoStart:   true,
-			OnFinish:    func(ghostplay.SceneObjectContext) { finished++ },
+			OnFinish:    func(gp.SceneObjectContext) { finished++ },
 		})
-		area := ghostplay.NewRect(0, 0, ghostplay.MustDim(4, 1))
+		area := gp.NewRect(0, 0, gp.MustDim(4, 1))
 		if entireFrame {
-			area = ghostplay.Rect{}
+			area = gp.Rect{}
 		}
 		testSlide(t, sh, area, want)
 		if finished != 1 || sh.IsActive() {
@@ -89,11 +89,11 @@ func TestSlideInShader(t *testing.T) {
 }
 
 func TestSlideOutShader(t *testing.T) {
-	sh := NewSlideOutShader(SlideRightToLeft, ghostplay.DurationShaderOptions{
-		Duration: 4 * ghostplay.FrameTime,
+	sh := NewSlideOutShader(SlideRightToLeft, gp.DurationShaderOptions{
+		Duration: 4 * gp.FrameTime,
 		BgPx:     slideBgPx,
 	})
-	area := ghostplay.NewRect(0, 0, ghostplay.MustDim(4, 1))
+	area := gp.NewRect(0, 0, gp.MustDim(4, 1))
 	testSlide(t, sh, area, [][]uint8{{120, 120, 120, 120}}) // Not started.
 	sh.Start()
 	testSlide(t, sh, area, [][]uint8{
@@ -102,19 +102,19 @@ func TestSlideOutShader(t *testing.T) {
 }
 
 func TestSlideShaderChanges(t *testing.T) {
-	sh := NewSlideInShader(SlideLeftToRight, ghostplay.DurationShaderOptions{
-		Duration:  4 * ghostplay.FrameTime,
+	sh := NewSlideInShader(SlideLeftToRight, gp.DurationShaderOptions{
+		Duration:  4 * gp.FrameTime,
 		BgPx:      slideBgPx,
 		AutoStart: true,
 	})
-	area := ghostplay.NewRect(0, 0, ghostplay.MustDim(4, 1))
+	area := gp.NewRect(0, 0, gp.MustDim(4, 1))
 	testSlide(t, sh, area, [][]uint8{{0, 0, 0, 0}, {120, 60, 40, 30}})
 
 	// The object is partly outside of the canvas and has another size.
-	testSlide(t, sh, ghostplay.NewRect(-4, 0, ghostplay.MustDim(8, 1)), [][]uint8{{80, 80, 60, 60}})
+	testSlide(t, sh, gp.NewRect(-4, 0, gp.MustDim(8, 1)), [][]uint8{{80, 80, 60, 60}})
 
 	// With twice as many frames the pixels are finished on the frames 2, 4, 6 and 8.
-	sh.SetDuration(8 * ghostplay.FrameTime)
+	sh.SetDuration(8 * gp.FrameTime)
 	sh.Start()
 	testSlide(t, sh, area, [][]uint8{{0, 0, 0, 0}, {60, 30, 20, 15}, {120, 60, 40, 30}})
 }

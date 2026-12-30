@@ -16,7 +16,7 @@
  */
 
 // Package ani has ready-made images with the frames of animations. Use
-// [ghostplay.Image.Split] with the size of a frame to get the frames.
+// [gp.Image.Split] with the size of a frame to get the frames.
 // Package videos has ready-made videos.
 package videos
 
@@ -25,7 +25,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -46,15 +46,15 @@ import (
 //go:embed moon.txt
 var moonText string
 
-var moonFrames = sync.OnceValue(func() []*ghostplay.Image {
+var moonFrames = sync.OnceValue(func() []*gp.Image {
 	text := strings.TrimSuffix(strings.ReplaceAll(moonText, "\r", ""), "\n")
-	var frames []*ghostplay.Image
+	var frames []*gp.Image
 	for _, frame := range strings.Split(text, "\n\f\n") {
-		frames = append(frames, ghostplay.ImageFromLines(strings.Split(frame, "\n"), func(ch rune, _, _ int) ghostplay.Pixel {
+		frames = append(frames, gp.ImageFromLines(strings.Split(frame, "\n"), func(ch rune, _, _ int) gp.Pixel {
 			if ch == ' ' {
-				return ghostplay.XRayPixel
+				return gp.XRayPixel
 			}
-			return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+			return gp.NewPixel(ch, gp.ColorWhite)
 		}))
 	}
 	return frames
@@ -62,13 +62,13 @@ var moonFrames = sync.OnceValue(func() []*ghostplay.Image {
 
 const moonOrigin = "https://ascii.co.uk/animated-art/moon-animated-ascii-art2.html"
 
-type moonVideo struct{ ghostplay.GameObject }
+type moonVideo struct{ gp.GameObject }
 
-func (*moonVideo) Origin() string               { return moonOrigin }
-func (*moonVideo) FrameCount() int              { return len(moonFrames()) }
-func (*moonVideo) FrameDim() ghostplay.Dim      { return moonFrames()[0].Dim() }
-func (*moonVideo) Frame(i int) *ghostplay.Image { return moonFrames()[i] }
+func (*moonVideo) Origin() string        { return moonOrigin }
+func (*moonVideo) FrameCount() int       { return len(moonFrames()) }
+func (*moonVideo) FrameDim() gp.Dim      { return moonFrames()[0].Dim() }
+func (*moonVideo) Frame(i int) *gp.Image { return moonFrames()[i] }
 
 // Moon is a video of the moon. The art is from
 // https://ascii.co.uk/animated-art/moon-animated-ascii-art2.html.
-var Moon ghostplay.Video = &moonVideo{ghostplay.NewGameObject("moon_vid")}
+var Moon gp.Video = &moonVideo{gp.NewGameObject("moon_vid")}

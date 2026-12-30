@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -34,7 +34,7 @@ import "github.com/nivanov/ghostplay"
 
 // Atari2080ST is an Atari 2080ST computer, 66x17. The art is from
 // https://www.asciiart.eu.
-var Atari2080ST = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Atari2080ST = gp.ImageFromLines(gp.ArtLines(`
       |.__________________________________________________.
       |||////////////////////////////////////////////////||
       |||////////////////////////////////////////////////||
@@ -52,29 +52,29 @@ var Atari2080ST = ghostplay.ImageFromLines(ghostplay.ArtLines(`
       ||....[~][~~~~~~~~~~~~~~~~][~].............[~~][][].|  |   \_____/
       ||__________________________________________________|  ;
       |                                                 \___/
-      `), func(ch rune, _, _ int) ghostplay.Pixel {
+      `), func(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case ' ':
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	case '.':
-		return ghostplay.NewPixel(' ', ghostplay.ColorBlack)
+		return gp.NewPixel(' ', gp.ColorBlack)
 	case 'A', 'T', 'S', 'R', 'I':
-		return ghostplay.NewPixel(ch, ghostplay.ColorBlue)
+		return gp.NewPixel(ch, gp.ColorBlue)
 	case '2', '0', '8':
-		return ghostplay.NewPixel(ch, ghostplay.ColorNavy)
+		return gp.NewPixel(ch, gp.ColorNavy)
 	case '[', ']':
-		return ghostplay.NewPixel(ch, ghostplay.ColorSilver)
+		return gp.NewPixel(ch, gp.ColorSilver)
 	case 'x':
-		return ghostplay.NewPixel('-', ghostplay.ColorGrey93)
+		return gp.NewPixel('-', gp.ColorGrey93)
 	case 'a':
-		return ghostplay.NewPixel('/', ghostplay.ColorRed)
+		return gp.NewPixel('/', gp.ColorRed)
 	case 't':
-		return ghostplay.NewPixel('|', ghostplay.ColorRed)
+		return gp.NewPixel('|', gp.ColorRed)
 	case 'r':
-		return ghostplay.NewPixel('\\', ghostplay.ColorRed)
+		return gp.NewPixel('\\', gp.ColorRed)
 	case '~':
-		return ghostplay.NewPixel('_', ghostplay.ColorGrey93)
+		return gp.NewPixel('_', gp.ColorGrey93)
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorGrey)
+		return gp.NewPixel(ch, gp.ColorGrey)
 	}
 })

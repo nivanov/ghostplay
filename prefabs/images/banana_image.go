@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Banana is a banana, 13x9. The art is from https://www.asciiart.eu.
-var Banana = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Banana = gp.ImageFromLines(gp.ArtLines(`
       |xxxxxxxx.-.xx
       |xxxxxxx/  |xx
       |xxxxxx|  /xxx
@@ -43,9 +43,9 @@ var Banana = ghostplay.ImageFromLines(ghostplay.ArtLines(`
       |xxxx x|  \xxx
       |xxxxxxx\  |xx
       |xxxxxxxx'-'xx
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	if ch == 'x' {
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorYellow)
+	return gp.NewPixel(ch, gp.ColorYellow)
 })

@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -34,7 +34,7 @@ import "github.com/nivanov/ghostplay"
 
 // Saturn is the planet with its rings, 49x21. The art is by Bob Allison, from
 // https://www.incredibleart.org/links/ascii/bob_allison_ascii.html.
-var Saturn = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Saturn = gp.ImageFromLines(gp.ArtLines(`
 	|                                             ___
 	|                                          ,o88888
 	|                                       ,o8888888'
@@ -56,6 +56,6 @@ var Saturn = ghostplay.ImageFromLines(ghostplay.ArtLines(`
 	| . . . ...."'
 	| .. . ."'
 	|.
-`), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+`), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorWhite)
 })

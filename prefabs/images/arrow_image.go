@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Arrow is an arrow, 3x9. The art is by Leo Ivanov.
-var Arrow = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Arrow = gp.ImageFromLines(gp.ArtLines(`
         | ^
         |/|\
         | | 
@@ -43,15 +43,15 @@ var Arrow = ghostplay.ImageFromLines(ghostplay.ArtLines(`
         | | 
         | | 
         |/#\
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case '^':
-		return ghostplay.NewPixel('^', ghostplay.ColorCyan1)
+		return gp.NewPixel('^', gp.ColorCyan1)
 	case '/', '\\':
-		return ghostplay.NewPixel(ch, ghostplay.ColorCyan3)
+		return gp.NewPixel(ch, gp.ColorCyan3)
 	case '#':
-		return ghostplay.NewPixel('|', ghostplay.ColorCyan3)
+		return gp.NewPixel('|', gp.ColorCyan3)
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorSandyBrown)
+		return gp.NewPixel(ch, gp.ColorSandyBrown)
 	}
 })

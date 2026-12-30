@@ -21,7 +21,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -38,21 +38,21 @@ import (
 */
 
 // timedShader is the common part of the shaders that measure time instead of counting frames, and
-// can last forever. [ghostplay.DurationShader] is the one for effects with a number of frames.
+// can last forever. [gp.DurationShader] is the one for effects with a number of frames.
 type timedShader struct {
 	entireFrame bool
 	active      bool
 	start       time.Time     // Zero until the first frame of the effect.
 	duration    time.Duration // 0 if the effect has no end.
-	onFinish    func(ctx ghostplay.SceneObjectContext)
+	onFinish    func(ctx gp.SceneObjectContext)
 	reset       func() // Removes the state of the effect when it stops.
 }
 
 // SetDuration sets the duration of the effect, counted from its start. If d is 0, the effect has no
-// end. Otherwise it panics if d is not longer than [ghostplay.FrameTime].
+// end. Otherwise it panics if d is not longer than [gp.FrameTime].
 func (s *timedShader) SetDuration(d time.Duration) {
-	if d != 0 && d <= ghostplay.FrameTime {
-		panic(fmt.Sprintf("shaders: duration of a shader must be 0 or > %v: %v", ghostplay.FrameTime, d))
+	if d != 0 && d <= gp.FrameTime {
+		panic(fmt.Sprintf("shaders: duration of a shader must be 0 or > %v: %v", gp.FrameTime, d))
 	}
 	s.duration = d
 }
@@ -85,7 +85,7 @@ func (s *timedShader) IsActive() bool { return s.active }
 // nextFrame reports whether the effect must be drawn on this frame. It ends the effect if its time
 // is over. Time while the object is invisible or outside the camera frame counts too, but the effect
 // only ends when it could be drawn.
-func (s *timedShader) nextFrame(ctx ghostplay.SceneObjectContext, inCamera bool) bool {
+func (s *timedShader) nextFrame(ctx gp.SceneObjectContext, inCamera bool) bool {
 	if !s.active {
 		return false
 	}

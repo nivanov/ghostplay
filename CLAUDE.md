@@ -19,7 +19,8 @@ Port of CosPlay, the Scala 3 ASCII game engine in ../cosplay, to Go.
 
 ## Go conventions
 
-- Write idiomatic Go. Drop the CP prefix: `CPDim` -> `ghostplay.Dim`.
+- Write idiomatic Go. Drop the CP prefix: `CPDim` -> `gp.Dim`.
+- Always import the engine with the alias `gp`: `gp "github.com/nivanov/ghostplay"`. Use `gp.` in doc comments and sample code too.
 - Overloads and default arguments -> separate functions or option structs.
 - Operators -> named methods. Option -> (value, bool). Exceptions -> errors.
 - Port the tests with each file.

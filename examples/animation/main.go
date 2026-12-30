@@ -31,7 +31,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
@@ -53,7 +53,7 @@ import (
 var sounds embed.FS
 
 var (
-	bgPx = ghostplay.NewPixelBg('.', ghostplay.ColorGray2, ghostplay.ColorGray1)
+	bgPx = gp.NewPixelBg('.', gp.ColorGray2, gp.ColorGray1)
 
 	// 8 frames of 6x3 pixels.
 	rightArt = `
@@ -151,62 +151,62 @@ func main() {
 }
 
 func run() error {
-	eng, err := ghostplay.NewEngine(ghostplay.NewGameInfo("Animation Example"))
+	eng, err := gp.NewEngine(gp.NewGameInfo("Animation Example"))
 	if err != nil {
 		return err
 	}
 	defer eng.Close()
 
-	dim := ghostplay.MustDim(100, 40)
-	fadeIn := shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+	dim := gp.MustDim(100, 40)
+	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    500 * time.Millisecond,
 		BgPx:        bgPx,
 		AutoStart:   true,
 	})
-	fadeOut := ghostplay.NewFadeOutShader(ghostplay.DurationShaderOptions{
+	fadeOut := gp.NewFadeOutShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    300 * time.Millisecond,
 		BgPx:        bgPx,
-		OnFinish:    ghostplay.SceneObjectContext.ExitGame,
+		OnFinish:    gp.SceneObjectContext.ExitGame,
 	})
-	p, err := newPlayer([]ghostplay.Shader{fadeIn, fadeOut})
+	p, err := newPlayer([]gp.Shader{fadeIn, fadeOut})
 	if err != nil {
 		return err
 	}
-	help := ghostplay.ImageFromLines(helpLines, helpSkin).TrimBg()
+	help := gp.ImageFromLines(helpLines, helpSkin).TrimBg()
 	return eng.StartGame(
 		scenes.NewFadeShimmerLogoScene("logo", scenes.FadeShimmerLogoOptions{
 			Dim:  dim,
 			BgPx: bgPx,
-			Colors: []ghostplay.Color{
-				ghostplay.ColorOrange1, ghostplay.ColorSteelBlue1, ghostplay.ColorDarkOrange,
-				ghostplay.ColorWhite, ghostplay.ColorLightCoral,
+			Colors: []gp.Color{
+				gp.ColorOrange1, gp.ColorSteelBlue1, gp.ColorDarkOrange,
+				gp.ColorWhite, gp.ColorLightCoral,
 			},
 			NextScene: "scene",
 		}),
-		ghostplay.NewScene("scene", dim, bgPx,
+		gp.NewScene("scene", dim, bgPx,
 			p,
-			ghostplay.NewImageSprite(help, ghostplay.SpriteOptions{X: 28, Y: 28}),
-			ghostplay.NewKeySprite(
-				func(ghostplay.SceneObjectContext) { fadeOut.Start() }, ghostplay.KeyLoQ, ghostplay.KeyUpQ,
+			gp.NewImageSprite(help, gp.SpriteOptions{X: 28, Y: 28}),
+			gp.NewKeySprite(
+				func(gp.SceneObjectContext) { fadeOut.Start() }, gp.KeyLoQ, gp.KeyUpQ,
 			),
-			ghostplay.NewKeySprite(ghostplay.SceneObjectContext.ExitGame, ghostplay.KeyCtrlC),
+			gp.NewKeySprite(gp.SceneObjectContext.ExitGame, gp.KeyCtrlC),
 		),
 	)
 }
 
 // player is the sprite that the user moves around.
 type player struct {
-	*ghostplay.AnimationSprite
+	*gp.AnimationSprite
 	x, y    float32 // Floats make the movement smoother.
-	bg, hop *ghostplay.Sound
+	bg, hop *gp.Sound
 }
 
-func newPlayer(shds []ghostplay.Shader) (*player, error) {
-	var bg, step, hop *ghostplay.Sound
-	for name, snd := range map[string]**ghostplay.Sound{"bg0.wav": &bg, "step.wav": &step, "hop.wav": &hop} {
-		s, err := ghostplay.LoadSound(sounds, "sounds/"+name)
+func newPlayer(shds []gp.Shader) (*player, error) {
+	var bg, step, hop *gp.Sound
+	for name, snd := range map[string]**gp.Sound{"bg0.wav": &bg, "step.wav": &step, "hop.wav": &hop} {
+		s, err := gp.LoadSound(sounds, "sounds/"+name)
 		if err != nil {
 			return nil, err
 		}
@@ -217,7 +217,7 @@ func newPlayer(shds []ghostplay.Shader) (*player, error) {
 	if err != nil {
 		return nil, err
 	}
-	left := make([]*ghostplay.Image, len(right))
+	left := make([]*gp.Image, len(right))
 	for i, img := range right {
 		left[i] = img.HorFlip()
 	}
@@ -231,23 +231,23 @@ func newPlayer(shds []ghostplay.Shader) (*player, error) {
 	}
 
 	const d = 150 * time.Millisecond
-	anis := []ghostplay.Animation{
+	anis := []gp.Animation{
 		// In a film strip all frames are shown for the same time.
-		ghostplay.NewFilmStrip("right", d, ghostplay.LoopForward, right...),
-		ghostplay.NewFilmStrip("left", d, ghostplay.LoopForward, left...),
+		gp.NewFilmStrip("right", d, gp.LoopForward, right...),
+		gp.NewFilmStrip("left", d, gp.LoopForward, left...),
 		// In a time-based animation each frame has its own duration.
-		ghostplay.NewTimeBasedAnimation("idle", ghostplay.LoopForward,
-			ghostplay.TimedImage{Image: idle[0], Duration: time.Second},
-			ghostplay.TimedImage{Image: idle[1], Duration: 100 * time.Millisecond},
-			ghostplay.TimedImage{Image: idle[2], Duration: time.Second},
-			ghostplay.TimedImage{Image: idle[3], Duration: time.Second},
-			ghostplay.TimedImage{Image: idle[4], Duration: 100 * time.Millisecond},
+		gp.NewTimeBasedAnimation("idle", gp.LoopForward,
+			gp.TimedImage{Image: idle[0], Duration: time.Second},
+			gp.TimedImage{Image: idle[1], Duration: 100 * time.Millisecond},
+			gp.TimedImage{Image: idle[2], Duration: time.Second},
+			gp.TimedImage{Image: idle[3], Duration: time.Second},
+			gp.TimedImage{Image: idle[4], Duration: 100 * time.Millisecond},
 		),
-		ghostplay.NewFilmStrip("vert", d, ghostplay.LoopForward, vert...),
+		gp.NewFilmStrip("vert", d, gp.LoopForward, vert...),
 	}
 	p := &player{
-		AnimationSprite: ghostplay.NewAnimationSprite(
-			anis, "idle", ghostplay.SpriteOptions{ID: "player", X: 45, Y: 19, Shaders: shds},
+		AnimationSprite: gp.NewAnimationSprite(
+			anis, "idle", gp.SpriteOptions{ID: "player", X: 45, Y: 19, Shaders: shds},
 		),
 		x:   45,
 		y:   19,
@@ -255,32 +255,32 @@ func newPlayer(shds []ghostplay.Shader) (*player, error) {
 		hop: hop,
 	}
 	// Play a sound in sync with the frames.
-	p.SetOnKeyFrameChange("vert", func(ghostplay.Animation, ghostplay.SceneObjectContext) { step.Play(0) })
+	p.SetOnKeyFrameChange("vert", func(gp.Animation, gp.SceneObjectContext) { step.Play(0) })
 	return p, nil
 }
 
 // frames splits art into images of the width w and the height 3. Lines of dashes only separate
 // the frames in the source.
-func frames(art string, w int) ([]*ghostplay.Image, error) {
-	lines := slices.DeleteFunc(ghostplay.ArtLines(art), func(s string) bool { return strings.HasSuffix(s, "------") })
-	return ghostplay.ImageFromLines(ghostplay.PadLines(lines, w), skin).Split(w, 3)
+func frames(art string, w int) ([]*gp.Image, error) {
+	lines := slices.DeleteFunc(gp.ArtLines(art), func(s string) bool { return strings.HasSuffix(s, "------") })
+	return gp.ImageFromLines(gp.PadLines(lines, w), skin).Split(w, 3)
 }
 
-func skin(ch rune, _, _ int) ghostplay.Pixel {
+func skin(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case ' ':
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	case 'o':
-		return ghostplay.NewPixel(ch, ghostplay.ColorLightCoral)
+		return gp.NewPixel(ch, gp.ColorLightCoral)
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+	return gp.NewPixel(ch, gp.ColorWhite)
 }
 
-func helpSkin(ch rune, _, _ int) ghostplay.Pixel {
+func helpSkin(ch rune, _, _ int) gp.Pixel {
 	if unicode.IsUpper(ch) {
-		return ghostplay.NewPixel(ch, ghostplay.ColorDarkOrange)
+		return gp.NewPixel(ch, gp.ColorDarkOrange)
 	}
-	return ghostplay.NewPixel(unicode.ToUpper(ch), ghostplay.ColorSteelBlue1)
+	return gp.NewPixel(unicode.ToUpper(ch), gp.ColorSteelBlue1)
 }
 
 // OnStart starts the background music at 20% volume with a fade in.
@@ -289,7 +289,7 @@ func (p *player) OnStart() {
 	p.bg.Loop(1500 * time.Millisecond)
 }
 
-func (p *player) Update(ctx ghostplay.SceneObjectContext) {
+func (p *player) Update(ctx gp.SceneObjectContext) {
 	p.AnimationSprite.Update(ctx)
 
 	// Demo of log snapshots: the rendering stats are logged every 2 seconds.
@@ -313,19 +313,19 @@ func (p *player) Update(ctx ghostplay.SceneObjectContext) {
 		return 1
 	}
 	switch e.Key {
-	case ghostplay.KeyLoA, ghostplay.KeyLeft:
+	case gp.KeyLoA, gp.KeyLeft:
 		p.move(ctx, -step(0.35), 0)
-	case ghostplay.KeyLoD, ghostplay.KeyRight:
+	case gp.KeyLoD, gp.KeyRight:
 		p.move(ctx, step(0.35), 0)
-	case ghostplay.KeyLoW, ghostplay.KeyUp:
+	case gp.KeyLoW, gp.KeyUp:
 		p.move(ctx, 0, -step(0.3))
-	case ghostplay.KeyLoS, ghostplay.KeyDown:
+	case gp.KeyLoS, gp.KeyDown:
 		p.move(ctx, 0, step(0.3))
 	}
 }
 
 // move changes the animation at once and moves the player.
-func (p *player) move(ctx ghostplay.SceneObjectContext, dx, dy float32) {
+func (p *player) move(ctx gp.SceneObjectContext, dx, dy float32) {
 	switch {
 	case dx != 0:
 		if dx < 0 {

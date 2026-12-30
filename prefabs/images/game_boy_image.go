@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,14 +33,14 @@ import "github.com/nivanov/ghostplay"
 */
 
 // GameBoy is a Game Boy, 5x4. The art is from https://www.asciiart.eu.
-var GameBoy = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var GameBoy = gp.ImageFromLines(gp.ArtLines(`
       | ___
       ||[_]|
       ||+ ;|
       |`+"`"+`---'
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	if ch == '+' {
-		return ghostplay.NewPixel(ch, ghostplay.ColorRed1)
+		return gp.NewPixel(ch, gp.ColorRed1)
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+	return gp.NewPixel(ch, gp.ColorWhite)
 })

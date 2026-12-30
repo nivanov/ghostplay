@@ -23,7 +23,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -39,14 +39,14 @@ import (
                         All rights reserved.
 */
 
-var starColors = []ghostplay.Color{ghostplay.NewColor(200, 200, 200)}
+var starColors = []gp.Color{gp.NewColor(200, 200, 200)}
 
 // findStars returns the positions of all pixels with the given character.
-func findStars(c *ghostplay.Canvas, char rune) []ghostplay.Int2 {
-	var pts []ghostplay.Int2
+func findStars(c *gp.Canvas, char rune) []gp.Int2 {
+	var pts []gp.Int2
 	for x, y := range c.Rect().Points() {
 		if c.ZPixel(x, y).Px.Char == char {
-			pts = append(pts, ghostplay.Int2{X: x, Y: y})
+			pts = append(pts, gp.Int2{X: x, Y: y})
 		}
 	}
 	return pts
@@ -57,18 +57,18 @@ func TestStarStreakShaderLife(t *testing.T) {
 	steps := map[uint8]int{150: 0, 100: 1, 50: 2, 0: 3}
 	tests := []struct {
 		name   string
-		start  ghostplay.Int2
+		start  gp.Int2
 		dx, dy float32
-		path   []ghostplay.Int2 // By number of frames since the start.
+		path   []gp.Int2 // By number of frames since the start.
 	}{
-		{"right", ghostplay.Int2{X: 0, Y: 0}, 0.5, 0, []ghostplay.Int2{{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 0}, {X: 2, Y: 0}}},
-		{"left", ghostplay.Int2{X: 3, Y: 1}, -0.5, 0, []ghostplay.Int2{{X: 3, Y: 1}, {X: 3, Y: 1}, {X: 2, Y: 1}, {X: 2, Y: 1}}},
-		{"down", ghostplay.Int2{X: 2, Y: 0}, 0, 0.25, []ghostplay.Int2{{X: 2, Y: 0}, {X: 2, Y: 0}, {X: 2, Y: 1}, {X: 2, Y: 1}}},
+		{"right", gp.Int2{X: 0, Y: 0}, 0.5, 0, []gp.Int2{{X: 0, Y: 0}, {X: 1, Y: 0}, {X: 1, Y: 0}, {X: 2, Y: 0}}},
+		{"left", gp.Int2{X: 3, Y: 1}, -0.5, 0, []gp.Int2{{X: 3, Y: 1}, {X: 3, Y: 1}, {X: 2, Y: 1}, {X: 2, Y: 1}}},
+		{"down", gp.Int2{X: 2, Y: 0}, 0, 0.25, []gp.Int2{{X: 2, Y: 0}, {X: 2, Y: 0}, {X: 2, Y: 1}, {X: 2, Y: 1}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			sh := NewStarStreakShader(StarStreakOptions{
-				Bg:        ghostplay.NewColor(0, 0, 0),
+				Bg:        gp.NewColor(0, 0, 0),
 				Streaks:   []StarStreak{{Char: '*', Colors: starColors, Ratio: 1.0 / 8, Steps: 4, DX: tt.dx, DY: tt.dy, Z: 5}},
 				AutoStart: true,
 			})
@@ -76,7 +76,7 @@ func TestStarStreakShaderLife(t *testing.T) {
 			prev, age := 3, 0
 			for frame := range 200 {
 				ctx.draw(slidePx)
-				sh.Render(ctx, ghostplay.NewRect(tt.start.X, tt.start.Y, ghostplay.MustDim(1, 1)), true)
+				sh.Render(ctx, gp.NewRect(tt.start.X, tt.start.Y, gp.MustDim(1, 1)), true)
 				got := findStars(ctx.canvas, '*')
 				if len(got) != 1 {
 					t.Fatalf("frame %d: got %d stars, want 1", frame, len(got))
@@ -86,7 +86,7 @@ func TestStarStreakShaderLife(t *testing.T) {
 				if !ok || zpx.Z != 5 {
 					t.Fatalf("frame %d: got %v", frame, zpx)
 				}
-				if bg, _ := zpx.Px.Bg(); bg != ghostplay.NewColor(120, 120, 120) {
+				if bg, _ := zpx.Px.Bg(); bg != gp.NewColor(120, 120, 120) {
 					t.Fatalf("frame %d: background is %v, want the one of the object", frame, bg)
 				}
 				if prev == 3 {
@@ -116,9 +116,9 @@ func TestStarStreakShaderCount(t *testing.T) {
 	})
 	ctx := &testContext{}
 	for range 30 {
-		ctx.canvas = ghostplay.NewCanvas(ghostplay.MustDim(100, 50), bgPx)
+		ctx.canvas = gp.NewCanvas(gp.MustDim(100, 50), bgPx)
 		ctx.camera = ctx.canvas.Rect()
-		sh.Render(ctx, ghostplay.Rect{}, false)
+		sh.Render(ctx, gp.Rect{}, false)
 		for i, want := range []int{200, 200, 3, 0} { // 2.5 is rounded up.
 			if got := len(sh.stars[i]); got != want {
 				t.Fatalf("streak %d: got %d stars, want %d", i, got, want)
@@ -128,33 +128,33 @@ func TestStarStreakShaderCount(t *testing.T) {
 }
 
 func TestStarStreakShaderArea(t *testing.T) {
-	all := ghostplay.NewRect(0, 0, ghostplay.MustDim(4, 2))
+	all := gp.NewRect(0, 0, gp.MustDim(4, 2))
 	left := func(x, _ int) bool { return x < 2 }
 	none := func(_, _ int) bool { return false }
 	tests := []struct {
 		name     string
 		opts     StarStreakOptions
 		z        int
-		rect     ghostplay.Rect
+		rect     gp.Rect
 		inCamera bool
 		hidden   bool
 		want     func(x, y int) bool
 	}{
-		{"object", StarStreakOptions{}, 1, ghostplay.NewRect(1, 1, ghostplay.MustDim(2, 1)), true, false,
+		{"object", StarStreakOptions{}, 1, gp.NewRect(1, 1, gp.MustDim(2, 1)), true, false,
 			func(x, y int) bool { return (x == 1 || x == 2) && y == 1 }},
-		{"partly outside of the canvas", StarStreakOptions{}, 1, ghostplay.NewRect(-1, -1, ghostplay.MustDim(3, 9)), true, false, left},
-		{"camera frame", StarStreakOptions{EntireFrame: true}, 1, ghostplay.Rect{}, false, true, left},
+		{"partly outside of the canvas", StarStreakOptions{}, 1, gp.NewRect(-1, -1, gp.MustDim(3, 9)), true, false, left},
+		{"camera frame", StarStreakOptions{EntireFrame: true}, 1, gp.Rect{}, false, true, left},
 		{"outside camera", StarStreakOptions{}, 1, all, false, false, none},
 		{"invisible", StarStreakOptions{}, 1, all, true, true, none},
-		{"empty object", StarStreakOptions{}, 1, ghostplay.Rect{}, true, false, none},
+		{"empty object", StarStreakOptions{}, 1, gp.Rect{}, true, false, none},
 		{"behind the object", StarStreakOptions{}, 0, all, true, false, none},
 		{"skip", StarStreakOptions{
-			Skip: func(zpx ghostplay.ZPixel, x, y int) bool {
+			Skip: func(zpx gp.ZPixel, x, y int) bool {
 				return zpx.Px == slidePx && zpx.Z == 1 && (x != 3 || y != 1)
 			},
 		}, 1, all, true, false, func(x, y int) bool { return x == 3 && y == 1 }},
 		{"skip all", StarStreakOptions{
-			Skip: func(ghostplay.ZPixel, int, int) bool { return true },
+			Skip: func(gp.ZPixel, int, int) bool { return true },
 		}, 1, all, true, false, none},
 	}
 	for _, tt := range tests {
@@ -164,7 +164,7 @@ func TestStarStreakShaderArea(t *testing.T) {
 			opts.AutoStart = true
 			sh := NewStarStreakShader(opts)
 			ctx := &testContext{hidden: tt.hidden}
-			seen := map[ghostplay.Int2]bool{}
+			seen := map[gp.Int2]bool{}
 			for range 100 { // Enough to have a star at each possible position.
 				ctx.draw(slidePx)
 				sh.Render(ctx, tt.rect, tt.inCamera)
@@ -173,7 +173,7 @@ func TestStarStreakShaderArea(t *testing.T) {
 				}
 			}
 			for x, y := range all.Points() {
-				if got, want := seen[ghostplay.Int2{X: x, Y: y}], tt.want(x, y); got != want {
+				if got, want := seen[gp.Int2{X: x, Y: y}], tt.want(x, y); got != want {
 					t.Errorf("(%d,%d): star = %t, want %t", x, y, got, want)
 				}
 			}
@@ -190,7 +190,7 @@ func TestStarStreakShaderSetStreaks(t *testing.T) {
 	check := func(wantA, wantB bool) {
 		t.Helper()
 		ctx.draw(bgPx)
-		sh.Render(ctx, ghostplay.Rect{}, true)
+		sh.Render(ctx, gp.Rect{}, true)
 		a, b := len(findStars(ctx.canvas, 'a')) > 0, len(findStars(ctx.canvas, 'b')) > 0
 		if a != wantA || b != wantB {
 			t.Errorf("got stars a = %t, b = %t, want %t, %t", a, b, wantA, wantB)
@@ -215,7 +215,7 @@ func TestStarStreakShaderDuration(t *testing.T) {
 			Streaks:   []StarStreak{{Char: '*', Colors: starColors, Ratio: 1, Steps: 5, Z: 1}},
 			AutoStart: true,
 			Duration:  time.Second,
-			OnFinish:  func(ghostplay.SceneObjectContext) { finished++ },
+			OnFinish:  func(gp.SceneObjectContext) { finished++ },
 		})
 		ctx := &testContext{}
 		check := func(wait time.Duration, wantActive bool, wantFinished int) {
@@ -266,7 +266,7 @@ func TestStarStreakShaderPanics(t *testing.T) {
 		"large ratio":    with(func(s *StarStreak) { s.Ratio = 1.1 }),
 		"NaN ratio":      with(func(s *StarStreak) { s.Ratio = float32(math.NaN()) }),
 		"no steps":       with(func(s *StarStreak) { s.Steps = 0 }),
-		"short duration": {Streaks: []StarStreak{ok}, Duration: ghostplay.FrameTime},
+		"short duration": {Streaks: []StarStreak{ok}, Duration: gp.FrameTime},
 	}
 	for name, opts := range tests {
 		t.Run(name, func(t *testing.T) {

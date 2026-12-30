@@ -17,7 +17,7 @@
 
 package main
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -34,21 +34,21 @@ import "github.com/nivanov/ghostplay"
 
 // The colors are fixed, so that the player always recognizes a brick.
 var (
-	brickPx    = ghostplay.NewPixelBg(' ', ghostplay.ColorFromRGB(0xe8806a), ghostplay.ColorFromRGB(0x5c1610))
-	dimBrickPx = ghostplay.NewPixelBg(' ', ghostplay.ColorFromRGB(0x8a4a3e), ghostplay.ColorFromRGB(0x2c0a08))
-	holePx     = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xe8806a))
-	solidPx    = ghostplay.NewPixelBg(' ', ghostplay.ColorFromRGB(0xa8a8a8), ghostplay.ColorFromRGB(0x3c3c3c))
-	floorPx    = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xd2a06a))
-	ladderPx   = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xf0f0f0))
-	rungPx     = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0x808080)) // Behind the rails of a ladder.
-	ladderRPx  = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xa0a0a0)) // The right rail, away from the light.
-	lavaPx     = ghostplay.NewPixelBg(' ', ghostplay.ColorFromRGB(0xffe600), ghostplay.ColorFromRGB(0xd83c00))
-	yamPx      = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xffff40))
-	openDoorPx = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0x40ff60))
-	playerPx   = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xffffff))
-	guardPx    = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0xff80ff))
-	thiefPx    = ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0x9070ff)) // A guard with a yam.
-	bulletPx   = ghostplay.NewPixel('-', ghostplay.ColorFromRGB(0xffffff))
+	brickPx    = gp.NewPixelBg(' ', gp.ColorFromRGB(0xe8806a), gp.ColorFromRGB(0x5c1610))
+	dimBrickPx = gp.NewPixelBg(' ', gp.ColorFromRGB(0x8a4a3e), gp.ColorFromRGB(0x2c0a08))
+	holePx     = gp.NewPixel(' ', gp.ColorFromRGB(0xe8806a))
+	solidPx    = gp.NewPixelBg(' ', gp.ColorFromRGB(0xa8a8a8), gp.ColorFromRGB(0x3c3c3c))
+	floorPx    = gp.NewPixel(' ', gp.ColorFromRGB(0xd2a06a))
+	ladderPx   = gp.NewPixel(' ', gp.ColorFromRGB(0xf0f0f0))
+	rungPx     = gp.NewPixel(' ', gp.ColorFromRGB(0x808080)) // Behind the rails of a ladder.
+	ladderRPx  = gp.NewPixel(' ', gp.ColorFromRGB(0xa0a0a0)) // The right rail, away from the light.
+	lavaPx     = gp.NewPixelBg(' ', gp.ColorFromRGB(0xffe600), gp.ColorFromRGB(0xd83c00))
+	yamPx      = gp.NewPixel(' ', gp.ColorFromRGB(0xffff40))
+	openDoorPx = gp.NewPixel(' ', gp.ColorFromRGB(0x40ff60))
+	playerPx   = gp.NewPixel(' ', gp.ColorFromRGB(0xffffff))
+	guardPx    = gp.NewPixel(' ', gp.ColorFromRGB(0xff80ff))
+	thiefPx    = gp.NewPixel(' ', gp.ColorFromRGB(0x9070ff)) // A guard with a yam.
+	bulletPx   = gp.NewPixel('-', gp.ColorFromRGB(0xffffff))
 )
 
 // The colors of particles, from the first to the last one in their life.
@@ -65,10 +65,10 @@ var (
 	windColors   = colorsOf(0x90a0b0, 0x303840)
 )
 
-func colorsOf(rgbs ...int) []ghostplay.Color {
-	colors := make([]ghostplay.Color, len(rgbs))
+func colorsOf(rgbs ...int) []gp.Color {
+	colors := make([]gp.Color, len(rgbs))
 	for i, c := range rgbs {
-		colors[i] = ghostplay.ColorFromRGB(c)
+		colors[i] = gp.ColorFromRGB(c)
 	}
 	return colors
 }
@@ -115,7 +115,7 @@ var (
 )
 
 // cellLook returns the shape and the colors of a cell of the map. The door has none, see [doorLook].
-func cellLook(c cell) (art, ghostplay.Pixel) {
+func cellLook(c cell) (art, gp.Pixel) {
 	switch {
 	case c == cellBrick:
 		return cellArt[c], brickPx
@@ -133,7 +133,7 @@ func cellLook(c cell) (art, ghostplay.Pixel) {
 }
 
 // holeLook returns the shape and the colors of a hole.
-func holeLook(h hole) (art, ghostplay.Pixel) {
+func holeLook(h hole) (art, gp.Pixel) {
 	if i := h.age() / hitTicks; i < len(hitArt) {
 		return hitArt[i], holePx
 	}
@@ -172,7 +172,7 @@ func actorArt(a *actor, p pose) art {
 }
 
 // drawArt draws a in the colors of px.
-func drawArt(c *ghostplay.Canvas, a art, px ghostplay.Pixel, x, y, z int) {
+func drawArt(c *gp.Canvas, a art, px gp.Pixel, x, y, z int) {
 	for dy, row := range a {
 		for dx, ch := range []rune(row) {
 			if ch != ' ' {
@@ -184,7 +184,7 @@ func drawArt(c *ghostplay.Canvas, a art, px ghostplay.Pixel, x, y, z int) {
 
 // drawLadder draws one half of a ladder. It looks three-dimensional, because the left rail, the right rail
 // and the rungs have different shades.
-func drawLadder(c *ghostplay.Canvas, half cell, x, y, z int) {
+func drawLadder(c *gp.Canvas, half cell, x, y, z int) {
 	railPx := ladderPx
 	if half == cellLadderR {
 		railPx = ladderRPx
@@ -202,7 +202,7 @@ func drawLadder(c *ghostplay.Canvas, half cell, x, y, z int) {
 
 // drawGuard draws a guard, which has the shapes of the player with another head. With a yam, it also
 // has another color.
-func drawGuard(c *ghostplay.Canvas, a art, hasYam bool, x, y, z int) {
+func drawGuard(c *gp.Canvas, a art, hasYam bool, x, y, z int) {
 	px, head := guardPx, guardHead
 	if hasYam {
 		px, head = thiefPx, yamHead

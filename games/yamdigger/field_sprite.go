@@ -17,7 +17,7 @@
 
 package main
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -50,21 +50,21 @@ const (
 	dialogZ
 )
 
-var bgPx = ghostplay.NewPixelBg(' ', ghostplay.ColorBlack, ghostplay.ColorBlack)
+var bgPx = gp.NewPixelBg(' ', gp.ColorBlack, gp.ColorBlack)
 
 // fieldSprite draws the world in the center of the canvas, except for the door. [fieldShader] draws it.
 type fieldSprite struct {
-	*ghostplay.CanvasSprite
+	*gp.CanvasSprite
 	world      *world
 	hidePlayer bool // After a death.
 }
 
 func newFieldSprite() *fieldSprite {
-	return &fieldSprite{CanvasSprite: ghostplay.NewCanvasSprite("field", nil, nil)}
+	return &fieldSprite{CanvasSprite: gp.NewCanvasSprite("field", nil, nil)}
 }
 
-// Render implements [ghostplay.SceneObject].
-func (s *fieldSprite) Render(ctx ghostplay.SceneObjectContext) {
+// Render implements [gp.SceneObject].
+func (s *fieldSprite) Render(ctx gp.SceneObjectContext) {
 	c, w := ctx.Canvas(), s.world
 	x0, y0 := fieldOrigin(c)
 	for x := range mapW {
@@ -107,6 +107,6 @@ func (s *fieldSprite) Render(ctx ghostplay.SceneObjectContext) {
 }
 
 // fieldOrigin returns the position of the field on the canvas. The field and the HUD are in the center.
-func fieldOrigin(c *ghostplay.Canvas) (x, y int) {
+func fieldOrigin(c *gp.Canvas) (x, y int) {
 	return max(0, (c.Width()-fieldW)/2), max(0, (c.Height()-fieldH-hudH)/2)
 }

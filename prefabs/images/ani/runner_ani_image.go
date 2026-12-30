@@ -16,10 +16,10 @@
  */
 
 // Package ani has ready-made images with the frames of animations. Use
-// [ghostplay.Image.Split] with the size of a frame to get the frames.
+// [gp.Image.Split] with the size of a frame to get the frames.
 package ani
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -35,16 +35,16 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Runner is a running figure. It has 4 frames of 7x4 side by side.
-var Runner = ghostplay.ImageFromLines([]string{
+var Runner = gp.ImageFromLines([]string{
 	"  @      @       @      @   ",
 	",\"|`._  ,|`     /_   ,'/`_",
 	"  |_    '|     `|      |_",
 	"-'  \\_  / |   -'/    _/ /",
-}, func(ch rune, _, _ int) ghostplay.Pixel {
+}, func(ch rune, _, _ int) gp.Pixel {
 	switch {
 	case ch == ' ':
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+		return gp.NewPixel(ch, gp.ColorWhite)
 	}
 })

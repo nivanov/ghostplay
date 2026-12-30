@@ -22,7 +22,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -44,7 +44,7 @@ func TestFonts(t *testing.T) {
 	for _, font := range All() {
 		got = append(got, font.Origin())
 		for ch := '!'; ch <= '~'; ch++ {
-			font.Render(string(ch), ghostplay.ColorWhite)
+			font.Render(string(ch), gp.ColorWhite)
 		}
 	}
 	want, err := fs.Glob(files, "*.flf")

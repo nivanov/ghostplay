@@ -21,7 +21,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -49,7 +49,7 @@ type FlashlightOptions struct {
 
 	// Skip returns true for pixels that the shader must not change, for example everything except
 	// the background. The position is the one on the canvas. Can be nil.
-	Skip func(zpx ghostplay.ZPixel, x, y int) bool
+	Skip func(zpx gp.ZPixel, x, y int) bool
 }
 
 // FlashlightShader draws a circle of light around the center of an object. It makes the foreground
@@ -59,7 +59,7 @@ type FlashlightOptions struct {
 // The light also falls on the object itself, and on all other objects that are already drawn. Use
 // [FlashlightOptions.Skip] to leave them out:
 //
-//	Skip: func(zpx ghostplay.ZPixel, _, _ int) bool { return zpx.Px.Char != bgPx.Char }
+//	Skip: func(zpx gp.ZPixel, _, _ int) bool { return zpx.Px.Char != bgPx.Char }
 //
 // The effect goes on until [FlashlightShader.Stop] is called.
 type FlashlightShader struct {
@@ -87,9 +87,9 @@ func (s *FlashlightShader) Toggle() { s.active = !s.active }
 // IsActive reports whether the light is on.
 func (s *FlashlightShader) IsActive() bool { return s.active }
 
-// Render implements [ghostplay.Shader]. It does nothing while the object is invisible. If the object
+// Render implements [gp.Shader]. It does nothing while the object is invisible. If the object
 // is outside the camera frame, the light is still drawn, because a part of it can be inside.
-func (s *FlashlightShader) Render(ctx ghostplay.SceneObjectContext, objRect ghostplay.Rect, _ bool) {
+func (s *FlashlightShader) Render(ctx gp.SceneObjectContext, objRect gp.Rect, _ bool) {
 	if !s.active || !ctx.IsVisible() {
 		return
 	}
@@ -99,7 +99,7 @@ func (s *FlashlightShader) Render(ctx ghostplay.SceneObjectContext, objRect ghos
 
 	canv := ctx.Canvas()
 	radius, cx, cy := s.opts.Radius, objRect.CenterX(), objRect.CenterY()
-	area := ghostplay.NewRect(cx-radius*2, cy-radius, ghostplay.MustDim(radius*4+1, radius*2+1))
+	area := gp.NewRect(cx-radius*2, cy-radius, gp.MustDim(radius*4+1, radius*2+1))
 	for x, y := range area.Intersect(canv.Rect()).Points() {
 		dist := float32(math.Hypot(float64(x-cx)/charRatio, float64(y-cy))) / float32(radius)
 		if dist >= 1 {

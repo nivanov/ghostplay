@@ -23,7 +23,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -41,8 +41,8 @@ import (
 
 // sparklePx and sparkleColors differ in the foreground color: 0 for the object and 200 for sparkles.
 var (
-	sparklePx     = ghostplay.NewPixelBg('x', ghostplay.NewColor(0, 0, 0), ghostplay.ColorBlue).WithTag(7)
-	sparkleColors = []ghostplay.Color{ghostplay.NewColor(200, 200, 200)}
+	sparklePx     = gp.NewPixelBg('x', gp.NewColor(0, 0, 0), gp.ColorBlue).WithTag(7)
+	sparkleColors = []gp.Color{gp.NewColor(200, 200, 200)}
 )
 
 func TestSparkleShaderSteps(t *testing.T) {
@@ -57,7 +57,7 @@ func TestSparkleShaderSteps(t *testing.T) {
 			px := sparklePx.WithChar(rune('a' + frame%5))
 			ctx.draw(px)
 			x := frame % 4
-			sh.Render(ctx, ghostplay.NewRect(x, 1, ghostplay.MustDim(1, 1)), true)
+			sh.Render(ctx, gp.NewRect(x, 1, gp.MustDim(1, 1)), true)
 			if len(sh.sparkles) != 1 {
 				t.Fatalf("frame %d: got %d sparkles, want 1", frame, len(sh.sparkles))
 			}
@@ -71,9 +71,9 @@ func TestSparkleShaderSteps(t *testing.T) {
 			for cx, cy := range ctx.canvas.Rect().Points() {
 				wantPx := px
 				if cx == x && cy == 1 {
-					wantPx = px.WithFg(ghostplay.NewColor(want[step], want[step], want[step]))
+					wantPx = px.WithFg(gp.NewColor(want[step], want[step], want[step]))
 				}
-				if got := ctx.canvas.ZPixel(cx, cy); got != (ghostplay.ZPixel{Px: wantPx, Z: 1}) {
+				if got := ctx.canvas.ZPixel(cx, cy); got != (gp.ZPixel{Px: wantPx, Z: 1}) {
 					t.Fatalf("frame %d, step %d, (%d,%d): got %v, want %v", frame, step, cx, cy, got, wantPx)
 				}
 			}
@@ -85,26 +85,26 @@ func TestSparkleShaderSteps(t *testing.T) {
 }
 
 func TestSparkleShaderCount(t *testing.T) {
-	all := ghostplay.NewRect(0, 0, ghostplay.MustDim(100, 50))
+	all := gp.NewRect(0, 0, gp.MustDim(100, 50))
 	tests := []struct {
 		name  string
 		ratio float32
-		rect  ghostplay.Rect
+		rect  gp.Rect
 		want  int
 	}{
 		{"default", 0, all, 200},
 		{"rounded up", 0.0005, all, 3},
 		{"all", 1, all, 5000},
-		{"small object", 0, ghostplay.NewRect(5, 5, ghostplay.MustDim(10, 3)), 30},
+		{"small object", 0, gp.NewRect(5, 5, gp.MustDim(10, 3)), 30},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			sh := NewSparkleShader(SparkleOptions{Colors: sparkleColors, Ratio: tt.ratio, AutoStart: true})
 			ctx := &testContext{}
 			for range 50 {
-				ctx.canvas = ghostplay.NewCanvas(all.Dim(), bgPx)
+				ctx.canvas = gp.NewCanvas(all.Dim(), bgPx)
 				sh.Render(ctx, tt.rect, true)
-				used := map[ghostplay.Int2]bool{}
+				used := map[gp.Int2]bool{}
 				for _, sp := range sh.sparkles {
 					used[sp.pos] = true
 				}
@@ -117,31 +117,31 @@ func TestSparkleShaderCount(t *testing.T) {
 }
 
 func TestSparkleShaderArea(t *testing.T) {
-	all := ghostplay.NewRect(0, 0, ghostplay.MustDim(4, 2))
+	all := gp.NewRect(0, 0, gp.MustDim(4, 2))
 	left := func(x, _ int) bool { return x < 2 }
 	none := func(_, _ int) bool { return false }
 	tests := []struct {
 		name     string
 		opts     SparkleOptions
-		rect     ghostplay.Rect
+		rect     gp.Rect
 		inCamera bool
 		hidden   bool
 		want     func(x, y int) bool
 	}{
-		{"object", SparkleOptions{}, ghostplay.NewRect(1, 1, ghostplay.MustDim(2, 1)), true, false,
+		{"object", SparkleOptions{}, gp.NewRect(1, 1, gp.MustDim(2, 1)), true, false,
 			func(x, y int) bool { return (x == 1 || x == 2) && y == 1 }},
-		{"partly outside of the canvas", SparkleOptions{}, ghostplay.NewRect(-1, -1, ghostplay.MustDim(3, 9)), true, false, left},
-		{"camera frame", SparkleOptions{EntireFrame: true}, ghostplay.Rect{}, false, true, left},
+		{"partly outside of the canvas", SparkleOptions{}, gp.NewRect(-1, -1, gp.MustDim(3, 9)), true, false, left},
+		{"camera frame", SparkleOptions{EntireFrame: true}, gp.Rect{}, false, true, left},
 		{"outside camera", SparkleOptions{}, all, false, false, none},
 		{"invisible", SparkleOptions{}, all, true, true, none},
-		{"empty object", SparkleOptions{}, ghostplay.Rect{}, true, false, none},
+		{"empty object", SparkleOptions{}, gp.Rect{}, true, false, none},
 		{"skip", SparkleOptions{
-			Skip: func(zpx ghostplay.ZPixel, x, y int) bool {
+			Skip: func(zpx gp.ZPixel, x, y int) bool {
 				return zpx.Px == sparklePx && zpx.Z == 1 && (x != 3 || y != 1)
 			},
 		}, all, true, false, func(x, y int) bool { return x == 3 && y == 1 }},
 		{"skip all", SparkleOptions{
-			Skip: func(ghostplay.ZPixel, int, int) bool { return true },
+			Skip: func(gp.ZPixel, int, int) bool { return true },
 		}, all, true, false, none},
 	}
 	for _, tt := range tests {
@@ -150,18 +150,18 @@ func TestSparkleShaderArea(t *testing.T) {
 			opts.Colors, opts.Ratio, opts.Steps, opts.AutoStart = sparkleColors, 1, 4, true
 			sh := NewSparkleShader(opts)
 			ctx := &testContext{hidden: tt.hidden}
-			seen := map[ghostplay.Int2]bool{}
+			seen := map[gp.Int2]bool{}
 			for range 20 { // More than the steps, because the last step has the original color.
 				ctx.draw(sparklePx)
 				sh.Render(ctx, tt.rect, tt.inCamera)
 				for x, y := range all.Points() {
 					if ctx.canvas.ZPixel(x, y).Px != sparklePx {
-						seen[ghostplay.Int2{X: x, Y: y}] = true
+						seen[gp.Int2{X: x, Y: y}] = true
 					}
 				}
 			}
 			for x, y := range all.Points() {
-				if got, want := seen[ghostplay.Int2{X: x, Y: y}], tt.want(x, y); got != want {
+				if got, want := seen[gp.Int2{X: x, Y: y}], tt.want(x, y); got != want {
 					t.Errorf("(%d,%d): sparkle = %t, want %t", x, y, got, want)
 				}
 			}
@@ -177,7 +177,7 @@ func TestSparkleShaderChanges(t *testing.T) {
 		Colors:      sparkleColors,
 		Ratio:       1,
 		AutoStart:   true,
-		Skip:        func(zpx ghostplay.ZPixel, _, _ int) bool { return zpx.Px.Char == 'o' },
+		Skip:        func(zpx gp.ZPixel, _, _ int) bool { return zpx.Px.Char == 'o' },
 	})
 	ctx := &testContext{}
 	for frame := range 200 {
@@ -186,7 +186,7 @@ func TestSparkleShaderChanges(t *testing.T) {
 			px = other
 		}
 		ctx.draw(px)
-		sh.Render(ctx, ghostplay.Rect{}, true)
+		sh.Render(ctx, gp.Rect{}, true)
 		if got := ctx.canvas.ZPixel(0, 0).Px; px == other && got != other {
 			t.Fatalf("frame %d: got %v, want %v", frame, got, other)
 		}
@@ -194,8 +194,8 @@ func TestSparkleShaderChanges(t *testing.T) {
 
 	// The camera moves to the right half. The sparkles on the left are dropped.
 	ctx.draw(sparklePx)
-	ctx.camera = ghostplay.NewRect(2, 0, ghostplay.MustDim(2, 2))
-	sh.Render(ctx, ghostplay.Rect{}, true)
+	ctx.camera = gp.NewRect(2, 0, gp.MustDim(2, 2))
+	sh.Render(ctx, gp.Rect{}, true)
 	if len(sh.sparkles) != 4 {
 		t.Errorf("got %d sparkles, want 4", len(sh.sparkles))
 	}
@@ -211,7 +211,7 @@ func TestSparkleShaderDuration(t *testing.T) {
 		finished := 0
 		sh := NewSparkleShader(SparkleOptions{
 			Colors: sparkleColors, AutoStart: true, Ratio: 1, Duration: time.Second,
-			OnFinish: func(ghostplay.SceneObjectContext) { finished++ },
+			OnFinish: func(gp.SceneObjectContext) { finished++ },
 		})
 		ctx := &testContext{}
 		check := func(wait time.Duration, wantActive bool, wantFinished int) {
@@ -252,7 +252,7 @@ func TestSparkleShaderPanics(t *testing.T) {
 		"large ratio":    {Colors: sparkleColors, Ratio: 1.1},
 		"NaN ratio":      {Colors: sparkleColors, Ratio: float32(math.NaN())},
 		"one step":       {Colors: sparkleColors, Steps: 1},
-		"short duration": {Colors: sparkleColors, Duration: ghostplay.FrameTime},
+		"short duration": {Colors: sparkleColors, Duration: gp.FrameTime},
 	}
 	for name, opts := range tests {
 		t.Run(name, func(t *testing.T) {

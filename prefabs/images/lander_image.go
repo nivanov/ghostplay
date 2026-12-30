@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Lander is a lunar lander, 63x23. The art is from https://www.asciiart.eu.
-var Lander = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Lander = gp.ImageFromLines(gp.ArtLines(`
           |                    _  _     ____________.--.
           |                 |\|_|//_.-"" .'    \   /|  |
           |                 |.-\"\"\"-.|   /       \_/ |
@@ -57,6 +57,6 @@ var Lander = ghostplay.ImageFromLines(ghostplay.ArtLines(`
           |    / /      '-----'                         \ \      '._____.'
           | .-/_/-.                                    .-\_\-.
           |'._____.'                                  '._____.'
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorGreen)
+    `), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorGreen)
 })

@@ -20,7 +20,7 @@ package ani
 import (
 	"testing"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -39,7 +39,7 @@ import (
 func TestFrames(t *testing.T) {
 	tests := []struct {
 		name         string
-		img          *ghostplay.Image
+		img          *gp.Image
 		w, h, frames int
 	}{
 		{"Biking", Biking, 66, 11, 63},

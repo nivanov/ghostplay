@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,15 +33,15 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Gingerbread is a gingerbread man, 9x5. The art is from https://www.asciiart.eu.
-var Gingerbread = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Gingerbread = gp.ImageFromLines(gp.ArtLines(`
       |   ,-.
       | _(*_*)_
       |(_  o  _)
       |  / o \
       | (_/ \_)
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	if ch == '*' {
-		return ghostplay.NewPixel(ch, ghostplay.ColorRed1)
+		return gp.NewPixel(ch, gp.ColorRed1)
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorSandyBrown)
+	return gp.NewPixel(ch, gp.ColorSandyBrown)
 })

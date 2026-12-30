@@ -16,10 +16,10 @@
  */
 
 // Package ani has ready-made images with the frames of animations. Use
-// [ghostplay.Image.Split] with the size of a frame to get the frames.
+// [gp.Image.Split] with the size of a frame to get the frames.
 package ani
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -36,19 +36,19 @@ import "github.com/nivanov/ghostplay"
 
 // PointMan is a pointing stick figure. It has 2 frames of 6x5 side by side. The art is
 // from http://www.ascii-art.de/ascii/s/stickman2.txt.
-var PointMan = ghostplay.ImageFromLines([]string{
+var PointMan = gp.ImageFromLines([]string{
 	"     ,",
 	"  o /    o",
 	" /\\|   /\\|\\",
 	"' / >   < \\'",
 	" /  `      `",
-}, func(ch rune, _, y int) ghostplay.Pixel {
+}, func(ch rune, _, y int) gp.Pixel {
 	switch {
 	case ch == ' ':
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	case (y == 3 || y == 4) && ch != '\'':
-		return ghostplay.NewPixel(ch, ghostplay.ColorDarkOrange3)
+		return gp.NewPixel(ch, gp.ColorDarkOrange3)
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+		return gp.NewPixel(ch, gp.ColorWhite)
 	}
 })

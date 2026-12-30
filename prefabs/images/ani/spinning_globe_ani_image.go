@@ -17,7 +17,7 @@
 
 package ani
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -34,7 +34,7 @@ import "github.com/nivanov/ghostplay"
 
 // SpinningGlobe is the turning Earth. It has 30 frames of 47x23, one below the other. The art is
 // from https://web.archive.org/web/20160912041244/https://www.ludd.ltu.se/~vk/pics/ascii/junkyard/creative/animations/globe_animation.html.
-var SpinningGlobe = ghostplay.ImageFromLines([]string{
+var SpinningGlobe = gp.ImageFromLines([]string{
 	" ",
 	"               _-o#&&*''''?d:>b\\_",
 	"           _o/\"`''  '',, dMF9MMMMMHo_",
@@ -754,9 +754,9 @@ var SpinningGlobe = ghostplay.ImageFromLines([]string{
 	"      `\\.                               .'",
 	"        `-\\  .                       .-",
 	"           ' ._                   .-`",
-}, func(ch rune, _, _ int) ghostplay.Pixel {
+}, func(ch rune, _, _ int) gp.Pixel {
 	if ch == 'x' {
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorGreen1)
+	return gp.NewPixel(ch, gp.ColorGreen1)
 })

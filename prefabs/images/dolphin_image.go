@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Dolphin is a dolphin, 66x14. The art is from https://www.asciiart.eu.
-var Dolphin = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Dolphin = gp.ImageFromLines(gp.ArtLines(`
       |                                                           __
       |                              .__                         / |
       |                             /  /                         |  \
@@ -48,9 +48,9 @@ var Dolphin = ghostplay.ImageFromLines(ghostplay.ArtLines(`
       |             \\    (____-----'
       |             \\    \_
       |               `+"`"+`"`+"`"+`..__\
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	if ch == '0' {
-		return ghostplay.NewPixel(ch, ghostplay.ColorRed1)
+		return gp.NewPixel(ch, gp.ColorRed1)
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorLightSkyBlue3)
+	return gp.NewPixel(ch, gp.ColorLightSkyBlue3)
 })

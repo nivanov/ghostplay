@@ -22,7 +22,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -95,7 +95,7 @@ const beatWindow = 10 * time.Millisecond
 //
 // The whole sound is analyzed here. Do it before the game starts, because a long one can take longer
 // than a frame.
-func NewBeatShader(snd *ghostplay.Sound, opts BeatOptions) *BeatShader {
+func NewBeatShader(snd *gp.Sound, opts BeatOptions) *BeatShader {
 	if opts.ThresholdGain == 0 {
 		opts.ThresholdGain = 1
 	}
@@ -117,7 +117,7 @@ func NewBeatShader(snd *ghostplay.Sound, opts BeatOptions) *BeatShader {
 }
 
 // SetSound stops the effect and sets another sound, which can be nil. See [NewBeatShader].
-func (s *BeatShader) SetSound(snd *ghostplay.Sound) {
+func (s *BeatShader) SetSound(snd *gp.Sound) {
 	s.Stop()
 	s.duration, s.levels, s.squares = 0, nil, nil
 	if snd == nil {
@@ -133,7 +133,7 @@ func (s *BeatShader) SetSound(snd *ghostplay.Sound) {
 
 // soundLevels returns the average sample in each beatWindow, scaled so that the smallest one is 0 and
 // the largest one is 1. They are all 0 if the sound is silent.
-func soundLevels(snd *ghostplay.Sound) []float64 {
+func soundLevels(snd *gp.Sound) []float64 {
 	var levels []float64
 	var sum float64
 	i, count, rate := 0, 0, snd.SampleRate()
@@ -188,9 +188,9 @@ func (s *BeatShader) Toggle() {
 // IsActive reports whether the effect has started and was not stopped.
 func (s *BeatShader) IsActive() bool { return s.active }
 
-// Render implements [ghostplay.Shader]. It does nothing while the object is invisible or outside the
+// Render implements [gp.Shader]. It does nothing while the object is invisible or outside the
 // camera frame, but the beat goes on.
-func (s *BeatShader) Render(ctx ghostplay.SceneObjectContext, objRect ghostplay.Rect, inCamera bool) {
+func (s *BeatShader) Render(ctx gp.SceneObjectContext, objRect gp.Rect, inCamera bool) {
 	if !s.active || !inCamera || !ctx.IsVisible() {
 		return
 	}

@@ -21,7 +21,7 @@ import (
 	"maps"
 	"testing"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -81,7 +81,7 @@ func TestFallLoop(t *testing.T) {
 		s, ctx := newTestScene(t)
 		w := newTestWorld(t, "PP#", "  #", "  #", "  #", "  #", "  #", "  #")
 		s.world, s.field.world = w, w
-		ctx.frame(ghostplay.KeyRight)
+		ctx.frame(gp.KeyRight)
 		ctx.wait(6)
 		if !w.player.falling || !s.snd.fall.IsPlaying() {
 			t.Fatalf("falling = %t, playing = %t", w.player.falling, s.snd.fall.IsPlaying())
@@ -117,26 +117,26 @@ func TestFallLoop(t *testing.T) {
 	})
 	t.Run("restart", func(t *testing.T) {
 		s, ctx := fall(t)
-		ctx.frame(ghostplay.KeyLoR)
+		ctx.frame(gp.KeyLoR)
 		wantSilence(t, s)
 		ctx.wait(deathTicks)
 		wantSilence(t, s)
 	})
 	t.Run("pause", func(t *testing.T) {
 		s, ctx := fall(t)
-		ctx.frame(ghostplay.KeyLoP)
+		ctx.frame(gp.KeyLoP)
 		wantSilence(t, s)
-		ctx.frame(ghostplay.KeyLoP)
+		ctx.frame(gp.KeyLoP)
 		if !s.snd.fall.IsPlaying() {
 			t.Error("the loop should go on after the pause")
 		}
 	})
 	t.Run("mute", func(t *testing.T) {
 		s, ctx := fall(t)
-		ctx.frame(ghostplay.KeyCtrlA)
+		ctx.frame(gp.KeyCtrlA)
 		wantSilence(t, s)
 		ctx.wantText(t, "Sound off")
-		ctx.frame(ghostplay.KeyCtrlA)
+		ctx.frame(gp.KeyCtrlA)
 		if !s.snd.fall.IsPlaying() {
 			t.Error("the loop should go on")
 		}
@@ -160,12 +160,12 @@ func TestMusic(t *testing.T) {
 	}
 	ctx.wait(1)
 	want("start", true)
-	ctx.frame(ghostplay.KeyRight)
-	ctx.frame(ghostplay.KeyLoP)
+	ctx.frame(gp.KeyRight)
+	ctx.frame(gp.KeyLoP)
 	want("pause", true)
-	ctx.frame(ghostplay.KeyCtrlA)
+	ctx.frame(gp.KeyCtrlA)
 	want("mute", false)
-	ctx.frame(ghostplay.KeyCtrlA)
+	ctx.frame(gp.KeyCtrlA)
 	want("sound on", true)
 
 	s.snd.play(s.snd.lost)
@@ -177,7 +177,7 @@ func TestMusic(t *testing.T) {
 	ctx.wait(2)
 	want("after the game over sound", true)
 
-	ctx.frame(ghostplay.KeySpace)
+	ctx.frame(gp.KeySpace)
 	music.Stop(0)
 	ctx.wait(2)
 	want("leaving", false)

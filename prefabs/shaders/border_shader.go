@@ -20,7 +20,7 @@ package shaders
 import (
 	"fmt"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -68,7 +68,7 @@ type BorderOptions struct {
 //
 // The effect goes on until [BorderShader.Stop] is called.
 //
-// To use it for the camera frame, attach it to a [ghostplay.OffScreenSprite].
+// To use it for the camera frame, attach it to a [gp.OffScreenSprite].
 type BorderShader struct {
 	opts   BorderOptions
 	active bool
@@ -94,9 +94,9 @@ func (s *BorderShader) Toggle() { s.active = !s.active }
 // IsActive reports whether the effect has started and was not stopped.
 func (s *BorderShader) IsActive() bool { return s.active }
 
-// Render implements [ghostplay.Shader]. Without EntireFrame, it does nothing while the object is
+// Render implements [gp.Shader]. Without EntireFrame, it does nothing while the object is
 // invisible or outside the camera frame.
-func (s *BorderShader) Render(ctx ghostplay.SceneObjectContext, objRect ghostplay.Rect, inCamera bool) {
+func (s *BorderShader) Render(ctx gp.SceneObjectContext, objRect gp.Rect, inCamera bool) {
 	if !s.active || !s.opts.EntireFrame && (!inCamera || !ctx.IsVisible()) {
 		return
 	}

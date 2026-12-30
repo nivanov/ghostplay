@@ -63,7 +63,7 @@ const (
 //	}
 //
 //	func run() error {
-//		eng, err := ghostplay.NewEngine(ghostplay.NewGameInfo("My Game"))
+//		eng, err := gp.NewEngine(gp.NewGameInfo("My Game"))
 //		if err != nil {
 //			return err
 //		}

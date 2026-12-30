@@ -21,7 +21,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -44,7 +44,7 @@ type ShimmerOptions struct {
 	EntireFrame bool
 
 	// Colors are the colors to pick from.
-	Colors []ghostplay.Color
+	Colors []gp.Color
 
 	// KeyFrame is how often the colors change. If it is 5, they change on each 5th frame.
 	KeyFrame int
@@ -55,24 +55,24 @@ type ShimmerOptions struct {
 
 	// Skip returns true for pixels that the shader must not change, usually the background. The
 	// position is the one on the canvas. Can be nil.
-	Skip func(zpx ghostplay.ZPixel, x, y int) bool
+	Skip func(zpx gp.ZPixel, x, y int) bool
 
 	// Duration of the effect. If it is 0, the effect has no end. Otherwise it must be longer than
-	// [ghostplay.FrameTime].
+	// [gp.FrameTime].
 	Duration time.Duration
 
 	// OnFinish is called when the effect ends after Duration. Can be nil.
-	OnFinish func(ctx ghostplay.SceneObjectContext)
+	OnFinish func(ctx gp.SceneObjectContext)
 }
 
 // ShimmerShader gives each pixel of an object or of the entire camera frame a random color, and
 // picks new ones every few frames. A space gets a background color, and all other characters get a
-// foreground color. To use it for the camera frame, attach it to a [ghostplay.OffScreenSprite].
+// foreground color. To use it for the camera frame, attach it to a [gp.OffScreenSprite].
 type ShimmerShader struct {
 	timedShader
 	opts   ShimmerOptions
-	colors []ghostplay.Color // By position in the area, row by row.
-	dim    ghostplay.Dim     // Size of the area.
+	colors []gp.Color // By position in the area, row by row.
+	dim    gp.Dim     // Size of the area.
 }
 
 // NewShimmerShader returns a shimmer shader. It panics if the options are invalid.
@@ -101,9 +101,9 @@ func (s *ShimmerShader) Start() {
 	s.timedShader.Start()
 }
 
-// Render implements [ghostplay.Shader]. Without EntireFrame, it does nothing while the object is
+// Render implements [gp.Shader]. Without EntireFrame, it does nothing while the object is
 // invisible or outside the camera frame, but that time counts towards the duration.
-func (s *ShimmerShader) Render(ctx ghostplay.SceneObjectContext, objRect ghostplay.Rect, inCamera bool) {
+func (s *ShimmerShader) Render(ctx gp.SceneObjectContext, objRect gp.Rect, inCamera bool) {
 	if !s.nextFrame(ctx, inCamera) {
 		return
 	}
@@ -114,9 +114,9 @@ func (s *ShimmerShader) Render(ctx ghostplay.SceneObjectContext, objRect ghostpl
 	}
 	if s.colors == nil || s.dim != rect.Dim() || ctx.Frame()%int64(s.opts.KeyFrame) == 0 {
 		s.dim = rect.Dim()
-		s.colors = make([]ghostplay.Color, rect.Area())
+		s.colors = make([]gp.Color, rect.Area())
 		for i := range s.colors {
-			s.colors[i] = ghostplay.Rand(s.opts.Colors)
+			s.colors[i] = gp.Rand(s.opts.Colors)
 		}
 	}
 	canv := ctx.Canvas()

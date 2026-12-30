@@ -27,7 +27,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/images"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
@@ -50,10 +50,10 @@ import (
 var assets embed.FS
 
 var (
-	c1   = ghostplay.ColorSteelBlue1
-	bgPx = ghostplay.NewPixelBg('.', ghostplay.ColorGray2, ghostplay.ColorGray1)
+	c1   = gp.ColorSteelBlue1
+	bgPx = gp.NewPixelBg('.', gp.ColorGray2, gp.ColorGray1)
 
-	alienImg = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+	alienImg = gp.ImageFromLines(gp.ArtLines(`
 	|.     .       .  .   . .   .   . .    +  .
 	|  .     .  :     .    .. :. .___---------___.
 	|       .  .   .    .  :.:. _".^ .^ ^.  '.. :"-_. .
@@ -79,8 +79,8 @@ var (
 	|     .         +   .  .  ...:: ..| `+"`"+`--.:|
 	|.      . . .   .  .  . ... :..:.."(  ..)"
 	| .   .       .      :  .   .: ::/  .  .::\
-`), func(ch rune, _, _ int) ghostplay.Pixel {
-		c := ghostplay.ColorLime
+`), func(ch rune, _, _ int) gp.Pixel {
+		c := gp.ColorLime
 		switch ch {
 		case '#':
 			c = c.Lighter(0.3)
@@ -91,38 +91,38 @@ var (
 		case '.':
 			c = c.Darker(0.6)
 		}
-		return ghostplay.NewPixel(ch, c)
-	}).TrimBg().Antialias(func(px ghostplay.Pixel) bool { return px.Char != '#' })
+		return gp.NewPixel(ch, c)
+	}).TrimBg().Antialias(func(px gp.Pixel) bool { return px.Char != '#' })
 
-	markup = ghostplay.NewMarkupBg(ghostplay.ColorDeepPink3, ghostplay.ColorBlack,
-		ghostplay.MarkupElement{OpenTag: "<$", CloseTag: "$>", Skin: markupPx(ghostplay.ColorRed, ghostplay.ColorWhite)},
-		ghostplay.MarkupElement{OpenTag: "{#", CloseTag: "#}", Skin: markupPx(ghostplay.ColorX11Brown, ghostplay.ColorYellow)},
-		ghostplay.MarkupElement{OpenTag: "(?", CloseTag: "?)", Skin: markupPx(ghostplay.ColorBlack, ghostplay.ColorWhite)},
+	markup = gp.NewMarkupBg(gp.ColorDeepPink3, gp.ColorBlack,
+		gp.MarkupElement{OpenTag: "<$", CloseTag: "$>", Skin: markupPx(gp.ColorRed, gp.ColorWhite)},
+		gp.MarkupElement{OpenTag: "{#", CloseTag: "#}", Skin: markupPx(gp.ColorX11Brown, gp.ColorYellow)},
+		gp.MarkupElement{OpenTag: "(?", CloseTag: "?)", Skin: markupPx(gp.ColorBlack, gp.ColorWhite)},
 	)
-	markupImg = ghostplay.ImageFromText(markup.Process(`
+	markupImg = gp.ImageFromText(markup.Process(`
 Default text (PINK ON BLACK).
 Some <$ RED ON WHITE $>
 Another one (? BLACK ON WHITE ?)
 And yet another span of {# BROWN ON YELLOW #}
-`), bgPx, ghostplay.AlignLeft)
+`), bgPx, gp.AlignLeft)
 )
 
 // markupPx returns the pixels of a markup element with the given colors.
-func markupPx(fg, bg ghostplay.Color) func(rune) ghostplay.Pixel {
-	return func(ch rune) ghostplay.Pixel { return ghostplay.NewPixelBg(ch, fg, bg) }
+func markupPx(fg, bg gp.Color) func(rune) gp.Pixel {
+	return func(ch rune) gp.Pixel { return gp.NewPixelBg(ch, fg, bg) }
 }
 
 // guitarPx changes the pixels of guitar.txt.
-func guitarPx(px ghostplay.Pixel, _, _ int) ghostplay.Pixel {
+func guitarPx(px gp.Pixel, _, _ int) gp.Pixel {
 	switch px.Char {
 	case 'x':
-		return ghostplay.NewPixel(' ', ghostplay.ColorBlack)
+		return gp.NewPixel(' ', gp.ColorBlack)
 	case ' ':
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	case 'o':
-		return ghostplay.NewPixel('o', ghostplay.ColorGrey78)
+		return gp.NewPixel('o', gp.ColorGrey78)
 	case '=':
-		return ghostplay.NewPixel('=', ghostplay.ColorGrey93)
+		return gp.NewPixel('=', gp.ColorGrey93)
 	default:
 		return px
 	}
@@ -136,25 +136,25 @@ func main() {
 }
 
 func run() error {
-	guitar, err := ghostplay.LoadImage(assets, "guitar.txt")
+	guitar, err := gp.LoadImage(assets, "guitar.txt")
 	if err != nil {
 		return err
 	}
-	eng, err := ghostplay.NewEngine(ghostplay.NewGameInfo("Image Formats Example"))
+	eng, err := gp.NewEngine(gp.NewGameInfo("Image Formats Example"))
 	if err != nil {
 		return err
 	}
 	defer eng.Close()
 
-	dim := ghostplay.MustDim(100, 42)
-	sprite := func(img *ghostplay.Image, x, y int) ghostplay.SceneObject {
-		return ghostplay.NewImageSprite(img, ghostplay.SpriteOptions{X: x, Y: y})
+	dim := gp.MustDim(100, 42)
+	sprite := func(img *gp.Image, x, y int) gp.SceneObject {
+		return gp.NewImageSprite(img, gp.SpriteOptions{X: x, Y: y})
 	}
-	label := func(text string, x, y int) ghostplay.SceneObject {
-		return ghostplay.NewLabelSprite(text, c1, ghostplay.LabelOptions{}, ghostplay.SpriteOptions{X: x, Y: y})
+	label := func(text string, x, y int) gp.SceneObject {
+		return gp.NewLabelSprite(text, c1, gp.LabelOptions{}, gp.SpriteOptions{X: x, Y: y})
 	}
 	fadeIn := shaders.NewRandomFadeInShader(shaders.RandomFadeInOptions{
-		DurationShaderOptions: ghostplay.DurationShaderOptions{
+		DurationShaderOptions: gp.DurationShaderOptions{
 			EntireFrame: true,
 			Duration:    2500 * time.Millisecond,
 			BgPx:        bgPx,
@@ -166,19 +166,19 @@ func run() error {
 		scenes.NewFadeShimmerLogoScene("logo", scenes.FadeShimmerLogoOptions{
 			Dim:  dim,
 			BgPx: bgPx,
-			Colors: []ghostplay.Color{
-				ghostplay.ColorLime, ghostplay.ColorPurple, ghostplay.ColorGrey, ghostplay.ColorSteelBlue1,
+			Colors: []gp.Color{
+				gp.ColorLime, gp.ColorPurple, gp.ColorGrey, gp.ColorSteelBlue1,
 			},
 			NextScene: "scene",
 		}),
-		ghostplay.NewScene("scene", dim, bgPx,
+		gp.NewScene("scene", dim, bgPx,
 			sprite(alienImg, 2, 2), label("In-code image", 18, 28),
 			sprite(images.Speck.TrimBg(), 70, 2), label("REXPaint *.xp image", 67, 9),
 			sprite(guitar.Skin(guitarPx), 50, 20), label("*.txt image", 70, 29),
 			sprite(markupImg, 15, 32), label("Markup image", 25, 37),
-			ghostplay.NewOffScreenSprite("", []ghostplay.Shader{fadeIn}),
-			ghostplay.NewKeySprite(
-				ghostplay.SceneObjectContext.ExitGame, ghostplay.KeyLoQ, ghostplay.KeyUpQ, ghostplay.KeyCtrlC,
+			gp.NewOffScreenSprite("", []gp.Shader{fadeIn}),
+			gp.NewKeySprite(
+				gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC,
 			),
 		),
 	)

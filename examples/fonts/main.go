@@ -26,7 +26,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
@@ -53,26 +53,26 @@ func main() {
 }
 
 func run() error {
-	eng, err := ghostplay.NewEngine(ghostplay.NewGameInfo("Fonts Example"))
+	eng, err := gp.NewEngine(gp.NewGameInfo("Fonts Example"))
 	if err != nil {
 		return err
 	}
 	defer eng.Close()
 
-	dim := ghostplay.MustDim(100, 36)
-	bgPx := ghostplay.NewPixelBg('.', ghostplay.ColorGray2, ghostplay.ColorGray1)
-	image := func(x, y int, img *ghostplay.Image) ghostplay.SceneObject {
-		return ghostplay.NewImageSprite(img, ghostplay.SpriteOptions{X: x, Y: y, Z: 4})
+	dim := gp.MustDim(100, 36)
+	bgPx := gp.NewPixelBg('.', gp.ColorGray2, gp.ColorGray1)
+	image := func(x, y int, img *gp.Image) gp.SceneObject {
+		return gp.NewImageSprite(img, gp.SpriteOptions{X: x, Y: y, Z: 4})
 	}
 	// text returns a sprite with multi-line text in the system font, centered in the scene.
-	text := func(y int, s string, align ghostplay.Align) ghostplay.SceneObject {
-		img := ghostplay.RenderText(ghostplay.SystemFont, s, ghostplay.ColorWhite, align).TrimBg()
+	text := func(y int, s string, align gp.Align) gp.SceneObject {
+		img := gp.RenderText(gp.SystemFont, s, gp.ColorWhite, align).TrimBg()
 		return image((dim.Width()-img.Width())/2, y, img)
 	}
-	figlet := func(y int, font *ghostplay.FIGletFont, color ghostplay.Color) ghostplay.SceneObject {
+	figlet := func(y int, font *gp.FIGletFont, color gp.Color) gp.SceneObject {
 		return image(30, y, font.Render("GhostPlay", color).TrimBg())
 	}
-	fadeIn := shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    500 * time.Millisecond,
 		BgPx:        bgPx,
@@ -83,26 +83,26 @@ func run() error {
 		scenes.NewFadeShimmerLogoScene("logo", scenes.FadeShimmerLogoOptions{
 			Dim:  dim,
 			BgPx: bgPx,
-			Colors: []ghostplay.Color{
-				ghostplay.ColorWhite, ghostplay.ColorLightSteelBlue, ghostplay.ColorDarkOrange3,
+			Colors: []gp.Color{
+				gp.ColorWhite, gp.ColorLightSteelBlue, gp.ColorDarkOrange3,
 			},
 			NextScene: "scene",
 		}),
-		ghostplay.NewScene("scene", dim, bgPx,
+		gp.NewScene("scene", dim, bgPx,
 			// The same text with different alignments.
 			text(1, "Rendering multi-line text\nusing system font with CENTER (0) alignment (default).",
-				ghostplay.AlignCenter),
-			text(5, "Rendering multi-line text\nusing system font with LEFT (-1) alignment.", ghostplay.AlignLeft),
-			text(9, "Rendering multi-line text\nusing system font with RIGHT (1) alignment.", ghostplay.AlignRight),
+				gp.AlignCenter),
+			text(5, "Rendering multi-line text\nusing system font with LEFT (-1) alignment.", gp.AlignLeft),
+			text(9, "Rendering multi-line text\nusing system font with RIGHT (1) alignment.", gp.AlignRight),
 
 			// The same font with different spacing.
-			figlet(14, fonts.Ogre(), ghostplay.ColorWhite),
-			figlet(20, fonts.Ogre().WithKerning(), ghostplay.ColorLightSteelBlue),
-			figlet(27, fonts.Ogre().WithFullWidth(), ghostplay.ColorLightCoral),
+			figlet(14, fonts.Ogre(), gp.ColorWhite),
+			figlet(20, fonts.Ogre().WithKerning(), gp.ColorLightSteelBlue),
+			figlet(27, fonts.Ogre().WithFullWidth(), gp.ColorLightCoral),
 
-			ghostplay.NewOffScreenSprite("", []ghostplay.Shader{fadeIn}), // Only for the shader.
-			ghostplay.NewKeySprite(
-				ghostplay.SceneObjectContext.ExitGame, ghostplay.KeyLoQ, ghostplay.KeyUpQ, ghostplay.KeyCtrlC,
+			gp.NewOffScreenSprite("", []gp.Shader{fadeIn}), // Only for the shader.
+			gp.NewKeySprite(
+				gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC,
 			),
 		),
 	)

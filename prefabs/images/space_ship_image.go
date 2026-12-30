@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // SpaceShip is a space ship, 61x14. The art is from https://www.asciiart.eu.
-var SpaceShip = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var SpaceShip = gp.ImageFromLines(gp.ArtLines(`
       |                     `+"`"+`. ___
       |                    __,' __`+"`"+`.                _..----....____
       |        __...--.'`+"`"+``+"`"+`;.   ,.   ;`+"`"+``+"`"+`--..__     .'    ,-._    _.-'
@@ -48,6 +48,6 @@ var SpaceShip = ghostplay.ImageFromLines(ghostplay.ArtLines(`
       |                               |       `+"`"+`._    `+"`"+`.    \
       |                               `+"`"+`._________`+"`"+`-.   `+"`"+`.   `+"`"+`.___
       |                                                  `+"`"+`------'`+"`"+`
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+    `), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorWhite)
 })

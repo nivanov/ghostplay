@@ -21,7 +21,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -57,7 +57,7 @@ type particle struct {
 	sway    float32 // How far it swings to the sides.
 	life    int     // In frames.
 	chars   string  // Only ASCII.
-	colors  []ghostplay.Color
+	colors  []gp.Color
 	z       int
 	hit     wallHit
 	onEnd   func(x, y float32) // Called at the end of its life or when it hits a wall. Can be nil.
@@ -68,8 +68,8 @@ type particle struct {
 	phase float32 // Of the swinging.
 }
 
-// Update implements [ghostplay.Particle].
-func (p *particle) Update(ghostplay.SceneObjectContext) {
+// Update implements [gp.Particle].
+func (p *particle) Update(gp.SceneObjectContext) {
 	p.age++
 	p.vy += p.gravity
 	p.vx *= 1 - p.drag
@@ -95,25 +95,25 @@ func (p *particle) Update(ghostplay.SceneObjectContext) {
 	}
 }
 
-// X implements [ghostplay.Particle].
+// X implements [gp.Particle].
 func (p *particle) X() int { return p.fx.area.X + floor(p.x) }
 
-// Y implements [ghostplay.Particle].
+// Y implements [gp.Particle].
 func (p *particle) Y() int { return p.fx.area.Y + floor(p.y) }
 
-// Z implements [ghostplay.Particle].
+// Z implements [gp.Particle].
 func (p *particle) Z() int { return p.z }
 
-// Pixel implements [ghostplay.Particle].
-func (p *particle) Pixel() ghostplay.Pixel {
+// Pixel implements [gp.Particle].
+func (p *particle) Pixel() gp.Pixel {
 	age := min(max(p.age-1, 0), p.life-1)
 	if p.age >= p.life || !p.fx.area.Contains(p.X(), p.Y()) {
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	}
-	return ghostplay.NewPixel(rune(p.chars[age*len(p.chars)/p.life]), gradient(p.colors, float32(age)/float32(p.life)))
+	return gp.NewPixel(rune(p.chars[age*len(p.chars)/p.life]), gradient(p.colors, float32(age)/float32(p.life)))
 }
 
-// IsAlive implements [ghostplay.Particle].
+// IsAlive implements [gp.Particle].
 func (p *particle) IsAlive() bool { return p.age < p.life && p.round == p.fx.round }
 
 // flash is a light that goes out by itself.
@@ -134,30 +134,30 @@ type wave struct {
 // effects has the particles, lights and waves of a scene. It is the emitter of the scene's particle
 // sprite. Effects only depend on the world and never change it.
 type effects struct {
-	ghostplay.BaseParticleEmitter
-	area    ghostplay.Rect       // Where the particles are visible. (0, 0) of a particle is its corner.
-	wall    func(x, y int) bool  // Whether there is a wall in the area. Can be nil.
-	tick    int                  // Frames since the start.
-	round   int                  // Changes when all effects are deleted.
-	queue   []ghostplay.Particle // For the next frame.
+	gp.BaseParticleEmitter
+	area    gp.Rect             // Where the particles are visible. (0, 0) of a particle is its corner.
+	wall    func(x, y int) bool // Whether there is a wall in the area. Can be nil.
+	tick    int                 // Frames since the start.
+	round   int                 // Changes when all effects are deleted.
+	queue   []gp.Particle       // For the next frame.
 	flashes []flash
 	waves   []wave
 	shake   int // Frames for which the picture still shakes.
 }
 
 func newEffects() *effects {
-	fx := &effects{BaseParticleEmitter: ghostplay.NewBaseParticleEmitter("")}
+	fx := &effects{BaseParticleEmitter: gp.NewBaseParticleEmitter("")}
 	fx.Resume()
 	return fx
 }
 
 // newSprite returns the sprite that shows the particles.
-func (fx *effects) newSprite() *ghostplay.ParticleSprite {
-	return ghostplay.NewParticleSprite([]ghostplay.ParticleEmitter{fx}, ghostplay.ParticleSpriteOptions{ID: "particles"})
+func (fx *effects) newSprite() *gp.ParticleSprite {
+	return gp.NewParticleSprite([]gp.ParticleEmitter{fx}, gp.ParticleSpriteOptions{ID: "particles"})
 }
 
-// Emit implements [ghostplay.ParticleEmitter].
-func (fx *effects) Emit(ghostplay.BaseContext) []ghostplay.Particle {
+// Emit implements [gp.ParticleEmitter].
+func (fx *effects) Emit(gp.BaseContext) []gp.Particle {
 	ps := fx.queue
 	fx.queue = nil
 	return ps
@@ -217,7 +217,7 @@ func (fx *effects) gather(n int, dist float32, p particle) {
 }
 
 // breakArt lets the characters of a shape fly apart.
-func (fx *effects) breakArt(a art, x, y int, colors []ghostplay.Color, speed float32) {
+func (fx *effects) breakArt(a art, x, y int, colors []gp.Color, speed float32) {
 	for dy, row := range a {
 		for dx, ch := range row {
 			if ch == ' ' {
@@ -271,18 +271,18 @@ func (fx *effects) lavaBubble(x, y float32) {
 }
 
 // sparkle adds a star that twinkles once.
-func (fx *effects) sparkle(x, y float32, colors []ghostplay.Color, z int) {
+func (fx *effects) sparkle(x, y float32, colors []gp.Color, z int) {
 	fx.add(particle{x: x, y: y, vy: -0.04, life: 14, chars: ".+*+.", colors: colors, z: z})
 }
 
 // firework adds a rocket that explodes after some time.
 func (fx *effects) firework(x, y float32) {
 	hue := random(0, 1)
-	c := ghostplay.ColorFromHSB(hue, 0.8, 1)
-	colors := []ghostplay.Color{playerPx.Fg, c, c, c.Darker(0.8)}
+	c := gp.ColorFromHSB(hue, 0.8, 1)
+	colors := []gp.Color{playerPx.Fg, c, c, c.Darker(0.8)}
 	fx.add(particle{
 		x: x, y: y, vx: random(-0.15, 0.15), vy: random(-1.1, -0.8), drag: 0.02, life: int(random(16, 26)),
-		chars: "|", colors: []ghostplay.Color{yamPx.Fg, lostColor}, z: emberZ,
+		chars: "|", colors: []gp.Color{yamPx.Fg, lostColor}, z: emberZ,
 		onEnd: func(x, y float32) {
 			fx.flash(x, y, 36, toRGB(c).scale(0.9), 14)
 			fx.burst(46, 0.55, particle{
@@ -292,7 +292,7 @@ func (fx *effects) firework(x, y float32) {
 	})
 }
 
-func random(a, b float32) float32 { return ghostplay.RandFloat(a, b) }
+func random(a, b float32) float32 { return gp.RandFloat(a, b) }
 
 // chance returns true with the given probability.
 func chance(p float32) bool { return random(0, 1) < p }

@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // GrimReaper is the Grim Reaper, 70x36. The art is from https://www.asciiart.eu.
-var GrimReaper = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var GrimReaper = gp.ImageFromLines(gp.ArtLines(`
       |                                           .""--..__
       |                     _                     []       `+"`"+``+"`"+`-.._
       |                  .'`+"`"+` `+"`"+`'.                  ||__           `+"`"+`-._
@@ -70,9 +70,9 @@ var GrimReaper = ghostplay.ImageFromLines(ghostplay.ArtLines(`
       |/`+"`"+`                            |        ||
       |`+"`"+`-.___,-.      .-.        ___,'        (/
       |         `+"`"+`---'`+"`"+`   `+"`"+`'----'`+"`"+`
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	if ch == 'x' {
-		return ghostplay.NewPixel(ch, ghostplay.ColorRed1)
+		return gp.NewPixel(ch, gp.ColorRed1)
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorDarkBlue)
+	return gp.NewPixel(ch, gp.ColorDarkBlue)
 })

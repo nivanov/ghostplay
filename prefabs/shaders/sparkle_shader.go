@@ -22,7 +22,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -45,7 +45,7 @@ type SparkleOptions struct {
 	EntireFrame bool
 
 	// Colors are the colors to pick from.
-	Colors []ghostplay.Color
+	Colors []gp.Color
 
 	// Ratio is the number of pixels that sparkle at any given time, relative to the size of the
 	// canvas, from 0 to 1. If it is 0.04 and the canvas has 100x50 characters, 200 pixels sparkle, or
@@ -63,21 +63,21 @@ type SparkleOptions struct {
 
 	// Skip returns true for pixels that the shader must not change, usually the background. The
 	// position is the one on the canvas. Can be nil.
-	Skip func(zpx ghostplay.ZPixel, x, y int) bool
+	Skip func(zpx gp.ZPixel, x, y int) bool
 
 	// Duration of the effect. If it is 0, the effect has no end. Otherwise it must be longer than
-	// [ghostplay.FrameTime].
+	// [gp.FrameTime].
 	Duration time.Duration
 
 	// OnFinish is called when the effect ends after Duration. Can be nil.
-	OnFinish func(ctx ghostplay.SceneObjectContext)
+	OnFinish func(ctx gp.SceneObjectContext)
 }
 
 // SparkleShader picks random pixels of an object or of the entire camera frame, and gradually changes
 // their foreground colors to a random color and back. Spaces are picked too, but nothing is visible
 // there. [ShimmerShader] changes the colors of all pixels at once and without steps between them.
 //
-// To use it for the camera frame, attach it to a [ghostplay.OffScreenSprite].
+// To use it for the camera frame, attach it to a [gp.OffScreenSprite].
 type SparkleShader struct {
 	timedShader
 	opts     SparkleOptions
@@ -85,8 +85,8 @@ type SparkleShader struct {
 }
 
 type sparkle struct {
-	pos   ghostplay.Int2 // On the canvas for the camera frame, otherwise inside the object.
-	color ghostplay.Color
+	pos   gp.Int2 // On the canvas for the camera frame, otherwise inside the object.
+	color gp.Color
 	step  int
 }
 
@@ -118,16 +118,16 @@ func NewSparkleShader(opts SparkleOptions) *SparkleShader {
 	return s
 }
 
-// Render implements [ghostplay.Shader]. Without EntireFrame, it does nothing while the object is
+// Render implements [gp.Shader]. Without EntireFrame, it does nothing while the object is
 // invisible or outside the camera frame, but that time counts towards the duration.
-func (s *SparkleShader) Render(ctx ghostplay.SceneObjectContext, objRect ghostplay.Rect, inCamera bool) {
+func (s *SparkleShader) Render(ctx gp.SceneObjectContext, objRect gp.Rect, inCamera bool) {
 	if !s.nextFrame(ctx, inCamera) {
 		return
 	}
 	canv := ctx.Canvas()
-	rect, origin := objRect, ghostplay.Int2{X: objRect.X, Y: objRect.Y}
+	rect, origin := objRect, gp.Int2{X: objRect.X, Y: objRect.Y}
 	if s.opts.EntireFrame {
-		rect, origin = ctx.CameraFrame(), ghostplay.Int2{}
+		rect, origin = ctx.CameraFrame(), gp.Int2{}
 	}
 	rect = rect.Intersect(canv.Rect())
 
@@ -146,39 +146,39 @@ func (s *SparkleShader) Render(ctx ghostplay.SceneObjectContext, objRect ghostpl
 			continue
 		}
 		bal := float32(min(sp.step, 2*half-sp.step)) / float32(half)
-		canv.DrawPixel(zpx.Px.WithFg(ghostplay.MixColors(zpx.Px.Fg, sp.color, bal)), x, y, zpx.Z)
+		canv.DrawPixel(zpx.Px.WithFg(gp.MixColors(zpx.Px.Fg, sp.color, bal)), x, y, zpx.Z)
 	}
 }
 
 // addSparkles picks new pixels inside rect until there are enough of them, or no more are left.
-func (s *SparkleShader) addSparkles(canv *ghostplay.Canvas, rect ghostplay.Rect, origin ghostplay.Int2) {
+func (s *SparkleShader) addSparkles(canv *gp.Canvas, rect gp.Rect, origin gp.Int2) {
 	missing := roundHalfUp(float32(canv.Dim().Area())*s.opts.Ratio) - len(s.sparkles)
 	if missing <= 0 {
 		return
 	}
-	used := make(map[ghostplay.Int2]bool, len(s.sparkles))
+	used := make(map[gp.Int2]bool, len(s.sparkles))
 	for _, sp := range s.sparkles {
 		used[sp.pos] = true
 	}
-	var free []ghostplay.Int2
+	var free []gp.Int2
 	for x, y := range rect.Points() {
-		pos := ghostplay.Int2{X: x - origin.X, Y: y - origin.Y}
+		pos := gp.Int2{X: x - origin.X, Y: y - origin.Y}
 		if !used[pos] && !s.skip(canv.ZPixel(x, y), x, y) {
 			free = append(free, pos)
 		}
 	}
 	for ; missing > 0 && len(free) > 0; missing-- {
-		i, last := ghostplay.RandInt(0, len(free)), len(free)-1
+		i, last := gp.RandInt(0, len(free)), len(free)-1
 		s.sparkles = append(s.sparkles, sparkle{
 			pos:   free[i],
-			color: ghostplay.Rand(s.opts.Colors),
-			step:  ghostplay.RandInt(0, s.opts.Steps/2*2),
+			color: gp.Rand(s.opts.Colors),
+			step:  gp.RandInt(0, s.opts.Steps/2*2),
 		})
 		free[i] = free[last]
 		free = free[:last]
 	}
 }
 
-func (s *SparkleShader) skip(zpx ghostplay.ZPixel, x, y int) bool {
+func (s *SparkleShader) skip(zpx gp.ZPixel, x, y int) bool {
 	return s.opts.Skip != nil && s.opts.Skip(zpx, x, y)
 }

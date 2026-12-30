@@ -28,7 +28,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
@@ -52,7 +52,7 @@ const (
 )
 
 var (
-	bgPx = ghostplay.NewPixelBg(' ', ghostplay.ColorBlack, ghostplay.ColorGray1)
+	bgPx = gp.NewPixelBg(' ', gp.ColorBlack, gp.ColorGray1)
 
 	brickArt = `
 		|^^"^^
@@ -87,75 +87,75 @@ func main() {
 }
 
 func run() error {
-	eng, err := ghostplay.NewEngine(ghostplay.NewGameInfo("Camera Example"))
+	eng, err := gp.NewEngine(gp.NewGameInfo("Camera Example"))
 	if err != nil {
 		return err
 	}
 	defer eng.Close()
 
-	fadeIn := shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    500 * time.Millisecond,
 		BgPx:        bgPx,
 		AutoStart:   true,
 	})
-	fadeOut := ghostplay.NewFadeOutShader(ghostplay.DurationShaderOptions{
+	fadeOut := gp.NewFadeOutShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    300 * time.Millisecond,
 		BgPx:        bgPx,
-		OnFinish:    ghostplay.SceneObjectContext.ExitGame,
+		OnFinish:    gp.SceneObjectContext.ExitGame,
 	})
 
-	brickImg := ghostplay.ImageFromLines(ghostplay.ArtLines(brickArt), brickSkin)
-	bricks := ghostplay.NewCanvas(ghostplay.MustDim(bgW, brickImg.Height()), bgPx)
+	brickImg := gp.ImageFromLines(gp.ArtLines(brickArt), brickSkin)
+	bricks := gp.NewCanvas(gp.MustDim(bgW, brickImg.Height()), bgPx)
 	for i := range bgW / brickImg.Width() {
 		bricks.DrawImage(brickImg, i*brickImg.Width(), 0, 2)
 	}
 	groundY := bgH - brickImg.Height()
 
-	ufoImg := ghostplay.ImageFromLines(ufoLines, ufoSkin).TrimBg()
-	objs := []ghostplay.SceneObject{
+	ufoImg := gp.ImageFromLines(ufoLines, ufoSkin).TrimBg()
+	objs := []gp.SceneObject{
 		&background{
-			ImageSprite: ghostplay.NewImageSprite(mountains(), ghostplay.SpriteOptions{
+			ImageSprite: gp.NewImageSprite(mountains(), gp.SpriteOptions{
 				ID:      "bg",
-				Shaders: []ghostplay.Shader{fadeIn, fadeOut},
+				Shaders: []gp.Shader{fadeIn, fadeOut},
 			}),
 		},
-		ghostplay.NewImageSprite(bricks.Capture(bricks.Rect()), ghostplay.SpriteOptions{ID: "bricks", Y: groundY, Z: 2}),
+		gp.NewImageSprite(bricks.Capture(bricks.Rect()), gp.SpriteOptions{ID: "bricks", Y: groundY, Z: 2}),
 		&ufo{
-			ImageSprite: ghostplay.NewImageSprite(ufoImg, ghostplay.SpriteOptions{
+			ImageSprite: gp.NewImageSprite(ufoImg, gp.SpriteOptions{
 				ID: "ufo",
 				Y:  groundY - ufoImg.Height(),
 				Z:  4,
 			}),
 		},
-		ghostplay.NewKeySprite(
-			func(ghostplay.SceneObjectContext) { fadeOut.Start() }, ghostplay.KeyLoQ, ghostplay.KeyUpQ,
+		gp.NewKeySprite(
+			func(gp.SceneObjectContext) { fadeOut.Start() }, gp.KeyLoQ, gp.KeyUpQ,
 		),
-		ghostplay.NewKeySprite(ghostplay.SceneObjectContext.ExitGame, ghostplay.KeyCtrlC),
+		gp.NewKeySprite(gp.SceneObjectContext.ExitGame, gp.KeyCtrlC),
 	}
-	palmImg := ghostplay.ImageFromLines(ghostplay.ArtLines(palmArt), palmSkin).TrimBg()
+	palmImg := gp.ImageFromLines(gp.ArtLines(palmArt), palmSkin).TrimBg()
 	for i := range 6 {
-		objs = append(objs, ghostplay.NewImageSprite(palmImg, ghostplay.SpriteOptions{
+		objs = append(objs, gp.NewImageSprite(palmImg, gp.SpriteOptions{
 			ID: fmt.Sprintf("palm%d", i),
-			X:  ghostplay.RandInt(10, bgW-10),
+			X:  gp.RandInt(10, bgW-10),
 			Y:  groundY - palmImg.Height(),
 			Z:  3,
 		}))
 	}
 
-	sc := ghostplay.NewScene("scene", ghostplay.MustDim(bgW, bgH), bgPx, objs...)
+	sc := gp.NewScene("scene", gp.MustDim(bgW, bgH), bgPx, objs...)
 	cam := sc.Camera()
 	cam.SetFocusTrackID("ufo")
-	cam.SetFocusFrameInsets(ghostplay.NewInsets(10, 0))
+	cam.SetFocusFrameInsets(gp.NewInsets(10, 0))
 
 	return eng.StartGame(
 		scenes.NewFadeShimmerLogoScene("logo", scenes.FadeShimmerLogoOptions{
-			Dim:  ghostplay.MustDim(bgW/2, bgH),
+			Dim:  gp.MustDim(bgW/2, bgH),
 			BgPx: bgPx,
-			Colors: []ghostplay.Color{
-				ghostplay.ColorOrange1, ghostplay.ColorSkyBlue1, ghostplay.ColorCyan1,
-				ghostplay.ColorDarkOrange3, ghostplay.ColorGreenYellow,
+			Colors: []gp.Color{
+				gp.ColorOrange1, gp.ColorSkyBlue1, gp.ColorCyan1,
+				gp.ColorDarkOrange3, gp.ColorGreenYellow,
 			},
 			NextScene: "scene",
 		}),
@@ -164,48 +164,48 @@ func run() error {
 }
 
 // mountains paints the starry sky and the mountains. Both are random.
-func mountains() *ghostplay.Image {
-	canv := ghostplay.NewCanvas(ghostplay.MustDim(bgW, bgH), bgPx)
+func mountains() *gp.Image {
+	canv := gp.NewCanvas(gp.MustDim(bgW, bgH), bgPx)
 
 	starColors := slices.Concat(
-		ghostplay.ColorsX11Cyans, ghostplay.ColorsX11Oranges, ghostplay.ColorsX11Reds, ghostplay.ColorsX11Whites,
+		gp.ColorsX11Cyans, gp.ColorsX11Oranges, gp.ColorsX11Reds, gp.ColorsX11Whites,
 	)
-	canv.FillRect(canv.Rect(), -1, func(_, y int) ghostplay.Pixel {
-		if y >= 7 || ghostplay.RandFloat(0, 1) >= 0.02 {
-			return ghostplay.XRayPixel
+	canv.FillRect(canv.Rect(), -1, func(_, y int) gp.Pixel {
+		if y >= 7 || gp.RandFloat(0, 1) >= 0.02 {
+			return gp.XRayPixel
 		}
 		ch := '*'
-		if ghostplay.CoinFlip() {
+		if gp.CoinFlip() {
 			ch = '+'
 		}
-		return ghostplay.NewPixel(ch, ghostplay.Rand(starColors))
+		return gp.NewPixel(ch, gp.Rand(starColors))
 	})
 
-	pts := []ghostplay.Int2{{X: 0, Y: 39}}
+	pts := []gp.Int2{{X: 0, Y: 39}}
 	for i, x := 0, 0; x < bgW-20; i++ {
-		x += ghostplay.RandInt(10, 20)
-		y := ghostplay.RandInt(25, 38)
+		x += gp.RandInt(10, 20)
+		y := gp.RandInt(25, 38)
 		if i%2 == 0 {
-			y = ghostplay.RandInt(5, 20)
+			y = gp.RandInt(5, 20)
 		}
-		pts = append(pts, ghostplay.Int2{X: x, Y: y})
+		pts = append(pts, gp.Int2{X: x, Y: y})
 	}
-	pts = append(pts, ghostplay.Int2{X: bgW - 1, Y: 39}, ghostplay.Int2{X: 0, Y: 39})
+	pts = append(pts, gp.Int2{X: bgW - 1, Y: 39}, gp.Int2{X: 0, Y: 39})
 
 	// The outline has white peaks. Tag 1 marks it for the fill below.
-	canv.DrawArtPolyline(pts, 0, ghostplay.ArtSmooth, func(p ghostplay.PosPixel) ghostplay.Pixel {
-		return p.Px.WithFg(ghostplay.ColorGray1.Lighter(1 - float32(p.Y)/40)).WithTag(1)
+	canv.DrawArtPolyline(pts, 0, gp.ArtSmooth, func(p gp.PosPixel) gp.Pixel {
+		return p.Px.WithFg(gp.ColorGray1.Lighter(1 - float32(p.Y)/40)).WithTag(1)
 	})
 	canv.Fill(11, 37,
-		func(zpx ghostplay.ZPixel) bool { return zpx.Px.Tag == 1 },
-		func(_, y int) ghostplay.Pixel {
+		func(zpx gp.ZPixel) bool { return zpx.Px.Tag == 1 },
+		func(_, y int) gp.Pixel {
 			switch {
 			case y < 5:
-				return ghostplay.NewPixel('X', ghostplay.ColorWhite)
+				return gp.NewPixel('X', gp.ColorWhite)
 			case y < 20:
-				return ghostplay.NewPixel('X', ghostplay.ColorGray1.Lighter(1-float32(y-5)/15))
+				return gp.NewPixel('X', gp.ColorGray1.Lighter(1-float32(y-5)/15))
 			}
-			return ghostplay.NewPixel(' ', ghostplay.ColorBlack)
+			return gp.NewPixel(' ', gp.ColorBlack)
 		},
 	)
 	return canv.Capture(canv.Rect())
@@ -214,12 +214,12 @@ func mountains() *ghostplay.Image {
 // background is the sky with the mountains. It moves with the camera, but slower than the rest of
 // the scene, which is a parallax effect.
 type background struct {
-	*ghostplay.ImageSprite
+	*gp.ImageSprite
 	x     float32
-	frame ghostplay.Rect // Camera frame of the last render.
+	frame gp.Rect // Camera frame of the last render.
 }
 
-func (b *background) Render(ctx ghostplay.SceneObjectContext) {
+func (b *background) Render(ctx gp.SceneObjectContext) {
 	frame := ctx.CameraFrame()
 	if b.frame.Width() == frame.Width() {
 		switch {
@@ -236,11 +236,11 @@ func (b *background) Render(ctx ghostplay.SceneObjectContext) {
 
 // ufo is the sprite that the user flies and the camera follows.
 type ufo struct {
-	*ghostplay.ImageSprite
+	*gp.ImageSprite
 	x float32
 }
 
-func (u *ufo) Update(ctx ghostplay.SceneObjectContext) {
+func (u *ufo) Update(ctx gp.SceneObjectContext) {
 	u.ImageSprite.Update(ctx)
 	e, ok := ctx.KeyboardEvent()
 	if !ok {
@@ -253,9 +253,9 @@ func (u *ufo) Update(ctx ghostplay.SceneObjectContext) {
 		step = 0.8
 	}
 	switch e.Key {
-	case ghostplay.KeyLoA, ghostplay.KeyLeft:
+	case gp.KeyLoA, gp.KeyLeft:
 		u.x -= step
-	case ghostplay.KeyLoD, ghostplay.KeyRight:
+	case gp.KeyLoD, gp.KeyRight:
 		u.x += step
 	}
 	u.SetX(round(u.x))
@@ -263,40 +263,40 @@ func (u *ufo) Update(ctx ghostplay.SceneObjectContext) {
 
 func round(f float32) int { return int(math.Floor(float64(f) + 0.5)) }
 
-func brickSkin(ch rune, _, _ int) ghostplay.Pixel {
+func brickSkin(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case '^':
-		return ghostplay.NewPixelBg('^', ghostplay.ColorDarkGreen, ghostplay.ColorGreenYellow)
+		return gp.NewPixelBg('^', gp.ColorDarkGreen, gp.ColorGreenYellow)
 	case '"':
-		return ghostplay.NewPixelBg('@', ghostplay.ColorGray3, ghostplay.ColorGreenYellow)
+		return gp.NewPixelBg('@', gp.ColorGray3, gp.ColorGreenYellow)
 	case '{':
-		return ghostplay.NewPixelBg('[', ghostplay.ColorSandyBrown, ghostplay.ColorDarkOrange3)
+		return gp.NewPixelBg('[', gp.ColorSandyBrown, gp.ColorDarkOrange3)
 	case '-':
-		return ghostplay.NewPixelBg('_', ghostplay.ColorDarkOrange3, ghostplay.ColorDarkOrange3)
+		return gp.NewPixelBg('_', gp.ColorDarkOrange3, gp.ColorDarkOrange3)
 	}
-	return ghostplay.NewPixelBg(ch, ghostplay.ColorMaroon, ghostplay.ColorDarkOrange3)
+	return gp.NewPixelBg(ch, gp.ColorMaroon, gp.ColorDarkOrange3)
 }
 
-func palmSkin(ch rune, _, _ int) ghostplay.Pixel {
+func palmSkin(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case 'x':
-		return ghostplay.NewPixel('\\', ghostplay.ColorOrange1)
+		return gp.NewPixel('\\', gp.ColorOrange1)
 	case 'z':
-		return ghostplay.NewPixel('/', ghostplay.ColorOrange1)
+		return gp.NewPixel('/', gp.ColorOrange1)
 	case '@':
-		return ghostplay.NewPixel('_', ghostplay.ColorOrange1)
+		return gp.NewPixel('_', gp.ColorOrange1)
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorGreen1)
+	return gp.NewPixel(ch, gp.ColorGreen1)
 }
 
-func ufoSkin(ch rune, _, _ int) ghostplay.Pixel {
+func ufoSkin(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case 'o', 'O':
-		return ghostplay.NewPixel(ch, ghostplay.ColorSkyBlue1)
+		return gp.NewPixel(ch, gp.ColorSkyBlue1)
 	case '^':
-		return ghostplay.NewPixel(ch, ghostplay.ColorOrange1)
+		return gp.NewPixel(ch, gp.ColorOrange1)
 	case '=':
-		return ghostplay.NewPixel(ch, ghostplay.ColorIndianRed)
+		return gp.NewPixel(ch, gp.ColorIndianRed)
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorCyan1)
+	return gp.NewPixel(ch, gp.ColorCyan1)
 }

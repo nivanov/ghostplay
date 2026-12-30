@@ -28,7 +28,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
@@ -47,9 +47,9 @@ import (
 */
 
 var (
-	bgPx = ghostplay.NewPixelBg('.', ghostplay.ColorGray2, ghostplay.ColorGray1)
+	bgPx = gp.NewPixelBg('.', gp.ColorGray2, gp.ColorGray1)
 
-	bulbImg = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+	bulbImg = gp.ImageFromLines(gp.ArtLines(`
 		|  ___
 		| /   \
 		|{ -+~ }
@@ -59,7 +59,7 @@ var (
 	`), bulbSkin).TrimBg()
 
 	// The lines are separate strings, because a raw string can't have a backtick.
-	ctrlImg = ghostplay.ImageFromLines([]string{
+	ctrlImg = gp.ImageFromLines([]string{
 		"                    UP",
 		"               .----..----.",
 		"               | /\\ || W  |",
@@ -77,26 +77,26 @@ var (
 	}, ctrlSkin).TrimBg()
 )
 
-func bulbSkin(ch rune, _, _ int) ghostplay.Pixel {
+func bulbSkin(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case '-', '~', '+':
-		return ghostplay.NewPixel(ch, ghostplay.ColorOrange1)
+		return gp.NewPixel(ch, gp.ColorOrange1)
 	case '#', '[', ']':
-		return ghostplay.NewPixel(ch, ghostplay.ColorGray6)
+		return gp.NewPixel(ch, gp.ColorGray6)
 	case '_':
-		return ghostplay.NewPixel(ch, ghostplay.ColorSkyBlue1)
+		return gp.NewPixel(ch, gp.ColorSkyBlue1)
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+	return gp.NewPixel(ch, gp.ColorWhite)
 }
 
-func ctrlSkin(ch rune, _, _ int) ghostplay.Pixel {
+func ctrlSkin(ch rune, _, _ int) gp.Pixel {
 	switch {
 	case unicode.IsLetter(ch):
-		return ghostplay.NewPixel(ch, ghostplay.ColorSteelBlue1)
+		return gp.NewPixel(ch, gp.ColorSteelBlue1)
 	case ch == '|' || ch == '.' || ch == '`' || ch == '-' || ch == '\'':
-		return ghostplay.NewPixel(ch, ghostplay.ColorLime)
+		return gp.NewPixel(ch, gp.ColorLime)
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorDarkOrange)
+	return gp.NewPixel(ch, gp.ColorDarkOrange)
 }
 
 func main() {
@@ -107,14 +107,14 @@ func main() {
 }
 
 func run() error {
-	eng, err := ghostplay.NewEngine(ghostplay.NewGameInfo("Shaders Example"))
+	eng, err := gp.NewEngine(gp.NewGameInfo("Shaders Example"))
 	if err != nil {
 		return err
 	}
 	defer eng.Close()
 
-	dim := ghostplay.MustDim(80, 40)
-	fadeIn := shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+	dim := gp.MustDim(80, 40)
+	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    1500 * time.Millisecond,
 		BgPx:        bgPx,
@@ -124,15 +124,15 @@ func run() error {
 		scenes.NewFadeShimmerLogoScene("logo", scenes.FadeShimmerLogoOptions{
 			Dim:       dim,
 			BgPx:      bgPx,
-			Colors:    []ghostplay.Color{ghostplay.ColorSteelBlue1, ghostplay.ColorLime, ghostplay.ColorOrange1},
+			Colors:    []gp.Color{gp.ColorSteelBlue1, gp.ColorLime, gp.ColorOrange1},
 			NextScene: "scene",
 		}),
-		ghostplay.NewScene("scene", dim, bgPx,
+		gp.NewScene("scene", dim, bgPx,
 			newBulb((dim.Width()-bulbImg.Width())/2, (dim.Height()-bulbImg.Height())/2-5),
-			ghostplay.NewImageSprite(ctrlImg, ghostplay.SpriteOptions{X: (dim.Width() - ctrlImg.Width()) / 2, Y: 24}),
-			ghostplay.NewOffScreenSprite("", []ghostplay.Shader{fadeIn}), // Only for the shader.
-			ghostplay.NewKeySprite(
-				ghostplay.SceneObjectContext.ExitGame, ghostplay.KeyLoQ, ghostplay.KeyUpQ, ghostplay.KeyCtrlC,
+			gp.NewImageSprite(ctrlImg, gp.SpriteOptions{X: (dim.Width() - ctrlImg.Width()) / 2, Y: 24}),
+			gp.NewOffScreenSprite("", []gp.Shader{fadeIn}), // Only for the shader.
+			gp.NewKeySprite(
+				gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC,
 			),
 		),
 	)
@@ -140,7 +140,7 @@ func run() error {
 
 // bulb is the lamp. The arrow keys and WASD move it, and the space key turns its light on and off.
 type bulb struct {
-	*ghostplay.ImageSprite
+	*gp.ImageSprite
 	x, y  float64 // Exact position. The sprite is at the closest character.
 	light *light
 }
@@ -148,8 +148,8 @@ type bulb struct {
 func newBulb(x, y int) *bulb {
 	l := &light{}
 	return &bulb{
-		ImageSprite: ghostplay.NewImageSprite(bulbImg, ghostplay.SpriteOptions{
-			ID: "bulb", X: x, Y: y, Z: 1, Shaders: []ghostplay.Shader{l},
+		ImageSprite: gp.NewImageSprite(bulbImg, gp.SpriteOptions{
+			ID: "bulb", X: x, Y: y, Z: 1, Shaders: []gp.Shader{l},
 		}),
 		x:     float64(x),
 		y:     float64(y),
@@ -157,8 +157,8 @@ func newBulb(x, y int) *bulb {
 	}
 }
 
-// Update implements [ghostplay.SceneObject].
-func (b *bulb) Update(ctx ghostplay.SceneObjectContext) {
+// Update implements [gp.SceneObject].
+func (b *bulb) Update(ctx gp.SceneObjectContext) {
 	evt, ok := ctx.KeyboardEvent()
 	if !ok {
 		return
@@ -170,15 +170,15 @@ func (b *bulb) Update(ctx ghostplay.SceneObjectContext) {
 		dx, dy = 0.6, 0.4
 	}
 	switch evt.Key {
-	case ghostplay.KeyLoA, ghostplay.KeyLeft:
+	case gp.KeyLoA, gp.KeyLeft:
 		b.x -= dx
-	case ghostplay.KeyLoD, ghostplay.KeyRight:
+	case gp.KeyLoD, gp.KeyRight:
 		b.x += dx
-	case ghostplay.KeyLoW, ghostplay.KeyUp:
+	case gp.KeyLoW, gp.KeyUp:
 		b.y -= dy
-	case ghostplay.KeyLoS, ghostplay.KeyDown:
+	case gp.KeyLoS, gp.KeyDown:
 		b.y += dy
-	case ghostplay.KeySpace:
+	case gp.KeySpace:
 		b.light.on = !b.light.on
 	}
 	b.SetXY(int(math.Round(b.x)), int(math.Round(b.y)))
@@ -190,8 +190,8 @@ type light struct {
 	on bool
 }
 
-// Render implements [ghostplay.Shader].
-func (l *light) Render(ctx ghostplay.SceneObjectContext, objRect ghostplay.Rect, _ bool) {
+// Render implements [gp.Shader].
+func (l *light) Render(ctx gp.SceneObjectContext, objRect gp.Rect, _ bool) {
 	if !l.on {
 		return
 	}
@@ -204,7 +204,7 @@ func (l *light) Render(ctx ghostplay.SceneObjectContext, objRect ghostplay.Rect,
 	)
 	canv := ctx.Canvas()
 	cx, cy := objRect.CenterX(), objRect.CenterY()
-	area := ghostplay.NewRect(cx-radius*2, cy-radius, ghostplay.MustDim(radius*4+1, radius*2+1))
+	area := gp.NewRect(cx-radius*2, cy-radius, gp.MustDim(radius*4+1, radius*2+1))
 	for x, y := range area.Intersect(canv.Rect()).Points() {
 		dist := float32(math.Hypot(float64(x-cx)/charRatio, float64(y-cy))) / radius
 		if dist < 1 { // Closer to the center it is lighter.

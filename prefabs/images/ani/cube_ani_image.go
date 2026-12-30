@@ -16,10 +16,10 @@
  */
 
 // Package ani has ready-made images with the frames of animations. Use
-// [ghostplay.Image.Split] with the size of a frame to get the frames.
+// [gp.Image.Split] with the size of a frame to get the frames.
 package ani
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -36,7 +36,7 @@ import "github.com/nivanov/ghostplay"
 
 // Cube is a rotating cube. It has 8 frames of 13x7 side by side. The art is from
 // https://www.incredibleart.org/links/ascii/Scarecrow3-DGallery.html.
-var Cube = ghostplay.ImageFromLines(ghostplay.PadLines([]string{
+var Cube = gp.ImageFromLines(gp.PadLines([]string{
 	"+------+      +------+      +------+      +------+      +------+   +-------+    +------+   +------+",
 	"|`.    |`.    |\\     |\\     |      |     /|     /|    .'|    .'|  / |     /|    |      |   |\\     |\\",
 	"|  `+--+---+  | +----+-+    +------+    +-+----+ |  +---+--+'  |  +-+----+ |    +------+   | +----+-+",
@@ -44,6 +44,6 @@ var Cube = ghostplay.ImageFromLines(ghostplay.PadLines([]string{
 	"+---+--+   |  +-+----+ |    +------+    | +----+-+  |   +--+---+  | +----+-+    +------+   +-+----+ |",
 	" `. |   `. |   \\|     \\|    |      |    |/     |/   | .'   | .'   |/     |/     |      |    \\|     \\|",
 	"   `+------+    +------+    +------+    +------+    +------+'     +------+      +------+     +------+",
-}, 13*8), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+}, 13*8), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorWhite)
 })

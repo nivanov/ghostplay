@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Aardvark is an aardvark, 47x12. The art is from https://www.asciiart.eu.
-var Aardvark = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Aardvark = gp.ImageFromLines(gp.ArtLines(`
       |    ,__    _,            ___
       |     '.`+"`"+`\ /`+"`"+`|     _.-"`+"`"+``+"`"+``+"`"+`   `+"`"+`'.
       |       ; |  /   .'             `+"`"+`}
@@ -46,11 +46,11 @@ var Aardvark = ghostplay.ImageFromLines(ghostplay.ArtLines(`
       |               | | | .-' /  / /     '. '._
       |             .'__/-' `+"`"+``+"`"+``+"`"+``+"`"+`.-'.'        '-._'-._
       |             `+"`"+``+"`"+``+"`"+`        `+"`"+``+"`"+``+"`"+``+"`"+`              `+"`"+`'""`+"`"+`
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case 'a':
-		return ghostplay.NewPixel('a', ghostplay.ColorRed)
+		return gp.NewPixel('a', gp.ColorRed)
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+		return gp.NewPixel(ch, gp.ColorWhite)
 	}
 })

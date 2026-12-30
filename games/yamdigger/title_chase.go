@@ -17,7 +17,7 @@
 
 package main
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -204,7 +204,7 @@ func (c *chase) addLights(m *lightMap) {
 	}
 }
 
-func (c *chase) draw(canv *ghostplay.Canvas) {
+func (c *chase) draw(canv *gp.Canvas) {
 	y := c.y - actorH
 	for _, x := range c.yams {
 		drawArt(canv, cellArt[cellYam], yamPx, x, y, 0)

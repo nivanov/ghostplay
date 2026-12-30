@@ -20,7 +20,7 @@ package main
 import (
 	"strings"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -43,30 +43,30 @@ const (
 )
 
 var (
-	textColor     = ghostplay.ColorFromRGB(0xd0d0d0)
-	keyColor      = ghostplay.ColorFromRGB(0xffb040)
-	lostColor     = ghostplay.ColorFromRGB(0xff6050)
-	dialogColor   = ghostplay.ColorFromRGB(0x141a30)
-	dialogBorders = ghostplay.ColorFromRGB(0xc08040)
+	textColor     = gp.ColorFromRGB(0xd0d0d0)
+	keyColor      = gp.ColorFromRGB(0xffb040)
+	lostColor     = gp.ColorFromRGB(0xff6050)
+	dialogColor   = gp.ColorFromRGB(0x141a30)
+	dialogBorders = gp.ColorFromRGB(0xc08040)
 )
 
 // newDialog returns a hidden sprite for a dialog in the center.
-func newDialog(img *ghostplay.Image) *ghostplay.CenteredImageSprite {
-	s := ghostplay.NewCenteredImageSprite(img, ghostplay.CenterBoth, ghostplay.SpriteOptions{
+func newDialog(img *gp.Image) *gp.CenteredImageSprite {
+	s := gp.NewCenteredImageSprite(img, gp.CenterBoth, gp.SpriteOptions{
 		Z:       dialogZ,
-		Shaders: []ghostplay.Shader{ghostplay.ShaderFunc(shadeDialog)},
+		Shaders: []gp.Shader{gp.ShaderFunc(shadeDialog)},
 	})
 	s.SetVisible(false)
 	return s
 }
 
 // shadeDialog lets two lights run around the border of a dialog, and draws the shadow of the dialog.
-func shadeDialog(ctx ghostplay.SceneObjectContext, r ghostplay.Rect, inCamera bool) {
+func shadeDialog(ctx gp.SceneObjectContext, r gp.Rect, inCamera bool) {
 	if !inCamera || !ctx.IsVisible() {
 		return
 	}
 	c := ctx.Canvas()
-	shadow := ghostplay.NewRect(r.X+2, r.Y+1, r.Dim())
+	shadow := gp.NewRect(r.X+2, r.Y+1, r.Dim())
 	for x, y := range shadow.Intersect(c.Rect()).Points() {
 		if zpx := c.ZPixel(x, y); zpx.Z < dialogZ {
 			c.DrawPixel(zpx.Px.WithDarkerFg(0.7).WithDarkerBg(0.7), x, y, zpx.Z)
@@ -94,21 +94,21 @@ func shadeDialog(ctx ghostplay.SceneObjectContext, r ghostplay.Rect, inCamera bo
 		}
 		behind := (start - pos + 2*length) % (length / 2) // The lights are on opposite sides.
 		glow := max(0, 1-float32(behind)/30)
-		c.DrawPixel(zpx.Px.WithBg(ghostplay.MixColors(dialogBorders.Darker(0.35), yamPx.Fg, glow)), x, y, zpx.Z)
+		c.DrawPixel(zpx.Px.WithBg(gp.MixColors(dialogBorders.Darker(0.35), yamPx.Fg, glow)), x, y, zpx.Z)
 	}
 }
 
 // dialogImage returns a panel with a title and lines of text. Keys in the lines are in [brackets].
-func dialogImage(title string, titleColor ghostplay.Color, lines ...string) *ghostplay.Image {
+func dialogImage(title string, titleColor gp.Color, lines ...string) *gp.Image {
 	rows := append([]string{"", title, strings.Repeat("-", len(title)), ""}, lines...)
 	rows = append(rows, "")
-	px := ghostplay.NewArray2D[ghostplay.Pixel](ghostplay.MustDim(dialogW, len(rows)+2))
+	px := gp.NewArray2D[gp.Pixel](gp.MustDim(dialogW, len(rows)+2))
 	for x, y := range px.Rect().Points() {
 		bg := dialogColor
 		if x < dialogBorderW || x >= dialogW-dialogBorderW || y == 0 || y == len(rows)+1 {
 			bg = dialogBorders
 		}
-		px.Set(x, y, ghostplay.NewPixelBg(' ', textColor, bg))
+		px.Set(x, y, gp.NewPixelBg(' ', textColor, bg))
 	}
 	for i, row := range rows {
 		isKey := false
@@ -122,8 +122,8 @@ func dialogImage(title string, titleColor ghostplay.Color, lines ...string) *gho
 				fg = keyColor
 			}
 			isKey = isKey && ch != ']'
-			px.Set(dialogIndentW+j, i+1, ghostplay.NewPixelBg(ch, fg, dialogColor))
+			px.Set(dialogIndentW+j, i+1, gp.NewPixelBg(ch, fg, dialogColor))
 		}
 	}
-	return ghostplay.NewImage(px)
+	return gp.NewImage(px)
 }

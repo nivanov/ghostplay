@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,13 +33,13 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Helicopter is a helicopter, 36x6. The art is from https://www.asciiart.eu.
-var Helicopter = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Helicopter = gp.ImageFromLines(gp.ArtLines(`
       |---------------+---------------
       |          ____/^^[___              _
       |        _/|^+----+   |#___________//
       |       ( -+ |____|    _____,.----+/
       |        `+"`"+`=_________--'            \
       |          \_|___|__
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+    `), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorWhite)
 })

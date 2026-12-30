@@ -21,7 +21,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
@@ -66,19 +66,19 @@ var titleKeys = [][2]string{
 
 // titleScene shows the title and the keys until the player starts or continues a game.
 type titleScene struct {
-	*ghostplay.BaseScene
+	*gp.BaseScene
 	game    *playScene // The last game, or nil.
 	snd     *audio
-	logo    *ghostplay.Image
+	logo    *gp.Image
 	screen  *titleSprite
 	fx      *effects
-	sparks  *ghostplay.ParticleSprite // Shows fx.
+	sparks  *gp.ParticleSprite // Shows fx.
 	chase   *chase
 	bats    []bat
 	lights  lightMap
-	shaders *ghostplay.OffScreenSprite
+	shaders *gp.OffScreenSprite
 	fadeIn  *shaders.FadeInShader
-	fadeOut *ghostplay.FadeOutShader
+	fadeOut *gp.FadeOutShader
 
 	shownAt   int  // Tick when the scene was shown.
 	isStarted bool // Whether the player has started or continued a game, and the logo is gone.
@@ -87,12 +87,12 @@ type titleScene struct {
 
 // titleSprite draws the title screen and moves everything on it.
 type titleSprite struct {
-	*ghostplay.CanvasSprite
+	*gp.CanvasSprite
 	scene *titleScene
 }
 
-// Update implements [ghostplay.SceneObject].
-func (s *titleSprite) Update(ctx ghostplay.SceneObjectContext) {
+// Update implements [gp.SceneObject].
+func (s *titleSprite) Update(ctx gp.SceneObjectContext) {
 	s.CanvasSprite.Update(ctx)
 	s.scene.update(ctx.Canvas())
 }
@@ -109,12 +109,12 @@ func newTitleScene(levels []*level, first int, snd *audio) *titleScene {
 	s.sparks = s.fx.newSprite()
 	s.chase = newChase(s.fx)
 	s.fx.wall = func(_, y int) bool { return y == s.chase.y }
-	s.fadeIn = shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+	s.fadeIn = shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true, Duration: time.Second, BgPx: bgPx,
 	})
-	s.fadeOut = ghostplay.NewFadeOutShader(ghostplay.DurationShaderOptions{
+	s.fadeOut = gp.NewFadeOutShader(gp.DurationShaderOptions{
 		EntireFrame: true, Duration: fadeTime, BgPx: bgPx,
-		OnFinish: func(ctx ghostplay.SceneObjectContext) {
+		OnFinish: func(ctx gp.SceneObjectContext) {
 			if !s.canContinue() || s.isNewGame {
 				if s.canContinue() { // A finished game has deleted itself.
 					ctx.DeleteScene(s.game.ID())
@@ -125,26 +125,26 @@ func newTitleScene(levels []*level, first int, snd *audio) *titleScene {
 			ctx.SwitchScene(s.game.ID())
 		},
 	})
-	s.screen = &titleSprite{ghostplay.NewCanvasSprite("title", s.draw, nil), s}
-	s.shaders = ghostplay.NewOffScreenSprite("shaders", []ghostplay.Shader{&waveShader{fx: s.fx}, s.fadeIn, s.fadeOut})
-	s.BaseScene = ghostplay.NewScene("title", ghostplay.Dim{}, bgPx,
+	s.screen = &titleSprite{gp.NewCanvasSprite("title", s.draw, nil), s}
+	s.shaders = gp.NewOffScreenSprite("shaders", []gp.Shader{&waveShader{fx: s.fx}, s.fadeIn, s.fadeOut})
+	s.BaseScene = gp.NewScene("title", gp.Dim{}, bgPx,
 		s.screen,
 		s.sparks,
 		s.shaders,
 		newQuitSprite(),
-		ghostplay.NewKeySprite(func(ghostplay.SceneObjectContext) { s.toggleAudio() }, ghostplay.KeyCtrlA),
+		gp.NewKeySprite(func(gp.SceneObjectContext) { s.toggleAudio() }, gp.KeyCtrlA),
 		// Not Space: it leads here from the game, and would go right back when it is held down.
-		ghostplay.NewKeySprite(func(ghostplay.SceneObjectContext) { s.start(false) }, ghostplay.KeyEnter),
-		ghostplay.NewKeySprite(func(ghostplay.SceneObjectContext) {
+		gp.NewKeySprite(func(gp.SceneObjectContext) { s.start(false) }, gp.KeyEnter),
+		gp.NewKeySprite(func(gp.SceneObjectContext) {
 			if s.canContinue() {
 				s.start(true)
 			}
-		}, ghostplay.KeyLoN, ghostplay.KeyUpN),
+		}, gp.KeyLoN, gp.KeyUpN),
 	)
 	return s
 }
 
-// OnActivate implements [ghostplay.Scene].
+// OnActivate implements [gp.Scene].
 func (s *titleScene) OnActivate() {
 	s.fx.clear()
 	s.shownAt = s.fx.tick
@@ -155,7 +155,7 @@ func (s *titleScene) OnActivate() {
 	s.startMusic()
 }
 
-// OnDeactivate implements [ghostplay.Scene].
+// OnDeactivate implements [gp.Scene].
 func (s *titleScene) OnDeactivate() { s.snd.intro.Stop(400 * time.Millisecond) }
 
 func (s *titleScene) startMusic() {
@@ -185,7 +185,7 @@ func (s *titleScene) start(isNewGame bool) {
 	left += (fieldW - s.logo.Width()) / 2
 	top += titleLogoY
 	cx, cy := float32(left)+float32(s.logo.Width())/2, float32(top)+3
-	for x, y := range ghostplay.NewRect(0, 0, s.logo.Dim()).Points() {
+	for x, y := range gp.NewRect(0, 0, s.logo.Dim()).Points() {
 		if px := s.logo.Pixel(x, y); px.IsXRay() || px.Char == ' ' {
 			continue
 		}
@@ -208,7 +208,7 @@ func (s *titleScene) origin() (x, y int) {
 func (s *titleScene) lavaTop() int { return s.fx.area.Height() - titleLavaH + 1 }
 
 // update moves everything and adds the particles of a frame.
-func (s *titleScene) update(c *ghostplay.Canvas) {
+func (s *titleScene) update(c *gp.Canvas) {
 	fx := s.fx
 	fx.area = c.Rect()
 	fx.update()
@@ -244,7 +244,7 @@ func (s *titleScene) update(c *ghostplay.Canvas) {
 func (s *titleScene) updateBats(w, h float32) {
 	if len(s.bats) < maxBats && chance(0.012) {
 		b := bat{x: -4, y: random(0.05, 0.75) * h, vx: random(0.4, 0.8), phase: random(0, 6)}
-		if ghostplay.CoinFlip() {
+		if gp.CoinFlip() {
 			b.x, b.vx = w+1, -b.vx
 		}
 		s.bats = append(s.bats, b)
@@ -260,7 +260,7 @@ func (s *titleScene) updateBats(w, h float32) {
 // batArt are the frames of a bat.
 var batArt = [...]string{`\v/`, "-v-", "/v\\", "-v-"}
 
-func (s *titleScene) draw(ctx ghostplay.SceneObjectContext) {
+func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 	c := ctx.Canvas()
 	x0, y0 := s.origin()
 	tick := s.fx.tick
@@ -276,22 +276,22 @@ func (s *titleScene) draw(ctx ghostplay.SceneObjectContext) {
 	drawLedge(c, c.Width(), y0+ledgeY, m)
 	s.chase.draw(c)
 	for _, b := range s.bats {
-		px := ghostplay.NewPixel(' ', ghostplay.ColorFromRGB(0x9080b0))
+		px := gp.NewPixel(' ', gp.ColorFromRGB(0x9080b0))
 		for i, ch := range batArt[(tick/3+int(b.phase))%len(batArt)] {
 			c.DrawPixel(px.WithChar(ch), floor(b.x)+i, floor(b.y), emberZ)
 		}
 	}
 	if !s.isStarted {
-		drawLogo(c, s.logo, x0+(fieldW-s.logo.Width())/2, y0+titleLogoY, age, func(x, y int) ghostplay.Color {
+		drawLogo(c, s.logo, x0+(fieldW-s.logo.Width())/2, y0+titleLogoY, age, func(x, y int) gp.Color {
 			_, hot := lavaLook(x, y, tick, 0)
 			return toRGB(yamPx.Fg).mix(hot, 0.15+0.85*float32(y)/float32(s.logo.Height())).add(rgb{0.1, 0.05, 0}).color()
 		})
 	}
 
-	text := func(str string, fg ghostplay.Color, x, y int) {
-		c.DrawPixels(ghostplay.StyledString(str, fg), x0+x, y0+y, textZ)
+	text := func(str string, fg gp.Color, x, y int) {
+		c.DrawPixels(gp.StyledString(str, fg), x0+x, y0+y, textZ)
 	}
-	center := func(str string, fg ghostplay.Color, y int) { text(str, fg, (fieldW-len(str))/2, y) }
+	center := func(str string, fg gp.Color, y int) { text(str, fg, (fieldW-len(str))/2, y) }
 
 	center("Take all yams, then climb out through the door in the top row.", textColor, 11)
 	center("Shoot holes into bricks to get through. They close again after a while.", textColor, 12)
@@ -301,7 +301,7 @@ func (s *titleScene) draw(ctx ghostplay.SceneObjectContext) {
 	for i, k := range titleKeys {
 		// A glow runs through the keys.
 		glow := max(0, 1-0.5*float32(abs(tick/4%(3*len(titleKeys))-i)))
-		text(k[0], ghostplay.MixColors(playerPx.Fg, keyColor, glow), keysX, topY+2+i)
+		text(k[0], gp.MixColors(playerPx.Fg, keyColor, glow), keysX, topY+2+i)
 		text(k[1], textColor, namesX, topY+2+i)
 	}
 
@@ -314,7 +314,7 @@ func (s *titleScene) draw(ctx ghostplay.SceneObjectContext) {
 		draw(x0+x, y0+y)
 		text(name, textColor, x+actorW+2, y+1)
 	}
-	cells := func(left, right cell, change func(px ghostplay.Pixel) ghostplay.Pixel) func(x, y int) {
+	cells := func(left, right cell, change func(px gp.Pixel) gp.Pixel) func(x, y int) {
 		return func(x, y int) {
 			for i, cl := range []cell{left, right} {
 				a, px := cellLook(cl)
@@ -322,8 +322,8 @@ func (s *titleScene) draw(ctx ghostplay.SceneObjectContext) {
 			}
 		}
 	}
-	same := func(px ghostplay.Pixel) ghostplay.Pixel { return px }
-	pulse := func(px ghostplay.Pixel) ghostplay.Pixel {
+	same := func(px gp.Pixel) gp.Pixel { return px }
+	pulse := func(px gp.Pixel) gp.Pixel {
 		return px.WithLighterFg(0.3 + 0.3*sin(float32(tick/lightTicks)*0.5))
 	}
 	frame := tick / 6 % 2
@@ -336,24 +336,24 @@ func (s *titleScene) draw(ctx ghostplay.SceneObjectContext) {
 	item("Lava", 0, 3, func(x, y int) {
 		for i := range 2 {
 			a := cellArt[cellLava1+cell((tick/8+i)%4)]
-			for dx, dy := range ghostplay.NewRect(0, 0, ghostplay.MustDim(cellW, cellH)).Points() {
+			for dx, dy := range gp.NewRect(0, 0, gp.MustDim(cellW, cellH)).Points() {
 				cx, cy := x+i*cellW+dx, y+dy
 				fill := poolHeight(cx, tick) - 8*(cellH-1-dy)
 				depth := max(float32(fill)/8-1, 0)
 				fg, bg := lavaLook(cx, cy, tick, 0.2*depth)
 				bg = bg.add(surfaceGlow(depth))
-				px := ghostplay.NewPixelBg(rune(a[dy][dx]), fg.color(), bg.color())
+				px := gp.NewPixelBg(rune(a[dy][dx]), fg.color(), bg.color())
 				if fill < 8 { // The surface, with the cave above it.
-					px = ghostplay.NewPixel(lowerBlocks[fill-1], bg.color())
+					px = gp.NewPixel(lowerBlocks[fill-1], bg.color())
 				}
 				c.DrawPixel(px, cx, cy, textZ)
 			}
 		}
 	})
 	item("Open door", 1, 3, func(x, y int) {
-		for dx, dy := range ghostplay.NewRect(0, 0, ghostplay.MustDim(doorW, cellH)).Points() {
+		for dx, dy := range gp.NewRect(0, 0, gp.MustDim(doorW, cellH)).Points() {
 			ch, fg, bg := doorLook(dx, dy, unlockTime+slideTime, tick)
-			c.DrawPixel(ghostplay.NewPixelBg(ch, fg.color(), bg.color()), x+dx, y+dy, textZ)
+			c.DrawPixel(gp.NewPixelBg(ch, fg.color(), bg.color()), x+dx, y+dy, textZ)
 		}
 	})
 
@@ -365,6 +365,6 @@ func (s *titleScene) draw(ctx ghostplay.SceneObjectContext) {
 	if s.canContinue() {
 		prompt = "Press ENTER to continue the game or N to start a new one"
 	}
-	center(prompt, ghostplay.MixColors(keyColor.Darker(0.4), yamPx.Fg, blink), 28)
+	center(prompt, gp.MixColors(keyColor.Darker(0.4), yamPx.Fg, blink), 28)
 	center("Maps from LAND, 1986", solidPx.Fg, 29)
 }

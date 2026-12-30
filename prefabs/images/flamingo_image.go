@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Flamingo is a flamingo, 35x20. The art is from https://www.asciiart.eu.
-var Flamingo = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Flamingo = gp.ImageFromLines(gp.ArtLines(`
       |   __
       | .^o ~\
       |Y /'~) }      _____
@@ -54,9 +54,9 @@ var Flamingo = ghostplay.ImageFromLines(ghostplay.ArtLines(`
       |                ::
       |                .:
       |                 .
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	if ch == 'o' {
-		return ghostplay.NewPixel(ch, ghostplay.ColorRed1)
+		return gp.NewPixel(ch, gp.ColorRed1)
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorPink1)
+	return gp.NewPixel(ch, gp.ColorPink1)
 })

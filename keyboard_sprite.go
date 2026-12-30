@@ -48,7 +48,7 @@ func NewKeyboardSprite(f func(ctx SceneObjectContext, key KeyboardKey), tags ...
 // NewKeySprite is like [NewKeyboardSprite], but calls f only for the given keys. This one ends the
 // game when Q is pressed:
 //
-//	ghostplay.NewKeySprite(ghostplay.SceneObjectContext.ExitGame, ghostplay.KeyLoQ, ghostplay.KeyUpQ)
+//	gp.NewKeySprite(gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyUpQ)
 func NewKeySprite(f func(ctx SceneObjectContext), keys ...KeyboardKey) *OffScreenSprite {
 	return NewKeyboardSprite(func(ctx SceneObjectContext, key KeyboardKey) {
 		if slices.Contains(keys, key) {

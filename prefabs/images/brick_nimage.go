@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,21 +33,21 @@ import "github.com/nivanov/ghostplay"
 */
 
 // BrickN is a narrow brick tile, 8x3. The art is from https://www.asciiart.eu.
-var BrickN = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var BrickN = gp.ImageFromLines(gp.ArtLines(`
       |^^"^^"^^
       |___[___[
       |_[___{__
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case '^':
-		return ghostplay.NewPixelBg('^', ghostplay.ColorDarkOliveGreen1, ghostplay.ColorGreenYellow)
+		return gp.NewPixelBg('^', gp.ColorDarkOliveGreen1, gp.ColorGreenYellow)
 	case '"':
-		return ghostplay.NewPixelBg('"', ghostplay.ColorGreen1, ghostplay.ColorGreenYellow)
+		return gp.NewPixelBg('"', gp.ColorGreen1, gp.ColorGreenYellow)
 	case '{':
-		return ghostplay.NewPixelBg('[', ghostplay.ColorSandyBrown, ghostplay.ColorDarkOrange3)
+		return gp.NewPixelBg('[', gp.ColorSandyBrown, gp.ColorDarkOrange3)
 	case '-':
-		return ghostplay.NewPixelBg('_', ghostplay.ColorSandyBrown, ghostplay.ColorDarkOrange3)
+		return gp.NewPixelBg('_', gp.ColorSandyBrown, gp.ColorDarkOrange3)
 	default:
-		return ghostplay.NewPixelBg(ch, ghostplay.ColorMaroon, ghostplay.ColorDarkOrange3)
+		return gp.NewPixelBg(ch, gp.ColorMaroon, gp.ColorDarkOrange3)
 	}
 })

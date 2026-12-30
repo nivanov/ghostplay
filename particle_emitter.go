@@ -37,20 +37,20 @@ package ghostplay
 // state. This one emits a particle on each of the first 10 frames:
 //
 //	type rain struct {
-//		ghostplay.BaseParticleEmitter
+//		gp.BaseParticleEmitter
 //		age int
 //	}
 //
 //	func (r *rain) Reset() { r.age = 0 }
-//	func (r *rain) Emit(ghostplay.BaseContext) []ghostplay.Particle {
+//	func (r *rain) Emit(gp.BaseContext) []gp.Particle {
 //		if r.IsPaused() || r.age == 10 {
 //			return nil
 //		}
 //		r.age++
-//		return []ghostplay.Particle{&drop{x: r.age}}
+//		return []gp.Particle{&drop{x: r.age}}
 //	}
 //
-//	em := &rain{BaseParticleEmitter: ghostplay.NewBaseParticleEmitter("rain")}
+//	em := &rain{BaseParticleEmitter: gp.NewBaseParticleEmitter("rain")}
 type ParticleEmitter interface {
 	Asset
 

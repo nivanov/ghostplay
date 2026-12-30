@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Cactus is a cactus, 12x8. The art is by Rowan Crawford.
-var Cactus = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Cactus = gp.ImageFromLines(gp.ArtLines(`
       |    ,*-.
       |    |  |
       |,.  |  |
@@ -42,11 +42,11 @@ var Cactus = ghostplay.ImageFromLines(ghostplay.ArtLines(`
       |    |  .--`+"`"+`
       |    |  |
       |    |  |
-      `), func(ch rune, _, _ int) ghostplay.Pixel {
+      `), func(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case '*':
-		return ghostplay.NewPixel(ch, ghostplay.ColorRed)
+		return gp.NewPixel(ch, gp.ColorRed)
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorGreen)
+		return gp.NewPixel(ch, gp.ColorGreen)
 	}
 })

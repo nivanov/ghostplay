@@ -16,10 +16,10 @@
  */
 
 // Package ani has ready-made images with the frames of animations. Use
-// [ghostplay.Image.Split] with the size of a frame to get the frames.
+// [gp.Image.Split] with the size of a frame to get the frames.
 package ani
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -36,20 +36,20 @@ import "github.com/nivanov/ghostplay"
 
 // Dancer is a dancing stick figure. It has 5 frames of 6x4 side by side. The art is from
 // http://www.ascii-art.de/ascii/s/stickman2.txt.
-var Dancer = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Dancer = gp.ImageFromLines(gp.ArtLines(`
 	|(_o~   ~o__, ~o_)  ~o_)  (o~) 
 	|  (,> <,t   <,t   <,t     t   
 	| /\\   //\   /\\   /\\   /\\  
 	|/ |     | \  \|    \|   / |   
-`), func(ch rune, _, y int) ghostplay.Pixel {
+`), func(ch rune, _, y int) gp.Pixel {
 	switch {
 	case ch == ' ':
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	case y == 2:
-		return ghostplay.NewPixel(ch, ghostplay.ColorRed3)
+		return gp.NewPixel(ch, gp.ColorRed3)
 	case y == 3:
-		return ghostplay.NewPixel(ch, ghostplay.ColorDarkOrange3)
+		return gp.NewPixel(ch, gp.ColorDarkOrange3)
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+		return gp.NewPixel(ch, gp.ColorWhite)
 	}
 })

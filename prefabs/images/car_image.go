@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,18 +33,18 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Car is a car, 14x4. The art is from https://www.asciiart.eu.
-var Car = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Car = gp.ImageFromLines(gp.ArtLines(`
       |   ______
       |  /|_||_\`+"`"+`.__
       | {   z    z _\
       | =`+"`"+`-(z)--(z)-'
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case '(', ')':
-		return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+		return gp.NewPixel(ch, gp.ColorWhite)
 	case 'z':
-		return ghostplay.NewPixel('_', ghostplay.ColorWhite)
+		return gp.NewPixel('_', gp.ColorWhite)
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorGold3A)
+		return gp.NewPixel(ch, gp.ColorGold3A)
 	}
 })

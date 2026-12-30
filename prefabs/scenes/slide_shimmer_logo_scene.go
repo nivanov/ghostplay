@@ -21,7 +21,7 @@ import (
 	"cmp"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -42,13 +42,13 @@ import (
 // Colors and NextScene are required.
 type SlideShimmerLogoOptions struct {
 	// Dim is the size of the scene. If it is 0x0, the scene always has the size of the terminal.
-	Dim ghostplay.Dim
+	Dim gp.Dim
 
 	// BgPx is the background pixel of the scene. It must have a background color.
-	BgPx ghostplay.Pixel
+	BgPx gp.Pixel
 
 	// Colors are the colors that the logo shimmers with, usually the primary colors of the game.
-	Colors []ghostplay.Color
+	Colors []gp.Color
 
 	// NextScene is the ID of the scene that the game switches to after the logo.
 	NextScene string
@@ -63,21 +63,21 @@ type SlideShimmerLogoOptions struct {
 // NewSlideShimmerLogoScene returns a scene that shows the GhostPlay logo in the center for a few
 // seconds. The logo shimmers, slides in and out, and then the game switches to the next scene. It
 // panics if the options are invalid. See also [NewFadeShimmerLogoScene].
-func NewSlideShimmerLogoScene(id string, opts SlideShimmerLogoOptions) *ghostplay.BaseScene {
-	return ghostplay.NewScene(id, opts.Dim, opts.BgPx, newSlideShimmerLogo(opts))
+func NewSlideShimmerLogoScene(id string, opts SlideShimmerLogoOptions) *gp.BaseScene {
+	return gp.NewScene(id, opts.Dim, opts.BgPx, newSlideShimmerLogo(opts))
 }
 
-func newSlideShimmerLogo(opts SlideShimmerLogoOptions) *ghostplay.CenteredImageSprite {
-	slideOut := shaders.NewSlideOutShader(opts.SlideOutDir, ghostplay.DurationShaderOptions{
+func newSlideShimmerLogo(opts SlideShimmerLogoOptions) *gp.CenteredImageSprite {
+	slideOut := shaders.NewSlideOutShader(opts.SlideOutDir, gp.DurationShaderOptions{
 		Duration: cmp.Or(opts.SlideOut, time.Second),
 		BgPx:     opts.BgPx,
-		OnFinish: func(ctx ghostplay.SceneObjectContext) { ctx.SwitchScene(opts.NextScene) },
+		OnFinish: func(ctx gp.SceneObjectContext) { ctx.SwitchScene(opts.NextScene) },
 	})
-	slideIn := shaders.NewSlideInShader(opts.SlideInDir, ghostplay.DurationShaderOptions{
+	slideIn := shaders.NewSlideInShader(opts.SlideInDir, gp.DurationShaderOptions{
 		Duration:  cmp.Or(opts.SlideIn, 2*time.Second),
 		BgPx:      opts.BgPx,
 		AutoStart: true,
-		OnFinish:  func(ghostplay.SceneObjectContext) { slideOut.Start() },
+		OnFinish:  func(gp.SceneObjectContext) { slideOut.Start() },
 	})
 	return newLogo(opts.BgPx, opts.Colors, opts.KeyFrame, slideIn, slideOut)
 }

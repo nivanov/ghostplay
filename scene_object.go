@@ -41,15 +41,15 @@ import (
 // To make a new kind, embed [BaseSceneObject] and define Rect, Z and the other methods that you
 // need. This one draws a text in the top left corner:
 //
-//	type hello struct{ ghostplay.BaseSceneObject }
+//	type hello struct{ gp.BaseSceneObject }
 //
-//	func (h *hello) Rect() ghostplay.Rect { return ghostplay.NewRect(0, 0, ghostplay.MustDim(5, 1)) }
+//	func (h *hello) Rect() gp.Rect { return gp.NewRect(0, 0, gp.MustDim(5, 1)) }
 //	func (h *hello) Z() int               { return 0 }
-//	func (h *hello) Render(ctx ghostplay.SceneObjectContext) {
-//		ctx.Canvas().DrawPixels(ghostplay.StyledString("Hello", ghostplay.ColorBlack), 0, 0, 0)
+//	func (h *hello) Render(ctx gp.SceneObjectContext) {
+//		ctx.Canvas().DrawPixels(gp.StyledString("Hello", gp.ColorBlack), 0, 0, 0)
 //	}
 //
-//	obj := &hello{ghostplay.NewBaseSceneObject("hello")}
+//	obj := &hello{gp.NewBaseSceneObject("hello")}
 //
 // On each frame the engine calls Update of all objects, then Monitor of all objects, then Render
 // of the objects that are visible and inside the camera frame, and then all shaders. Objects are

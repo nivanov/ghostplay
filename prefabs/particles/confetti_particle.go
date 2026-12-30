@@ -16,14 +16,14 @@
  */
 
 // Package particles has ready-made particles and emitters for particle effects. Show them with a
-// [ghostplay.ParticleSprite].
+// [gp.ParticleSprite].
 package particles
 
 import (
 	"fmt"
 	"math"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -45,10 +45,10 @@ type ConfettiOptions struct {
 	MaxAge int
 
 	// Colors are the colors to pick from. Each particle gets one of them at random.
-	Colors []ghostplay.Color
+	Colors []gp.Color
 
 	// BgFg is the color that a particle fades out to, usually the background color of the scene.
-	BgFg ghostplay.Color
+	BgFg gp.Color
 
 	// Char returns the character for the given age, which is from 1 to MaxAge. It is called on each
 	// frame, so it can also return a random one.
@@ -74,17 +74,17 @@ func (o ConfettiOptions) check() {
 // fades out. [ConfettiEmitter] creates these particles.
 type ConfettiParticle struct {
 	opts         ConfettiOptions
-	x, y         int               // Initial position.
-	distX, distY float32           // How far it would fly without slowing down.
-	partX, partY float32           // How much of distX and distY is done, from 0 to 1.
-	colors       []ghostplay.Color // By age, starting from 1.
+	x, y         int        // Initial position.
+	distX, distY float32    // How far it would fly without slowing down.
+	partX, partY float32    // How much of distX and distY is done, from 0 to 1.
+	colors       []gp.Color // By age, starting from 1.
 	age          int
 }
 
 // The speed of a particle as a part of its initial speed, by partX and partY.
 var (
-	speedX = ghostplay.LagrangePoly([][2]float32{{0, 1}, {0.25, 0.5}, {1, 0.3}})
-	speedY = ghostplay.LagrangePoly([][2]float32{{0, 1}, {0.25, 0.4}, {1, 0.2}})
+	speedX = gp.LagrangePoly([][2]float32{{0, 1}, {0.25, 0.5}, {1, 0.3}})
+	speedY = gp.LagrangePoly([][2]float32{{0, 1}, {0.25, 0.4}, {1, 0.2}})
 )
 
 // NewConfettiParticle returns a particle that starts at (x, y). dx and dy are its initial speed in
@@ -97,33 +97,33 @@ func NewConfettiParticle(x, y int, dx, dy float32, opts ConfettiOptions) *Confet
 		y:      y,
 		distX:  dx * float32(opts.MaxAge),
 		distY:  dy * float32(opts.MaxAge),
-		colors: ghostplay.ColorGradient(ghostplay.Rand(opts.Colors), opts.BgFg, opts.MaxAge),
+		colors: gp.ColorGradient(gp.Rand(opts.Colors), opts.BgFg, opts.MaxAge),
 	}
 }
 
-// Update implements [ghostplay.Particle].
-func (p *ConfettiParticle) Update(ghostplay.SceneObjectContext) {
+// Update implements [gp.Particle].
+func (p *ConfettiParticle) Update(gp.SceneObjectContext) {
 	p.age++
 	p.partX += speedX(p.partX) / float32(p.opts.MaxAge)
 	p.partY += speedY(p.partY) / float32(p.opts.MaxAge)
 }
 
-// X implements [ghostplay.Particle].
+// X implements [gp.Particle].
 func (p *ConfettiParticle) X() int { return p.x + round(p.distX*p.partX) }
 
-// Y implements [ghostplay.Particle].
+// Y implements [gp.Particle].
 func (p *ConfettiParticle) Y() int { return p.y + round(p.distY*p.partY) }
 
-// Z implements [ghostplay.Particle].
+// Z implements [gp.Particle].
 func (p *ConfettiParticle) Z() int { return p.opts.Z }
 
-// Pixel implements [ghostplay.Particle].
-func (p *ConfettiParticle) Pixel() ghostplay.Pixel {
+// Pixel implements [gp.Particle].
+func (p *ConfettiParticle) Pixel() gp.Pixel {
 	age := min(max(p.age, 1), p.opts.MaxAge)
-	return ghostplay.NewPixel(p.opts.Char(age), p.colors[age-1])
+	return gp.NewPixel(p.opts.Char(age), p.colors[age-1])
 }
 
-// IsAlive implements [ghostplay.Particle].
+// IsAlive implements [gp.Particle].
 func (p *ConfettiParticle) IsAlive() bool { return p.age < p.opts.MaxAge }
 
 func round(f float32) int { return int(math.Floor(float64(f) + 0.5)) }

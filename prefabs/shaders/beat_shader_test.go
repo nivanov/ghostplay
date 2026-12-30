@@ -26,7 +26,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -43,7 +43,7 @@ import (
 */
 
 // newBeatSound returns a mono sound with the given samples, from -1 to 1.
-func newBeatSound(t *testing.T, rate int, samples ...float64) *ghostplay.Sound {
+func newBeatSound(t *testing.T, rate int, samples ...float64) *gp.Sound {
 	t.Helper()
 	size := len(samples) * 2
 	var b bytes.Buffer
@@ -58,7 +58,7 @@ func newBeatSound(t *testing.T, rate int, samples ...float64) *ghostplay.Sound {
 	for _, v := range samples {
 		binary.Write(&b, binary.LittleEndian, int16(v*(1<<15-1)))
 	}
-	snd, err := ghostplay.LoadSound(fstest.MapFS{"beat.wav": {Data: b.Bytes()}}, "beat.wav")
+	snd, err := gp.LoadSound(fstest.MapFS{"beat.wav": {Data: b.Bytes()}}, "beat.wav")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,14 +159,14 @@ func TestBeatShaderRender(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		sh := NewBeatShader(nil, BeatOptions{Smoothing: BeatSmoothBoth})
 		ctx := &beatContext{}
-		px := ghostplay.NewPixelBg('x', ghostplay.NewColor(55, 155, 255), ghostplay.ColorBlue).WithTag(7)
-		rect := ghostplay.NewRect(-1, 0, ghostplay.MustDim(3, 9)) // The left half is on the canvas.
-		check := func(name string, px, want ghostplay.Pixel, inCamera bool) {
+		px := gp.NewPixelBg('x', gp.NewColor(55, 155, 255), gp.ColorBlue).WithTag(7)
+		rect := gp.NewRect(-1, 0, gp.MustDim(3, 9)) // The left half is on the canvas.
+		check := func(name string, px, want gp.Pixel, inCamera bool) {
 			t.Helper()
 			ctx.draw(px)
 			sh.Render(ctx, rect, inCamera)
 			for x, y := range ctx.canvas.Rect().Points() {
-				want := ghostplay.ZPixel{Px: want, Z: 1}
+				want := gp.ZPixel{Px: want, Z: 1}
 				if x >= 2 {
 					want.Px = px
 				}
@@ -175,7 +175,7 @@ func TestBeatShaderRender(t *testing.T) {
 				}
 			}
 		}
-		white, half := px.WithFg(ghostplay.ColorWhite), px.WithFg(ghostplay.NewColor(155, 205, 255))
+		white, half := px.WithFg(gp.ColorWhite), px.WithFg(gp.NewColor(155, 205, 255))
 
 		check("no sound", px, px, true)
 		sh.SetSound(snd)

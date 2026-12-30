@@ -36,14 +36,14 @@ package ghostplay
 // To move the sprite or change it in other ways during the game, embed it and define Update. This
 // one is always in the bottom right corner, also when the size of the scene changes:
 //
-//	type logo struct{ *ghostplay.ImageSprite }
+//	type logo struct{ *gp.ImageSprite }
 //
-//	func (l logo) Update(ctx ghostplay.SceneObjectContext) {
+//	func (l logo) Update(ctx gp.SceneObjectContext) {
 //		canv, img := ctx.Canvas(), l.Image()
 //		l.SetXY(canv.Width()-img.Width(), canv.Height()-img.Height())
 //	}
 //
-//	obj := logo{ghostplay.NewImageSprite(img, ghostplay.SpriteOptions{ID: "logo"})}
+//	obj := logo{gp.NewImageSprite(img, gp.SpriteOptions{ID: "logo"})}
 type ImageSprite struct {
 	DynamicSprite
 	img, initImg *Image
@@ -60,9 +60,9 @@ func NewImageSprite(img *Image, opts SpriteOptions) *ImageSprite {
 // that pos returns for the current canvas. Use it when the size of the scene can change:
 //
 //	// Always in the bottom right corner.
-//	logo := ghostplay.NewImageSpriteFunc(img, func(c *ghostplay.Canvas) (x, y int) {
+//	logo := gp.NewImageSpriteFunc(img, func(c *gp.Canvas) (x, y int) {
 //		return c.Width() - img.Width(), c.Height() - img.Height()
-//	}, ghostplay.SpriteOptions{ID: "logo"})
+//	}, gp.SpriteOptions{ID: "logo"})
 //
 // The position in opts is used only until the first Update. If you embed the sprite and define
 // Update, call the one of ImageSprite there.

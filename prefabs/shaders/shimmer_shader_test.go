@@ -23,7 +23,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -40,16 +40,16 @@ import (
 */
 
 // manyColors has so many colors that two random picks of 8 are practically never the same.
-var manyColors = func() []ghostplay.Color {
-	var cs []ghostplay.Color
+var manyColors = func() []gp.Color {
+	var cs []gp.Color
 	for i := range 1 << 16 {
-		cs = append(cs, ghostplay.ColorFromRGB(i<<8|0xFF))
+		cs = append(cs, gp.ColorFromRGB(i<<8|0xFF))
 	}
 	return cs
 }()
 
-func fgs(c *ghostplay.Canvas, r ghostplay.Rect) []ghostplay.Color {
-	var cs []ghostplay.Color
+func fgs(c *gp.Canvas, r gp.Rect) []gp.Color {
+	var cs []gp.Color
 	for x, y := range r.Points() {
 		cs = append(cs, c.ZPixel(x, y).Px.Fg)
 	}
@@ -59,12 +59,12 @@ func fgs(c *ghostplay.Canvas, r ghostplay.Rect) []ghostplay.Color {
 func TestShimmerShaderKeyFrame(t *testing.T) {
 	sh := NewShimmerShader(ShimmerOptions{Colors: manyColors, KeyFrame: 3, AutoStart: true})
 	ctx := &testContext{}
-	var prev []ghostplay.Color
+	var prev []gp.Color
 	for frame := int64(1); frame <= 7; frame++ {
 		// The object moves and changes its character. The colors move with it.
-		px := ghostplay.NewPixel(rune('a'+frame), ghostplay.ColorBlack)
+		px := gp.NewPixel(rune('a'+frame), gp.ColorBlack)
 		ctx.draw(px)
-		r := ghostplay.NewRect(int(frame%3), 0, ghostplay.MustDim(2, 2))
+		r := gp.NewRect(int(frame%3), 0, gp.MustDim(2, 2))
 		sh.Render(ctx, r, true)
 		got := fgs(ctx.canvas, r)
 		if same, want := slices.Equal(got, prev), frame != 1 && frame%3 != 0; same != want {
@@ -77,10 +77,10 @@ func TestShimmerShaderKeyFrame(t *testing.T) {
 	}
 
 	// A new size and a restart need new colors.
-	ctx.draw(ghostplay.NewPixel('x', ghostplay.ColorBlack)) // Frame 8.
+	ctx.draw(gp.NewPixel('x', gp.ColorBlack)) // Frame 8.
 	sh.Render(ctx, ctx.canvas.Rect(), true)
 	all := fgs(ctx.canvas, ctx.canvas.Rect())
-	if slices.Contains(all, ghostplay.ColorBlack) {
+	if slices.Contains(all, gp.ColorBlack) {
 		t.Errorf("some pixels were not changed: %v", all)
 	}
 	sh.Start()
@@ -91,35 +91,35 @@ func TestShimmerShaderKeyFrame(t *testing.T) {
 }
 
 func TestShimmerShaderArea(t *testing.T) {
-	c := ghostplay.NewColor(1, 2, 3)
-	x := ghostplay.NewPixelBg('x', ghostplay.ColorRed, ghostplay.ColorBlue)
+	c := gp.NewColor(1, 2, 3)
+	x := gp.NewPixelBg('x', gp.ColorRed, gp.ColorBlue)
 	sp := x.WithChar(' ')
 	left := func(x, _ int) bool { return x < 2 }
 	tests := []struct {
 		name     string
 		opts     ShimmerOptions
-		px, want ghostplay.Pixel
-		rect     ghostplay.Rect
+		px, want gp.Pixel
+		rect     gp.Rect
 		inCamera bool
 		changed  func(x, y int) bool
 	}{
-		{"character", ShimmerOptions{}, x, x.WithFg(c), ghostplay.NewRect(-1, 0, ghostplay.MustDim(3, 9)), true, left},
-		{"space", ShimmerOptions{}, sp, sp.WithBg(c), ghostplay.NewRect(-1, 0, ghostplay.MustDim(3, 9)), true, left},
-		{"camera frame", ShimmerOptions{EntireFrame: true}, x, x.WithFg(c), ghostplay.Rect{}, false, left},
-		{"outside camera", ShimmerOptions{}, x, x, ghostplay.NewRect(0, 0, ghostplay.MustDim(4, 2)), false, left},
+		{"character", ShimmerOptions{}, x, x.WithFg(c), gp.NewRect(-1, 0, gp.MustDim(3, 9)), true, left},
+		{"space", ShimmerOptions{}, sp, sp.WithBg(c), gp.NewRect(-1, 0, gp.MustDim(3, 9)), true, left},
+		{"camera frame", ShimmerOptions{EntireFrame: true}, x, x.WithFg(c), gp.Rect{}, false, left},
+		{"outside camera", ShimmerOptions{}, x, x, gp.NewRect(0, 0, gp.MustDim(4, 2)), false, left},
 		{"skip", ShimmerOptions{
-			Skip: func(zpx ghostplay.ZPixel, x, y int) bool { return zpx.Z == 1 && x == 3 && y == 1 },
-		}, x, x.WithFg(c), ghostplay.NewRect(0, 0, ghostplay.MustDim(4, 2)), true, func(x, y int) bool { return x != 3 || y != 1 }},
+			Skip: func(zpx gp.ZPixel, x, y int) bool { return zpx.Z == 1 && x == 3 && y == 1 },
+		}, x, x.WithFg(c), gp.NewRect(0, 0, gp.MustDim(4, 2)), true, func(x, y int) bool { return x != 3 || y != 1 }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			opts := tt.opts
-			opts.Colors, opts.KeyFrame, opts.AutoStart = []ghostplay.Color{c}, 1, true
+			opts.Colors, opts.KeyFrame, opts.AutoStart = []gp.Color{c}, 1, true
 			ctx := &testContext{hidden: opts.EntireFrame}
 			ctx.draw(tt.px)
 			NewShimmerShader(opts).Render(ctx, tt.rect, tt.inCamera)
 			for x, y := range ctx.canvas.Rect().Points() {
-				want := ghostplay.ZPixel{Px: tt.px, Z: 1}
+				want := gp.ZPixel{Px: tt.px, Z: 1}
 				if tt.changed(x, y) {
 					want.Px = tt.want
 				}
@@ -136,7 +136,7 @@ func TestShimmerShaderDuration(t *testing.T) {
 		finished := 0
 		sh := NewShimmerShader(ShimmerOptions{
 			Colors: manyColors, KeyFrame: 1, AutoStart: true, Duration: time.Second,
-			OnFinish: func(ghostplay.SceneObjectContext) { finished++ },
+			OnFinish: func(gp.SceneObjectContext) { finished++ },
 		})
 		ctx := &testContext{}
 		check := func(wait time.Duration, wantActive bool, wantFinished int) {
@@ -176,7 +176,7 @@ func TestShimmerShaderPanics(t *testing.T) {
 	tests := map[string]ShimmerOptions{
 		"no colors":      {KeyFrame: 1},
 		"no key frame":   {Colors: manyColors},
-		"short duration": {Colors: manyColors, KeyFrame: 1, Duration: ghostplay.FrameTime},
+		"short duration": {Colors: manyColors, KeyFrame: 1, Duration: gp.FrameTime},
 	}
 	for name, opts := range tests {
 		t.Run(name, func(t *testing.T) {

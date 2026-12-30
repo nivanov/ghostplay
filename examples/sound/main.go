@@ -28,7 +28,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -58,38 +58,38 @@ func main() {
 }
 
 func run() error {
-	eng, err := ghostplay.NewEngine(ghostplay.NewGameInfo("Sound Example"))
+	eng, err := gp.NewEngine(gp.NewGameInfo("Sound Example"))
 	if err != nil {
 		return err
 	}
 	defer eng.Close()
 
-	snd, err := ghostplay.LoadSound(sounds, ghostplay.Rand([]string{"sounds/bg1.flac", "sounds/bg2.flac", "sounds/bg3.flac"}))
+	snd, err := gp.LoadSound(sounds, gp.Rand([]string{"sounds/bg1.flac", "sounds/bg2.flac", "sounds/bg3.flac"}))
 	if err != nil {
 		return err
 	}
 
-	green, black := ghostplay.ColorGreenYellow, ghostplay.ColorBlack
-	panel := ghostplay.NewTitlePanelSprite(ghostplay.MustDim(77, 7), ghostplay.TitlePanelOptions{
+	green, black := gp.ColorGreenYellow, gp.ColorBlack
+	panel := gp.NewTitlePanelSprite(gp.MustDim(77, 7), gp.TitlePanelOptions{
 		Bg: black,
-		Border: ghostplay.NewBorder("-.|'-'|.", func(ch rune) ghostplay.Pixel {
-			return ghostplay.NewPixelBg(ch, green, black)
+		Border: gp.NewBorder("-.|'-'|.", func(ch rune) gp.Pixel {
+			return gp.NewPixelBg(ch, green, black)
 		}),
 		Title: slices.Concat(
-			ghostplay.StyledString("< ", green),
-			ghostplay.StyledString("Audio Player", ghostplay.ColorDarkOrange3),
-			ghostplay.StyledString(" >", green),
+			gp.StyledString("< ", green),
+			gp.StyledString("Audio Player", gp.ColorDarkOrange3),
+			gp.StyledString(" >", green),
 		),
-	}, ghostplay.SpriteOptions{ID: "panel", X: 4, Y: 2})
+	}, gp.SpriteOptions{ID: "panel", X: 4, Y: 2})
 
-	c1, c2 := ghostplay.ColorSkyBlue1, ghostplay.ColorLightCyan1
-	help := ghostplay.ImageFromPixels(slices.Concat(
-		ghostplay.StyledString("[SPACE]", c1), ghostplay.StyledString(" Play/Pause", c2),
-		ghostplay.StyledString("    [UP]/[DOWN] ", c1), ghostplay.StyledString("Volume Up/Down", c2),
-		ghostplay.StyledString("    [R] ", c1), ghostplay.StyledString("Rewind", c2),
+	c1, c2 := gp.ColorSkyBlue1, gp.ColorLightCyan1
+	help := gp.ImageFromPixels(slices.Concat(
+		gp.StyledString("[SPACE]", c1), gp.StyledString(" Play/Pause", c2),
+		gp.StyledString("    [UP]/[DOWN] ", c1), gp.StyledString("Volume Up/Down", c2),
+		gp.StyledString("    [R] ", c1), gp.StyledString("Rewind", c2),
 	)).TrimBg()
 
-	ctrl := ghostplay.NewUpdateSprite(func(ctx ghostplay.SceneObjectContext) {
+	ctrl := gp.NewUpdateSprite(func(ctx gp.SceneObjectContext) {
 		if ctx.SceneFrame() == 0 {
 			snd.Play(fade) // Auto-play on start.
 		}
@@ -98,31 +98,31 @@ func run() error {
 			return
 		}
 		switch e.Key {
-		case ghostplay.KeySpace:
+		case gp.KeySpace:
 			snd.Toggle(fade)
-		case ghostplay.KeyUp:
+		case gp.KeyUp:
 			snd.AdjustVolume(0.1)
-		case ghostplay.KeyDown:
+		case gp.KeyDown:
 			snd.AdjustVolume(-0.1)
-		case ghostplay.KeyLoR:
+		case gp.KeyLoR:
 			snd.Rewind()
 		}
 	})
 
-	bgPx := ghostplay.NewPixelBg('.', ghostplay.ColorGray2, ghostplay.ColorGray1)
-	fadeIn := shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+	bgPx := gp.NewPixelBg('.', gp.ColorGray2, gp.ColorGray1)
+	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    1500 * time.Millisecond,
 		BgPx:        bgPx,
 		AutoStart:   true,
 	})
-	return eng.StartGame(ghostplay.NewScene("scene", ghostplay.MustDim(85, 11), bgPx,
+	return eng.StartGame(gp.NewScene("scene", gp.MustDim(85, 11), bgPx,
 		panel,
-		ghostplay.NewImageSprite(help, ghostplay.SpriteOptions{X: 12, Y: 5, Z: 1}),
+		gp.NewImageSprite(help, gp.SpriteOptions{X: 12, Y: 5, Z: 1}),
 		ctrl,
-		ghostplay.NewOffScreenSprite("", []ghostplay.Shader{fadeIn}), // Only for the shader.
-		ghostplay.NewKeySprite(
-			ghostplay.SceneObjectContext.ExitGame, ghostplay.KeyLoQ, ghostplay.KeyUpQ, ghostplay.KeyCtrlC,
+		gp.NewOffScreenSprite("", []gp.Shader{fadeIn}), // Only for the shader.
+		gp.NewKeySprite(
+			gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC,
 		),
 	))
 }

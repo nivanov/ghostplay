@@ -20,7 +20,7 @@ package videos
 import (
 	"testing"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -43,7 +43,7 @@ func TestMoon(t *testing.T) {
 	if got := Moon.FrameCount(); got != 90 {
 		t.Fatalf("FrameCount() = %d, want 90", got)
 	}
-	want, _ := ghostplay.NewDim(100, 50)
+	want, _ := gp.NewDim(100, 50)
 	if got := Moon.FrameDim(); got != want {
 		t.Errorf("FrameDim() = %v, want %v", got, want)
 	}
@@ -53,10 +53,10 @@ func TestMoon(t *testing.T) {
 		}
 	}
 	f := Moon.Frame(0)
-	if got := f.Pixel(0, 0); got != ghostplay.XRayPixel {
+	if got := f.Pixel(0, 0); got != gp.XRayPixel {
 		t.Errorf("Pixel(0, 0) = %v, want XRay", got)
 	}
-	if got, px := f.Pixel(40, 0), ghostplay.NewPixel('.', ghostplay.ColorWhite); got != px {
+	if got, px := f.Pixel(40, 0), gp.NewPixel('.', gp.ColorWhite); got != px {
 		t.Errorf("Pixel(40, 0) = %v, want %v", got, px)
 	}
 }

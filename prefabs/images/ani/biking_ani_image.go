@@ -16,10 +16,10 @@
  */
 
 // Package ani has ready-made images with the frames of animations. Use
-// [ghostplay.Image.Split] with the size of a frame to get the frames.
+// [gp.Image.Split] with the size of a frame to get the frames.
 package ani
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -36,7 +36,7 @@ import "github.com/nivanov/ghostplay"
 
 // Biking is a stick figure riding a bike. It has 63 frames of 66x11 below each other. The
 // art is from https://llizardakaejm.wordpress.com/2015/11/03/various-other-things-p3/.
-var Biking = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Biking = gp.ImageFromLines(gp.ArtLines(`
           |
           |
           |"       \|/           )\-/(           \\|//           <\---/>
@@ -730,11 +730,11 @@ var Biking = ghostplay.ImageFromLines(ghostplay.ArtLines(`
           |"                                                 -\<,-\<,_  //
           |"                                                (_)|(_)/  (_)
           |"__________________________________________________________//_____
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	switch {
 	case ch == ' ':
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+		return gp.NewPixel(ch, gp.ColorWhite)
 	}
 })

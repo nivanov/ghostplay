@@ -21,7 +21,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -39,9 +39,9 @@ import (
 
 func TestColors(t *testing.T) {
 	for i, p := range palettes {
-		var want []ghostplay.Color
+		var want []gp.Color
 		for _, rgb := range p {
-			want = append(want, ghostplay.ColorFromRGB(rgb))
+			want = append(want, gp.ColorFromRGB(rgb))
 		}
 		if slices.Equal(Colors(), want) {
 			return

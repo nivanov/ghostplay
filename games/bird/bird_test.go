@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -39,28 +39,28 @@ import (
 
 // testContext is a context for scene objects without an engine.
 type testContext struct {
-	ghostplay.SceneObjectContext
-	canvas   *ghostplay.Canvas
-	key      ghostplay.KeyboardKey // KeyUnknown if no key is pressed.
+	gp.SceneObjectContext
+	canvas   *gp.Canvas
+	key      gp.KeyboardKey // KeyUnknown if no key is pressed.
 	frame    int64
-	objs     []ghostplay.SceneObject
+	objs     []gp.SceneObject
 	deleted  int
-	nextRuns []func(ghostplay.SceneObjectContext)
+	nextRuns []func(gp.SceneObjectContext)
 }
 
-func (c *testContext) Canvas() *ghostplay.Canvas           { return c.canvas }
-func (c *testContext) CameraFrame() ghostplay.Rect         { return c.canvas.Rect() }
-func (c *testContext) ID() string                          { return "test" }
-func (c *testContext) IsVisible() bool                     { return true }
-func (c *testContext) Frame() int64                        { return c.frame }
-func (c *testContext) FrameStart() time.Time               { return time.Unix(0, 0) }
-func (c *testContext) AddObject(obj ghostplay.SceneObject) { c.objs = append(c.objs, obj) }
-func (c *testContext) DeleteObject(string)                 { c.deleted++ }
-func (c *testContext) RunNextFrame(f func(ghostplay.SceneObjectContext)) {
+func (c *testContext) Canvas() *gp.Canvas           { return c.canvas }
+func (c *testContext) CameraFrame() gp.Rect         { return c.canvas.Rect() }
+func (c *testContext) ID() string                   { return "test" }
+func (c *testContext) IsVisible() bool              { return true }
+func (c *testContext) Frame() int64                 { return c.frame }
+func (c *testContext) FrameStart() time.Time        { return time.Unix(0, 0) }
+func (c *testContext) AddObject(obj gp.SceneObject) { c.objs = append(c.objs, obj) }
+func (c *testContext) DeleteObject(string)          { c.deleted++ }
+func (c *testContext) RunNextFrame(f func(gp.SceneObjectContext)) {
 	c.nextRuns = append(c.nextRuns, f)
 }
-func (c *testContext) ObjectsWithAnyTag(tags ...string) []ghostplay.SceneObject {
-	var res []ghostplay.SceneObject
+func (c *testContext) ObjectsWithAnyTag(tags ...string) []gp.SceneObject {
+	var res []gp.SceneObject
 	for _, obj := range c.objs {
 		if o, ok := obj.(interface{ HasAnyTag(...string) bool }); ok && o.HasAnyTag(tags...) {
 			res = append(res, obj)
@@ -68,9 +68,9 @@ func (c *testContext) ObjectsWithAnyTag(tags ...string) []ghostplay.SceneObject 
 	}
 	return res
 }
-func (c *testContext) IsKeyPressed(key ghostplay.KeyboardKey) bool { return c.key == key }
-func (c *testContext) KeyboardEvent() (ghostplay.KeyboardEvent, bool) {
-	return ghostplay.KeyboardEvent{Key: c.key}, c.key != ghostplay.KeyUnknown
+func (c *testContext) IsKeyPressed(key gp.KeyboardKey) bool { return c.key == key }
+func (c *testContext) KeyboardEvent() (gp.KeyboardEvent, bool) {
+	return gp.KeyboardEvent{Key: c.key}, c.key != gp.KeyUnknown
 }
 
 // newTestScene returns a silent game scene with a 120x40 canvas.
@@ -85,22 +85,22 @@ func newTestScene(t *testing.T) (*gameScene, *testContext) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return s, &testContext{canvas: ghostplay.NewCanvas(ghostplay.MustDim(120, 40), gameBgPx)}
+	return s, &testContext{canvas: gp.NewCanvas(gp.MustDim(120, 40), gameBgPx)}
 }
 
 func TestFlying(t *testing.T) {
 	s, ctx := newTestScene(t)
-	ctx.key = ghostplay.KeySpace
+	ctx.key = gp.KeySpace
 	s.bird.Update(ctx) // No control in the first second.
 	if s.bird.Y() != birdY || s.vel != 0 {
 		t.Fatalf("y = %d, vel = %v before the first second", s.bird.Y(), s.vel)
 	}
-	s.frames = ghostplay.FPS
+	s.frames = gp.FPS
 	s.bird.Update(ctx)
 	if s.bird.Y() != birdY-1 || s.delta != 0.6 {
 		t.Errorf("after a jump: y = %d, delta = %v", s.bird.Y(), s.delta)
 	}
-	ctx.key = ghostplay.KeyUnknown
+	ctx.key = gp.KeyUnknown
 	for range 30 {
 		s.bird.Update(ctx)
 	}
@@ -156,7 +156,7 @@ func TestSpawnAndRestart(t *testing.T) {
 
 	s.dead, s.score = true, 7
 	s.showLost()
-	ctx.key = ghostplay.KeyEnter
+	ctx.key = gp.KeyEnter
 	s.lostSpr.Update(ctx)
 	if ctx.deleted != 23+26+5 || s.score != 0 || s.lostSpr.IsVisible() || !s.bird.IsVisible() || !s.dead {
 		t.Errorf("deleted = %d, score = %d, dead = %t", ctx.deleted, s.score, s.dead)

@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Beetle is a beetle, 23x14. The art is from https://www.asciiart.eu.
-var Beetle = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Beetle = gp.ImageFromLines(gp.ArtLines(`
       |    .--.       .--.
       |_  `+"`"+`    \     /    `+"`"+`  _
       | `+"`"+`\.===. \e^e/ .===./`+"`"+`
@@ -48,31 +48,31 @@ var Beetle = ghostplay.ImageFromLines(ghostplay.ArtLines(`
       |    |    fw:bbq   |
       |   .'             `+"`"+`.
       |_,'                 `+"`"+`,_
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case ' ', 's':
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	case ':', ';', 'y', '2', 'k', '^', '"':
-		return ghostplay.NewPixel(ch, ghostplay.ColorDarkOrange3)
+		return gp.NewPixel(ch, gp.ColorDarkOrange3)
 	case 'a':
-		return ghostplay.NewPixel('|', ghostplay.ColorDarkOrange3)
+		return gp.NewPixel('|', gp.ColorDarkOrange3)
 	case 'b':
-		return ghostplay.NewPixel('/', ghostplay.ColorDarkOrange3)
+		return gp.NewPixel('/', gp.ColorDarkOrange3)
 	case 'c':
-		return ghostplay.NewPixel('\\', ghostplay.ColorDarkOrange3)
+		return gp.NewPixel('\\', gp.ColorDarkOrange3)
 	case 'd':
-		return ghostplay.NewPixel(',', ghostplay.ColorDarkOrange3)
+		return gp.NewPixel(',', gp.ColorDarkOrange3)
 	case 'e':
-		return ghostplay.NewPixel('e', ghostplay.ColorRed3)
+		return gp.NewPixel('e', gp.ColorRed3)
 	case 'f':
-		return ghostplay.NewPixel('`', ghostplay.ColorDarkOrange3)
+		return gp.NewPixel('`', gp.ColorDarkOrange3)
 	case 'h':
-		return ghostplay.NewPixel('-', ghostplay.ColorDarkOrange3)
+		return gp.NewPixel('-', gp.ColorDarkOrange3)
 	case 'w':
-		return ghostplay.NewPixel('.', ghostplay.ColorDarkOrange3)
+		return gp.NewPixel('.', gp.ColorDarkOrange3)
 	case 'q':
-		return ghostplay.NewPixel('\'', ghostplay.ColorDarkOrange3)
+		return gp.NewPixel('\'', gp.ColorDarkOrange3)
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+		return gp.NewPixel(ch, gp.ColorWhite)
 	}
 })

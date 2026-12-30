@@ -21,7 +21,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -50,14 +50,14 @@ func TestLogoShimmerSpeed(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// Shaders that are not started, so only the shimmer changes the logo.
-			off := shaders.NewShimmerShader(shaders.ShimmerOptions{Colors: ghostplay.ColorsX11Reds, KeyFrame: 1})
-			logo := newLogo(bgPx, ghostplay.ColorsX11Reds, tt.keyFrame, off, off)
+			off := shaders.NewShimmerShader(shaders.ShimmerOptions{Colors: gp.ColorsX11Reds, KeyFrame: 1})
+			logo := newLogo(bgPx, gp.ColorsX11Reds, tt.keyFrame, off, off)
 			ctx := &testContext{}
 			var got []int64
-			var last []ghostplay.Color
+			var last []gp.Color
 			for frame := range int64(15) {
-				ctx.play(logo, ghostplay.MustDim(100, 40))
-				var colors []ghostplay.Color
+				ctx.play(logo, gp.MustDim(100, 40))
+				var colors []gp.Color
 				for x, y := range logo.Rect().Points() {
 					colors = append(colors, ctx.canvas.ZPixel(x, y).Px.Fg)
 				}

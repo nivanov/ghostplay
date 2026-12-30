@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,17 +33,17 @@ import "github.com/nivanov/ghostplay"
 */
 
 // BrickW is a wide brick tile, 8x3. The art is from https://www.asciiart.eu.
-var BrickW = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var BrickW = gp.ImageFromLines(gp.ArtLines(`
       |______x>
       |__[___x>
       |[___[_x>
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case '>':
-		return ghostplay.NewPixelBg('"', ghostplay.ColorGreen1, ghostplay.ColorGreenYellow)
+		return gp.NewPixelBg('"', gp.ColorGreen1, gp.ColorGreenYellow)
 	case 'x':
-		return ghostplay.NewPixelBg('|', ghostplay.ColorDarkOliveGreen1, ghostplay.ColorGreenYellow)
+		return gp.NewPixelBg('|', gp.ColorDarkOliveGreen1, gp.ColorGreenYellow)
 	default:
-		return ghostplay.NewPixelBg(ch, ghostplay.ColorMaroon, ghostplay.ColorDarkOrange3)
+		return gp.NewPixelBg(ch, gp.ColorMaroon, gp.ColorDarkOrange3)
 	}
 })

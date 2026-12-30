@@ -19,7 +19,7 @@
 // of palettes each time a game starts.
 package palette
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -47,16 +47,16 @@ var palettes = [][5]int{
 	{0xf57cb0, 0x99f553, 0x5399f5, 0xbff595, 0x95bff5},
 }
 
-var picked = ghostplay.Rand(palettes)
+var picked = gp.Rand(palettes)
 
 // The colors of the picked palette.
 var (
-	C1 = ghostplay.ColorFromRGB(picked[0])
-	C2 = ghostplay.ColorFromRGB(picked[1])
-	C3 = ghostplay.ColorFromRGB(picked[2])
-	C4 = ghostplay.ColorFromRGB(picked[3])
-	C5 = ghostplay.ColorFromRGB(picked[4])
+	C1 = gp.ColorFromRGB(picked[0])
+	C2 = gp.ColorFromRGB(picked[1])
+	C3 = gp.ColorFromRGB(picked[2])
+	C4 = gp.ColorFromRGB(picked[3])
+	C5 = gp.ColorFromRGB(picked[4])
 )
 
 // Colors returns C1 to C5.
-func Colors() []ghostplay.Color { return []ghostplay.Color{C1, C2, C3, C4, C5} }
+func Colors() []gp.Color { return []gp.Color{C1, C2, C3, C4, C5} }

@@ -20,7 +20,7 @@ package main
 import (
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/games/palette"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
@@ -40,16 +40,16 @@ import (
 
 // titleScene shows the logo until the player presses Enter.
 type titleScene struct {
-	*ghostplay.BaseScene
+	*gp.BaseScene
 	snd     *audio
 	slideIn *shaders.SlideInShader
 	stars   *shaders.StarStreakShader
 	eyes    *shaders.ShimmerShader // Shimmers the eyes of the snake.
-	fadeOut *ghostplay.FadeOutShader
+	fadeOut *gp.FadeOutShader
 }
 
 func newTitleScene(snd *audio) (*titleScene, error) {
-	logo, err := ghostplay.LoadImage(assets, "snake_logo.xp")
+	logo, err := gp.LoadImage(assets, "snake_logo.xp")
 	if err != nil {
 		return nil, err
 	}
@@ -60,14 +60,14 @@ func newTitleScene(snd *audio) (*titleScene, error) {
 	s.eyes = shaders.NewShimmerShader(shaders.ShimmerOptions{
 		Colors:   colors,
 		KeyFrame: 7,
-		Skip:     func(zpx ghostplay.ZPixel, _, _ int) bool { return zpx.Px.Char != '8' },
+		Skip:     func(zpx gp.ZPixel, _, _ int) bool { return zpx.Px.Char != '8' },
 	})
-	s.slideIn = shaders.NewSlideInShader(shaders.SlideLeftToRight, ghostplay.DurationShaderOptions{
+	s.slideIn = shaders.NewSlideInShader(shaders.SlideLeftToRight, gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    3 * time.Second,
 		BgPx:        bgPx,
-		Balance:     ghostplay.SigmoidBalance,
-		OnFinish:    func(ghostplay.SceneObjectContext) { s.eyes.Start() },
+		Balance:     gp.SigmoidBalance,
+		OnFinish:    func(gp.SceneObjectContext) { s.eyes.Start() },
 	})
 	s.stars = shaders.NewStarStreakShader(shaders.StarStreakOptions{
 		EntireFrame: true,
@@ -77,13 +77,13 @@ func newTitleScene(snd *audio) (*titleScene, error) {
 			{Char: '.', Colors: colors, Ratio: 0.015, Steps: 25, DX: -1.5},
 			{Char: '_', Colors: colors, Ratio: 0.005, Steps: 50, DX: -2},
 		},
-		Skip: func(zpx ghostplay.ZPixel, _, _ int) bool { return zpx.Z == logoZ },
+		Skip: func(zpx gp.ZPixel, _, _ int) bool { return zpx.Z == logoZ },
 	})
-	s.fadeOut = ghostplay.NewFadeOutShader(ghostplay.DurationShaderOptions{
+	s.fadeOut = gp.NewFadeOutShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    500 * time.Millisecond,
 		BgPx:        bgPx,
-		OnFinish: func(ctx ghostplay.SceneObjectContext) {
+		OnFinish: func(ctx gp.SceneObjectContext) {
 			// The size of the play scene stays the same, also if the size of the terminal changes.
 			play := newPlayScene(ctx.Canvas().Dim(), snd)
 			ctx.AddScene(play)
@@ -91,20 +91,20 @@ func newTitleScene(snd *audio) (*titleScene, error) {
 		},
 	})
 
-	s.BaseScene = ghostplay.NewScene("title", ghostplay.Dim{}, bgPx,
-		ghostplay.NewCenteredImageSprite(logo.TrimBg(), ghostplay.CenterBoth, ghostplay.SpriteOptions{
+	s.BaseScene = gp.NewScene("title", gp.Dim{}, bgPx,
+		gp.NewCenteredImageSprite(logo.TrimBg(), gp.CenterBoth, gp.SpriteOptions{
 			ID:      "logo",
 			Z:       logoZ,
-			Shaders: []ghostplay.Shader{s.eyes},
+			Shaders: []gp.Shader{s.eyes},
 		}),
-		ghostplay.NewOffScreenSprite("", []ghostplay.Shader{s.slideIn, s.stars, s.fadeOut}),
+		gp.NewOffScreenSprite("", []gp.Shader{s.slideIn, s.stars, s.fadeOut}),
 		newQuitSprite(),
-		ghostplay.NewKeySprite(func(ghostplay.SceneObjectContext) { s.toggleAudio() }, ghostplay.KeyCtrlA),
-		ghostplay.NewKeySprite(func(ghostplay.SceneObjectContext) {
+		gp.NewKeySprite(func(gp.SceneObjectContext) { s.toggleAudio() }, gp.KeyCtrlA),
+		gp.NewKeySprite(func(gp.SceneObjectContext) {
 			if !s.fadeOut.IsActive() {
 				s.fadeOut.Start()
 			}
-		}, ghostplay.KeyEnter),
+		}, gp.KeyEnter),
 	)
 	return s, nil
 }

@@ -23,7 +23,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
 	"github.com/nivanov/ghostplay/prefabs/particles"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
@@ -61,59 +61,59 @@ const (
 
 var (
 	// The grays from 3 to 7 with more blue.
-	buildColors = []ghostplay.Color{
-		ghostplay.NewColor(51, 51, 86),
-		ghostplay.NewColor(68, 68, 103),
-		ghostplay.NewColor(85, 85, 120),
-		ghostplay.NewColor(102, 102, 137),
-		ghostplay.NewColor(119, 119, 154),
+	buildColors = []gp.Color{
+		gp.NewColor(51, 51, 86),
+		gp.NewColor(68, 68, 103),
+		gp.NewColor(85, 85, 120),
+		gp.NewColor(102, 102, 137),
+		gp.NewColor(119, 119, 154),
 	}
-	sparkleColors = []ghostplay.Color{
-		ghostplay.ColorDarkGreen, ghostplay.ColorDarkOrange, ghostplay.ColorDarkGoldenRod,
-		ghostplay.ColorBlue, ghostplay.ColorRed,
+	sparkleColors = []gp.Color{
+		gp.ColorDarkGreen, gp.ColorDarkOrange, gp.ColorDarkGoldenRod,
+		gp.ColorBlue, gp.ColorRed,
 	}
 
-	pipeBg = ghostplay.ColorFromRGB(0x4C338F)
-	pipePx = ghostplay.NewPixelBg('|', pipeBg, pipeBg)
-	wallPx = ghostplay.NewPixelBg(' ', ghostplay.ColorBlack, ghostplay.ColorGray6)
+	pipeBg = gp.ColorFromRGB(0x4C338F)
+	pipePx = gp.NewPixelBg('|', pipeBg, pipeBg)
+	wallPx = gp.NewPixelBg(' ', gp.ColorBlack, gp.ColorGray6)
 	// The tag marks the windows for the sparkle shader.
-	winPx = ghostplay.NewPixelBg('.', ghostplay.ColorX11AntiqueWhite, ghostplay.ColorGray6).WithTag(1)
+	winPx = gp.NewPixelBg('.', gp.ColorX11AntiqueWhite, gp.ColorGray6).WithTag(1)
 
-	birdImg = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+	birdImg = gp.ImageFromLines(gp.ArtLines(`
 		| \\
 		|( ^)>
 		| //
 		| //
 		|( -)>
 		| \\
-	`), func(ch rune, _, _ int) ghostplay.Pixel {
+	`), func(ch rune, _, _ int) gp.Pixel {
 		if ch == '^' || ch == '-' {
-			return ghostplay.NewPixel(ch, c1)
+			return gp.NewPixel(ch, c1)
 		}
-		return ghostplay.NewPixel(ch, c4)
+		return gp.NewPixel(ch, c4)
 	})
 
-	brickImg = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+	brickImg = gp.ImageFromLines(gp.ArtLines(`
 		|^^"^^
 		|___[_
 		|_[___
-	`), func(ch rune, _, _ int) ghostplay.Pixel {
+	`), func(ch rune, _, _ int) gp.Pixel {
 		switch ch {
 		case '^':
-			return ghostplay.NewPixelBg('^', ghostplay.ColorDarkGreen, ghostplay.ColorGreenYellow)
+			return gp.NewPixelBg('^', gp.ColorDarkGreen, gp.ColorGreenYellow)
 		case '"':
-			return ghostplay.NewPixelBg('@', ghostplay.ColorGray3, ghostplay.ColorGreenYellow)
+			return gp.NewPixelBg('@', gp.ColorGray3, gp.ColorGreenYellow)
 		case '{':
-			return ghostplay.NewPixelBg('[', ghostplay.ColorSandyBrown, ghostplay.ColorDarkOrange3)
+			return gp.NewPixelBg('[', gp.ColorSandyBrown, gp.ColorDarkOrange3)
 		case '-':
-			return ghostplay.NewPixelBg('_', ghostplay.ColorDarkOrange3, ghostplay.ColorDarkOrange3)
+			return gp.NewPixelBg('_', gp.ColorDarkOrange3, gp.ColorDarkOrange3)
 		default:
-			return ghostplay.NewPixelBg(ch, ghostplay.ColorMaroon, ghostplay.ColorDarkOrange3)
+			return gp.NewPixelBg(ch, gp.ColorMaroon, gp.ColorDarkOrange3)
 		}
 	})
 
-	lostFrame = ghostplay.ColorFromRGB(0xF360F6)
-	lostImg   = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+	lostFrame = gp.ColorFromRGB(0xF360F6)
+	lostImg   = gp.ImageFromLines(gp.ArtLines(`
 		|**********************************
 		|**                              **
 		|**    TRY AGAIN :-)             **
@@ -126,25 +126,25 @@ var (
 		|**    [CTRL+Q]  FPS Overlay     **
 		|**                              **
 		|**********************************
-	`), func(ch rune, _, _ int) ghostplay.Pixel {
+	`), func(ch rune, _, _ int) gp.Pixel {
 		switch {
 		case ch == '*':
-			return ghostplay.NewPixelBg(' ', lostFrame, lostFrame)
+			return gp.NewPixelBg(' ', lostFrame, lostFrame)
 		case unicode.IsLetter(ch) || ch == '/':
-			return ghostplay.NewPixelBg(ch, c4, blueBlack)
+			return gp.NewPixelBg(ch, c4, blueBlack)
 		default:
-			return ghostplay.NewPixelBg(ch, c3, blueBlack)
+			return gp.NewPixelBg(ch, c3, blueBlack)
 		}
 	})
 )
 
-func scoreImage(score int) *ghostplay.Image {
+func scoreImage(score int) *gp.Image {
 	return fonts.Big().Render(strconv.Itoa(score), c1).TrimBg()
 }
 
 // gameScene is where the bird flies.
 type gameScene struct {
-	*ghostplay.BaseScene
+	*gp.BaseScene
 	snd *audio
 
 	frames     int64 // Frames on which the bird was updated, also in earlier rounds.
@@ -159,9 +159,9 @@ type gameScene struct {
 	closestPipeX, closestPipeCut int // Left side and lower end of the gap of the next pipe.
 
 	bird     *bird
-	scoreSpr *ghostplay.ImageSprite
+	scoreSpr *gp.ImageSprite
 	lostSpr  *lostSprite
-	confetti *ghostplay.ParticleSprite
+	confetti *gp.ParticleSprite
 	sparkle  *sparkleShader
 	fadeIn   *shaders.SlideInShader
 	lostIn   *shaders.SlideInShader
@@ -181,11 +181,11 @@ func newGameScene(snd *audio) (*gameScene, error) {
 		sparkle:       &sparkleShader{sparkles: map[string][]sparkle{}},
 	}
 	slide := func(dir shaders.SlideDirection, entireFrame bool) *shaders.SlideInShader {
-		return shaders.NewSlideInShader(dir, ghostplay.DurationShaderOptions{
+		return shaders.NewSlideInShader(dir, gp.DurationShaderOptions{
 			EntireFrame: entireFrame,
 			Duration:    time.Second,
 			BgPx:        gameBgPx,
-			Balance:     ghostplay.SigmoidBalance,
+			Balance:     gp.SigmoidBalance,
 			AutoStart:   true,
 		})
 	}
@@ -193,18 +193,18 @@ func newGameScene(snd *audio) (*gameScene, error) {
 	s.lostIn = slide(shaders.SlideLeftToRight, false)
 
 	s.bird = &bird{
-		AnimationSprite: ghostplay.NewAnimationSprite([]ghostplay.Animation{
-			ghostplay.NewFilmStrip("ani", 100*time.Millisecond, ghostplay.LoopForward, frames...),
-		}, "ani", ghostplay.SpriteOptions{ID: "bird", X: birdX, Y: birdY, Z: 10}),
+		AnimationSprite: gp.NewAnimationSprite([]gp.Animation{
+			gp.NewFilmStrip("ani", 100*time.Millisecond, gp.LoopForward, frames...),
+		}, "ani", gp.SpriteOptions{ID: "bird", X: birdX, Y: birdY, Z: 10}),
 		scene: s,
 	}
-	s.scoreSpr = ghostplay.NewImageSpriteFunc(scoreImage(0), func(c *ghostplay.Canvas) (x, y int) {
+	s.scoreSpr = gp.NewImageSpriteFunc(scoreImage(0), func(c *gp.Canvas) (x, y int) {
 		return c.Width()/2 - 3, 0
-	}, ghostplay.SpriteOptions{ID: "score", Z: 1})
+	}, gp.SpriteOptions{ID: "score", Z: 1})
 	s.lostSpr = &lostSprite{
-		ImageSprite: ghostplay.NewImageSprite(lostImg, ghostplay.SpriteOptions{
+		ImageSprite: gp.NewImageSprite(lostImg, gp.SpriteOptions{
 			Z:       3,
-			Shaders: []ghostplay.Shader{s.lostIn, newBorder(false, 3)},
+			Shaders: []gp.Shader{s.lostIn, newBorder(false, 3)},
 		}),
 		scene: s,
 	}
@@ -214,7 +214,7 @@ func newGameScene(snd *audio) (*gameScene, error) {
 	for i, c := range colors {
 		colors[i] = c.TransformHSB(1, 1.2, 1)
 	}
-	s.confetti = ghostplay.NewParticleSprite([]ghostplay.ParticleEmitter{
+	s.confetti = gp.NewParticleSprite([]gp.ParticleEmitter{
 		particles.NewConfettiEmitter(func() (x, y int) {
 			r := s.scoreSpr.Rect()
 			return r.CenterX(), r.CenterY()
@@ -222,15 +222,15 @@ func newGameScene(snd *audio) (*gameScene, error) {
 			MaxAge: 15,
 			Colors: colors,
 			BgFg:   origBlue,
-			Char:   func(int) rune { return ghostplay.Rand([]rune("oO0Xx")) },
+			Char:   func(int) rune { return gp.Rand([]rune("oO0Xx")) },
 		}),
-	}, ghostplay.ParticleSpriteOptions{})
+	}, gp.ParticleSpriteOptions{})
 
-	s.BaseScene = ghostplay.NewScene("play", ghostplay.Dim{}, gameBgPx,
+	s.BaseScene = gp.NewScene("play", gp.Dim{}, gameBgPx,
 		newQuitSprite(),
-		ghostplay.NewKeySprite(func(ghostplay.SceneObjectContext) { s.toggleAudio() }, ghostplay.KeyCtrlA),
+		gp.NewKeySprite(func(gp.SceneObjectContext) { s.toggleAudio() }, gp.KeyCtrlA),
 		// The shaders are applied to the entire screen.
-		ghostplay.NewOffScreenSprite("", []ghostplay.Shader{s.fadeIn, newBorder(true, 5), newStars(-0.3, 1)}),
+		gp.NewOffScreenSprite("", []gp.Shader{s.fadeIn, newBorder(true, 5), newStars(-0.3, 1)}),
 		s.bird,
 		s.scoreSpr,
 		s.lostSpr,
@@ -272,8 +272,8 @@ func (s *gameScene) kill(vel float32, pipe bool) {
 	if s.snd.on {
 		s.stopMusic()
 		fall := s.snd.fall
-		s.snd.hit.PlayFunc(200*time.Millisecond, func(*ghostplay.Sound) {
-			fall.PlayFunc(0, func(*ghostplay.Sound) { s.fallen.Store(true) })
+		s.snd.hit.PlayFunc(200*time.Millisecond, func(*gp.Sound) {
+			fall.PlayFunc(0, func(*gp.Sound) { s.fallen.Store(true) })
 		})
 	} else {
 		s.fallen.Store(true)
@@ -294,7 +294,7 @@ func (s *gameScene) showLost() {
 	}
 }
 
-func (s *gameScene) restart(ctx ghostplay.SceneObjectContext) {
+func (s *gameScene) restart(ctx gp.SceneObjectContext) {
 	if s.snd.on {
 		s.snd.lost.Stop(250 * time.Millisecond)
 	}
@@ -302,7 +302,7 @@ func (s *gameScene) restart(ctx ghostplay.SceneObjectContext) {
 		ctx.DeleteObject(obj.ID())
 	}
 
-	ctx.RunNextFrame(func(ghostplay.SceneObjectContext) { s.closestPipeX, s.closestPipeCut = noPipeX, 0 })
+	ctx.RunNextFrame(func(gp.SceneObjectContext) { s.closestPipeX, s.closestPipeCut = noPipeX, 0 })
 	s.vel = 0
 	s.delta = initDelta
 	s.score = 0
@@ -319,17 +319,17 @@ func (s *gameScene) restart(ctx ghostplay.SceneObjectContext) {
 	}
 
 	// The bird must not come to life in the middle of a frame.
-	ctx.RunNextFrame(func(ghostplay.SceneObjectContext) { s.dead = false })
+	ctx.RunNextFrame(func(gp.SceneObjectContext) { s.dead = false })
 }
 
 // bird is the sprite of the player. Its update also runs the game: it moves the bird, checks for
 // collisions, adds the scenery and sets the difficulty.
 type bird struct {
-	*ghostplay.AnimationSprite
+	*gp.AnimationSprite
 	scene *gameScene
 }
 
-func (b *bird) Update(ctx ghostplay.SceneObjectContext) {
+func (b *bird) Update(ctx gp.SceneObjectContext) {
 	b.AnimationSprite.Update(ctx)
 	s := b.scene
 	s.frames++
@@ -339,7 +339,7 @@ func (b *bird) Update(ctx ghostplay.SceneObjectContext) {
 	if s.dead {
 		return
 	}
-	if s.frames > ghostplay.FPS { // Give it a second.
+	if s.frames > gp.FPS { // Give it a second.
 		b.fly(ctx)
 	}
 	b.collide(ctx.Canvas().Height())
@@ -347,11 +347,11 @@ func (b *bird) Update(ctx ghostplay.SceneObjectContext) {
 	s.setDifficulty()
 }
 
-func (b *bird) fly(ctx ghostplay.SceneObjectContext) {
+func (b *bird) fly(ctx gp.SceneObjectContext) {
 	s := b.scene
 	if ev, ok := ctx.KeyboardEvent(); ok {
 		switch ev.Key {
-		case ghostplay.KeyLoW, ghostplay.KeyUp, ghostplay.KeySpace:
+		case gp.KeyLoW, gp.KeyUp, gp.KeySpace:
 			s.vel = -jump
 			s.delta = 0.6
 		}
@@ -384,16 +384,16 @@ func (b *bird) collide(height int) {
 }
 
 // spawn adds buildings, grass and pipes when there are not enough of them.
-func (s *gameScene) spawn(ctx ghostplay.SceneObjectContext) {
+func (s *gameScene) spawn(ctx gp.SceneObjectContext) {
 	w, h := ctx.Canvas().Width(), ctx.Canvas().Height()
 
 	exp := w/buildMaxW + buildMaxW // Enough to fill the screen.
 	if n := len(ctx.ObjectsWithAnyTag("building")); n < exp {
 		for i := n; i <= exp; i++ {
 			ctx.AddObject(s.newBuilding(
-				ghostplay.RandInt(buildMinW, buildMaxW),
-				ghostplay.RandInt(buildMinH, buildMaxH),
-				i*buildMaxW+ghostplay.RandInt(buildGapMin, buildGapMax),
+				gp.RandInt(buildMinW, buildMaxW),
+				gp.RandInt(buildMinH, buildMaxH),
+				i*buildMaxW+gp.RandInt(buildGapMin, buildGapMax),
 			))
 		}
 	}
@@ -429,20 +429,20 @@ func (s *gameScene) setDifficulty() {
 }
 
 // newBuilding returns a building that stands at the bottom of the screen and moves to the left.
-func (s *gameScene) newBuilding(width, height, x int) ghostplay.SceneObject {
-	col := ghostplay.Rand(buildColors)
-	wall := ghostplay.SolidPixel(wallPx.WithBg(col))
-	win := ghostplay.SolidPixel(winPx.WithBg(col))
-	return ghostplay.NewCanvasSprite("", func(ctx ghostplay.SceneObjectContext) {
+func (s *gameScene) newBuilding(width, height, x int) gp.SceneObject {
+	col := gp.Rand(buildColors)
+	wall := gp.SolidPixel(wallPx.WithBg(col))
+	win := gp.SolidPixel(winPx.WithBg(col))
+	return gp.NewCanvasSprite("", func(ctx gp.SceneObjectContext) {
 		c := ctx.Canvas()
 		y := c.Height() - height
 		// The building ends above the grass, which would be hidden by it otherwise.
 		bottom := c.Height() - brickH - 1
 		for _, wx := range []int{x, x + width} {
-			c.DrawLine(ghostplay.Int2{X: wx, Y: y}, ghostplay.Int2{X: wx, Y: bottom}, 1, wall)
+			c.DrawLine(gp.Int2{X: wx, Y: y}, gp.Int2{X: wx, Y: bottom}, 1, wall)
 		}
 		for wy := y; wy <= min(y+height, bottom); wy++ {
-			c.DrawLine(ghostplay.Int2{X: x + 1, Y: wy}, ghostplay.Int2{X: x + width - 1, Y: wy}, 1, win)
+			c.DrawLine(gp.Int2{X: x + 1, Y: wy}, gp.Int2{X: x + width - 1, Y: wy}, 1, win)
 		}
 		if ctx.Frame()%buildSpeed == 0 && !s.dead {
 			x--
@@ -450,19 +450,19 @@ func (s *gameScene) newBuilding(width, height, x int) ghostplay.SceneObject {
 				ctx.DeleteObject(ctx.ID())
 			}
 		}
-	}, []ghostplay.Shader{s.sparkle}, "building")
+	}, []gp.Shader{s.sparkle}, "building")
 }
 
 // newPipe returns a pair of pipes with a gap between them. It moves to the left, and adds a point
 // when it passes the bird.
-func (s *gameScene) newPipe(x int) ghostplay.SceneObject {
+func (s *gameScene) newPipe(x int) gp.SceneObject {
 	finished := false
 	gapY := -1
-	col := ghostplay.Rand(ghostplay.ColorsX11All).Darker(0.5)
-	return ghostplay.NewCanvasSprite("", func(ctx ghostplay.SceneObjectContext) {
+	col := gp.Rand(gp.ColorsX11All).Darker(0.5)
+	return gp.NewCanvasSprite("", func(ctx gp.SceneObjectContext) {
 		c := ctx.Canvas()
 		if gapY == -1 {
-			gapY = ghostplay.RandInt(12, c.Height()-3)
+			gapY = gp.RandInt(12, c.Height()-3)
 		}
 		if !s.dead {
 			x--
@@ -486,30 +486,30 @@ func (s *gameScene) newPipe(x int) ghostplay.SceneObject {
 		}
 		for a := range pipeW - 1 {
 			bg := col.Lighter(float32(a) / 20)
-			px := ghostplay.SolidPixel(pipePx.WithFg(bg.Darker(0.3)).WithBg(bg))
+			px := gp.SolidPixel(pipePx.WithFg(bg.Darker(0.3)).WithBg(bg))
 			px1 := x + a
-			c.DrawLine(ghostplay.Int2{X: px1, Y: gapY}, ghostplay.Int2{X: px1, Y: c.Height()}, 2, px)
-			c.DrawLine(ghostplay.Int2{X: px1, Y: gapY - s.pipeGapHeight}, ghostplay.Int2{X: px1}, 2, px)
+			c.DrawLine(gp.Int2{X: px1, Y: gapY}, gp.Int2{X: px1, Y: c.Height()}, 2, px)
+			c.DrawLine(gp.Int2{X: px1, Y: gapY - s.pipeGapHeight}, gp.Int2{X: px1}, 2, px)
 		}
 	}, nil, "pipe")
 }
 
 // grass is a piece of the ground that moves to the left.
 type grass struct {
-	*ghostplay.ImageSprite
+	*gp.ImageSprite
 	scene *gameScene
 }
 
 func (s *gameScene) newGrass(x, y int) *grass {
 	return &grass{
-		ImageSprite: ghostplay.NewImageSprite(brickImg, ghostplay.SpriteOptions{
+		ImageSprite: gp.NewImageSprite(brickImg, gp.SpriteOptions{
 			X: x, Y: y, Z: 1, Tags: []string{"grass"},
 		}),
 		scene: s,
 	}
 }
 
-func (g *grass) Update(ctx ghostplay.SceneObjectContext) {
+func (g *grass) Update(ctx gp.SceneObjectContext) {
 	g.ImageSprite.Update(ctx)
 	if ctx.Frame()%grassSpeed == 0 && !g.scene.dead {
 		g.SetX(g.X() - 1)
@@ -522,24 +522,24 @@ func (g *grass) Update(ctx ghostplay.SceneObjectContext) {
 
 // lostSprite is the "try again" dialog.
 type lostSprite struct {
-	*ghostplay.ImageSprite
+	*gp.ImageSprite
 	scene *gameScene
 }
 
-func (l *lostSprite) Update(ctx ghostplay.SceneObjectContext) {
+func (l *lostSprite) Update(ctx gp.SceneObjectContext) {
 	if !l.scene.dead || !l.IsVisible() {
 		return
 	}
 	c := ctx.Canvas()
 	l.SetXY(c.Width()/2-lostImg.Width()/2, c.Height()/2-lostImg.Height()/2)
-	if ctx.IsKeyPressed(ghostplay.KeyEnter) {
+	if ctx.IsKeyPressed(gp.KeyEnter) {
 		l.scene.restart(ctx)
 	}
 }
 
 type sparkle struct {
 	x, y   int
-	fg, bg ghostplay.Color
+	fg, bg gp.Color
 }
 
 // sparkleShader lights up some windows of the buildings in random colors.
@@ -547,8 +547,8 @@ type sparkleShader struct {
 	sparkles map[string][]sparkle // By ID of the building.
 }
 
-// Render implements [ghostplay.Shader].
-func (sh *sparkleShader) Render(ctx ghostplay.SceneObjectContext, objRect ghostplay.Rect, inCamera bool) {
+// Render implements [gp.Shader].
+func (sh *sparkleShader) Render(ctx gp.SceneObjectContext, objRect gp.Rect, inCamera bool) {
 	if !ctx.IsVisible() || !inCamera {
 		return
 	}
@@ -564,15 +564,15 @@ func (sh *sparkleShader) Render(ctx ghostplay.SceneObjectContext, objRect ghostp
 					continue
 				}
 				px := canv.ZPixel(x, y).Px
-				if px.Tag == 1 && ghostplay.RandFloat(0, 1) < 0.02 {
+				if px.Tag == 1 && gp.RandFloat(0, 1) < 0.02 {
 					bg, _ := px.Bg()
-					set = append(set, sparkle{x, y, ghostplay.Rand(sparkleColors), bg})
+					set = append(set, sparkle{x, y, gp.Rand(sparkleColors), bg})
 				}
 			}
 		}
 		sh.sparkles[ctx.ID()] = set
 	}
 	for _, s := range set {
-		canv.DrawPixel(ghostplay.NewPixelBg('.', s.fg, s.bg), s.x, s.y, 1)
+		canv.DrawPixel(gp.NewPixelBg('.', s.fg, s.bg), s.x, s.y, 1)
 	}
 }

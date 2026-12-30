@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,20 +33,20 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Umbrella is an umbrella, 15x6. The art is from https://www.asciiart.eu.
-var Umbrella = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Umbrella = gp.ImageFromLines(gp.ArtLines(`
       |   ____Z____
       | /'  U ^    `+"`"+`\
       ||/\/\/\/\/\/\/|
       |       Z
       |       Z
       |       J
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case 'J':
-		return ghostplay.NewPixel(ch, ghostplay.ColorSandyBrown)
+		return gp.NewPixel(ch, gp.ColorSandyBrown)
 	case 'Z':
-		return ghostplay.NewPixel('|', ghostplay.ColorSandyBrown)
+		return gp.NewPixel('|', gp.ColorSandyBrown)
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorRed)
+		return gp.NewPixel(ch, gp.ColorRed)
 	}
 })

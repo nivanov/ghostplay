@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,16 +33,16 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Crown is a crown, 15x6. The art is from https://www.asciiart.eu.
-var Crown = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Crown = gp.ImageFromLines(gp.ArtLines(`
       |       o
       |    o^/|\^o
       | o_^|\/*\/|^_o
       |o\*`+"`"+`'.\|/.'`+"`"+`*/o
       | \\\\\\|//////
       |  {><><@><><}
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	if ch == '@' {
-		return ghostplay.NewPixel(ch, ghostplay.ColorRed1)
+		return gp.NewPixel(ch, gp.ColorRed1)
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorYellow)
+	return gp.NewPixel(ch, gp.ColorYellow)
 })

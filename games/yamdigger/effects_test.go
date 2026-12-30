@@ -22,7 +22,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -38,14 +38,14 @@ import (
                         All rights reserved.
 */
 
-func newTestEffects() (*effects, *ghostplay.ParticleSprite) {
+func newTestEffects() (*effects, *gp.ParticleSprite) {
 	fx := newEffects()
-	fx.area = ghostplay.NewRect(0, 0, ghostplay.MustDim(fieldW, fieldH))
+	fx.area = gp.NewRect(0, 0, gp.MustDim(fieldW, fieldH))
 	return fx, fx.newSprite()
 }
 
 // playParticles updates the sprite of fx for some frames and returns on how many it had particles.
-func playParticles(fx *effects, spr *ghostplay.ParticleSprite, frames int) int {
+func playParticles(fx *effects, spr *gp.ParticleSprite, frames int) int {
 	ctx := newTestContext(fieldW, fieldH)
 	n := 0
 	for range frames {
@@ -157,7 +157,7 @@ func TestEffectsKeepWorld(t *testing.T) {
 	s.rng = rand.New(rand.NewPCG(1, 2))
 	s.startLevel()
 	w := newWorld(s.levels[0], rand.New(rand.NewPCG(1, 2)))
-	ctx.frame(ghostplay.KeyLoX)
+	ctx.frame(gp.KeyLoX)
 	for s.world.ticks < 200 && s.phase == phasePlay {
 		ctx.wait(1)
 	}
@@ -199,7 +199,7 @@ func TestEndScreens(t *testing.T) {
 
 // TestCaveIsNotLava checks that no cave is red, orange or yellow, also in the light of lava and yams.
 func TestCaveIsNotLava(t *testing.T) {
-	if ghostplay.Uses8BitColors() {
+	if gp.Uses8BitColors() {
 		t.Skip("the cave is black")
 	}
 	for level := 1; level <= len(caveTints); level++ {
@@ -218,7 +218,7 @@ func TestLavaSea(t *testing.T) {
 	const w, h, top = 200, 10, 6
 	cave := rgb{0, 0, 1}
 	for tick := 0; tick < 3000; tick += lightTicks {
-		c := ghostplay.NewCanvas(ghostplay.MustDim(w, h), ghostplay.NewPixelBg(' ', ghostplay.ColorBlack, cave.color()))
+		c := gp.NewCanvas(gp.MustDim(w, h), gp.NewPixelBg(' ', gp.ColorBlack, cave.color()))
 		drawLavaSea(c, w, top, h, tick)
 		last := 0
 		for x := range w {
@@ -278,7 +278,7 @@ func TestLavaOnScreen(t *testing.T) {
 	s, ctx := newTestScene(t)
 	ctx.wait(2 * second)
 	partial := 0
-	for x, y := range ghostplay.NewRect(0, 0, ghostplay.MustDim(fieldW, fieldH)).Points() {
+	for x, y := range gp.NewRect(0, 0, gp.MustDim(fieldW, fieldH)).Points() {
 		zpx := ctx.canvas.ZPixel(s.fieldX+x, s.fieldY+y)
 		if !slices.Contains(lowerBlocks, zpx.Px.Char) {
 			continue

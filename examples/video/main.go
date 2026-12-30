@@ -29,7 +29,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -58,33 +58,33 @@ func main() {
 
 // startSprite is an off-screen sprite that calls a function when its scene starts.
 type startSprite struct {
-	*ghostplay.OffScreenSprite
+	*gp.OffScreenSprite
 	start func()
 }
 
 func (s startSprite) OnStart() { s.start() }
 
 func run() error {
-	eng, err := ghostplay.NewEngine(ghostplay.NewGameInfo("Video Example"))
+	eng, err := gp.NewEngine(gp.NewGameInfo("Video Example"))
 	if err != nil {
 		return err
 	}
 	defer eng.Close()
 
-	music, err := ghostplay.LoadSound(assets, "sounds/bg3.flac")
+	music, err := gp.LoadSound(assets, "sounds/bg3.flac")
 	if err != nil {
 		return err
 	}
 	defer music.Close()
 
-	bgPx := ghostplay.NewPixelBg('.', ghostplay.ColorGray2, ghostplay.ColorGray1)
-	help := func(key, text string) []ghostplay.Pixel {
+	bgPx := gp.NewPixelBg('.', gp.ColorGray2, gp.ColorGray1)
+	help := func(key, text string) []gp.Pixel {
 		return slices.Concat(
-			ghostplay.StyledString(key, ghostplay.ColorLightGreen),
-			ghostplay.StyledString(text, ghostplay.ColorOrange1),
+			gp.StyledString(key, gp.ColorLightGreen),
+			gp.StyledString(text, gp.ColorOrange1),
 		)
 	}
-	ctrlImg := ghostplay.ImageFromPixels(slices.Concat(
+	ctrlImg := gp.ImageFromPixels(slices.Concat(
 		help("[SPACE]", " Play|Pause    "),
 		help("[R]", " Rewind    "),
 		help("[Q]", " Quit    "),
@@ -92,38 +92,38 @@ func run() error {
 	)).TrimBg()
 
 	vidDim := tunnel.FrameDim()
-	dim := ghostplay.MustDim(max(vidDim.Width()+8, ctrlImg.Width()+4), vidDim.Height()+8)
+	dim := gp.MustDim(max(vidDim.Width()+8, ctrlImg.Width()+4), vidDim.Height()+8)
 	beat := shaders.NewBeatShader(music, shaders.BeatOptions{Smoothing: shaders.BeatSmoothUp})
-	vid := ghostplay.NewVideoSprite(tunnel,
-		ghostplay.VideoOptions{FPS: 30, AutoPlay: true, Loop: true},
-		ghostplay.SpriteOptions{X: 4, Y: 2, Shaders: []ghostplay.Shader{beat}},
+	vid := gp.NewVideoSprite(tunnel,
+		gp.VideoOptions{FPS: 30, AutoPlay: true, Loop: true},
+		gp.SpriteOptions{X: 4, Y: 2, Shaders: []gp.Shader{beat}},
 	)
-	fadeIn := shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    1500 * time.Millisecond,
 		BgPx:        bgPx,
 		AutoStart:   true,
 	})
-	return eng.StartGame(ghostplay.NewScene("scene", dim, bgPx,
+	return eng.StartGame(gp.NewScene("scene", dim, bgPx,
 		vid,
-		ghostplay.NewKeyboardSprite(func(_ ghostplay.SceneObjectContext, key ghostplay.KeyboardKey) {
+		gp.NewKeyboardSprite(func(_ gp.SceneObjectContext, key gp.KeyboardKey) {
 			switch key {
-			case ghostplay.KeyLoR:
+			case gp.KeyLoR:
 				vid.Rewind()
-			case ghostplay.KeySpace:
+			case gp.KeySpace:
 				vid.Toggle()
 			}
 		}),
-		ghostplay.NewImageSprite(ctrlImg, ghostplay.SpriteOptions{X: (dim.Width() - ctrlImg.Width()) / 2, Y: dim.Height() - 4}),
+		gp.NewImageSprite(ctrlImg, gp.SpriteOptions{X: (dim.Width() - ctrlImg.Width()) / 2, Y: dim.Height() - 4}),
 		startSprite{
-			ghostplay.NewOffScreenSprite("", []ghostplay.Shader{fadeIn}),
+			gp.NewOffScreenSprite("", []gp.Shader{fadeIn}),
 			func() {
 				music.Loop(1500 * time.Millisecond) // Play with a fade in.
 				beat.Start()
 			},
 		},
-		ghostplay.NewKeySprite(
-			ghostplay.SceneObjectContext.ExitGame, ghostplay.KeyLoQ, ghostplay.KeyUpQ, ghostplay.KeyCtrlC,
+		gp.NewKeySprite(
+			gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC,
 		),
 	))
 }

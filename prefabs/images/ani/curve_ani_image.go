@@ -16,10 +16,10 @@
  */
 
 // Package ani has ready-made images with the frames of animations. Use
-// [ghostplay.Image.Split] with the size of a frame to get the frames.
+// [gp.Image.Split] with the size of a frame to get the frames.
 package ani
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -35,13 +35,13 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Curve is a moving curve. It has 5 frames of 14x6 side by side.
-var Curve = ghostplay.ImageFromLines(ghostplay.PadLines([]string{
+var Curve = gp.ImageFromLines(gp.PadLines([]string{
 	"             /             /             /             /             /",
 	"        ____/         ____/          _,-~          _.-~          _.-'",
 	"       /             ^             ,^            ,^            ,'",
 	"      /             /             /             /             /",
 	"     /             /             /             /             /",
 	"____/         ____,         __,-~         __.-~         __.-`",
-}, 14*5), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorDarkGoldenRod)
+}, 14*5), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorDarkGoldenRod)
 })

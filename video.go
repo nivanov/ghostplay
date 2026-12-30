@@ -36,16 +36,16 @@ package ghostplay
 // It is an asset, so scenes and sprites can share it. To make one, embed a [GameObject]:
 //
 //	type clip struct {
-//		ghostplay.GameObject
-//		frames []*ghostplay.Image
+//		gp.GameObject
+//		frames []*gp.Image
 //	}
 //
 //	func (c *clip) Origin() string                 { return "clip.txt" }
 //	func (c *clip) FrameCount() int                { return len(c.frames) }
-//	func (c *clip) FrameDim() ghostplay.Dim        { return c.frames[0].Dim() }
-//	func (c *clip) Frame(idx int) *ghostplay.Image { return c.frames[idx] }
+//	func (c *clip) FrameDim() gp.Dim        { return c.frames[0].Dim() }
+//	func (c *clip) Frame(idx int) *gp.Image { return c.frames[idx] }
 //
-//	vid := &clip{ghostplay.NewGameObject("clip"), frames}
+//	vid := &clip{gp.NewGameObject("clip"), frames}
 //
 // To convert a real video, split it into images with https://www.ffmpeg.org and convert these to
 // ASCII art with https://github.com/cslarsen/jp2a.

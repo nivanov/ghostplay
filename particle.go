@@ -40,11 +40,11 @@ package ghostplay
 //
 //	type drop struct{ x, y, age int }
 //
-//	func (d *drop) Update(ghostplay.SceneObjectContext) { d.y++; d.age++ }
+//	func (d *drop) Update(gp.SceneObjectContext) { d.y++; d.age++ }
 //	func (d *drop) X() int                              { return d.x }
 //	func (d *drop) Y() int                              { return d.y }
 //	func (d *drop) Z() int                              { return 1 }
-//	func (d *drop) Pixel() ghostplay.Pixel              { return ghostplay.NewPixel('|', ghostplay.ColorBlue1) }
+//	func (d *drop) Pixel() gp.Pixel              { return gp.NewPixel('|', gp.ColorBlue1) }
 //	func (d *drop) IsAlive() bool                       { return d.age < 20 }
 type Particle interface {
 	// Update is called on each frame, also on the one when the particle was emitted. ctx is the

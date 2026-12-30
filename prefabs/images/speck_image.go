@@ -21,7 +21,7 @@ import (
 	"embed"
 	"io/fs"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -41,14 +41,14 @@ import (
 var speckFS embed.FS
 
 // Speck is a speck, 8x6. The art is by Rowan Games.
-var Speck = mustLoad(speckFS, "speck.xp").Skin(func(px ghostplay.Pixel, _, _ int) ghostplay.Pixel {
+var Speck = mustLoad(speckFS, "speck.xp").Skin(func(px gp.Pixel, _, _ int) gp.Pixel {
 	// Make the background transparent as an example.
 	return px.WithoutBg()
 })
 
 // mustLoad loads an embedded image. It panics if the file is broken.
-func mustLoad(fsys fs.FS, name string) *ghostplay.Image {
-	img, err := ghostplay.LoadImage(fsys, name)
+func mustLoad(fsys fs.FS, name string) *gp.Image {
+	img, err := gp.LoadImage(fsys, name)
 	if err != nil {
 		panic(err)
 	}

@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Sword is a sword, 11x11. The art is by Leo Ivanov.
-var Sword = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Sword = gp.ImageFromLines(gp.ArtLines(`
         |xxxxx/\xxxx
         |xxxx|  |xxx
         |xxxx|  |xxx
@@ -45,9 +45,9 @@ var Sword = ghostplay.ImageFromLines(ghostplay.ArtLines(`
         |xxxx|  |xxx
         |xxxx|  |xxx
         |xxxx|__|xxx
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	if ch == 'x' {
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorSilver)
+	return gp.NewPixel(ch, gp.ColorSilver)
 })

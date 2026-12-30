@@ -20,7 +20,7 @@ package images
 import (
 	"unicode"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -37,7 +37,7 @@ import (
 */
 
 // Astronaut2 is an astronaut, 23x16.
-var Astronaut2 = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Astronaut2 = gp.ImageFromLines(gp.ArtLines(`
           |           _--,.--.
           |         /   ./  /
           |         \_.-\_.-\
@@ -54,9 +54,9 @@ var Astronaut2 = ghostplay.ImageFromLines(ghostplay.ArtLines(`
           |     \    `+"`"+`-,,-/  '-\_/
           |      .       .
           |       `+"`"+` -...'
-        `), func(ch rune, _, _ int) ghostplay.Pixel {
+        `), func(ch rune, _, _ int) gp.Pixel {
 	if unicode.IsLetter(ch) {
-		return ghostplay.NewPixelBg(ch, ghostplay.ColorRed, ghostplay.ColorWhite)
+		return gp.NewPixelBg(ch, gp.ColorRed, gp.ColorWhite)
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+	return gp.NewPixel(ch, gp.ColorWhite)
 })

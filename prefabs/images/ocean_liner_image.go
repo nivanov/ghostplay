@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,15 +33,15 @@ import "github.com/nivanov/ghostplay"
 */
 
 // OceanLiner is an ocean liner, 22x5. The art is from https://www.asciiart.eu.
-var OceanLiner = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var OceanLiner = gp.ImageFromLines(gp.ArtLines(`
       |        _    _
       |     __|_|__|_|__
       |   _|____________|__
       |  |o o o o o o o o /
       |~'`+"`"+`~'`+"`"+`~'`+"`"+`~'`+"`"+`~'`+"`"+`~'`+"`"+`~'`+"`"+`~
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	if ch == ' ' {
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+	return gp.NewPixel(ch, gp.ColorWhite)
 })

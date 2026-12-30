@@ -17,7 +17,7 @@
 
 package circles
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -34,9 +34,9 @@ import "github.com/nivanov/ghostplay"
 
 // Circle2a is a circle, 3x2. The art is from
 // https://web.archive.org/web/20160912041244/https://www.ludd.ltu.se/~vk/pics/ascii/junkyard/techstuff/tutorials/Hayley_Wakenshaw.html.
-var Circle2a = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Circle2a = gp.ImageFromLines(gp.ArtLines(`
       | _
       |(_)
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+    `), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorWhite)
 })

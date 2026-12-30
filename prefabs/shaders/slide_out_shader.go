@@ -17,7 +17,7 @@
 
 package shaders
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -34,7 +34,7 @@ import "github.com/nivanov/ghostplay"
 
 // SlideOutShader gradually hides an object or the entire camera frame in a [SlideDirection]. Each
 // pixel fades from its own colors to those of a background pixel. To use it for the camera frame,
-// attach it to a [ghostplay.OffScreenSprite].
+// attach it to a [gp.OffScreenSprite].
 //
 // After the last frame of the effect the shader doesn't change anything, so the original colors are
 // back. Use OnFinish to hide the object, switch the scene or end the game.
@@ -43,22 +43,22 @@ type SlideOutShader struct {
 }
 
 // NewSlideOutShader returns a slide out shader. It panics if the options are invalid. See
-// [ghostplay.NewDurationShader].
+// [gp.NewDurationShader].
 //
 // Balance in the options is called for each pixel, and frames is the frame on which the pixel is
-// finished, see [SlideDirection.Matrix]. For a sharper edge use [ghostplay.SigmoidBalance].
-func NewSlideOutShader(dir SlideDirection, opts ghostplay.DurationShaderOptions) *SlideOutShader {
+// finished, see [SlideDirection.Matrix]. For a sharper edge use [gp.SigmoidBalance].
+func NewSlideOutShader(dir SlideDirection, opts gp.DurationShaderOptions) *SlideOutShader {
 	return &SlideOutShader{newSlide(dir, opts)}
 }
 
-// Render implements [ghostplay.Shader].
-func (s *SlideOutShader) Render(ctx ghostplay.SceneObjectContext, objRect ghostplay.Rect, inCamera bool) {
+// Render implements [gp.Shader].
+func (s *SlideOutShader) Render(ctx gp.SceneObjectContext, objRect gp.Rect, inCamera bool) {
 	to := s.BgPx()
 	toBg, _ := to.Bg()
-	s.render(ctx, objRect, inCamera, func(px ghostplay.Pixel, bal float32) ghostplay.Pixel {
+	s.render(ctx, objRect, inCamera, func(px gp.Pixel, bal float32) gp.Pixel {
 		if bg, ok := px.Bg(); ok {
-			px = px.WithBg(ghostplay.MixColors(bg, toBg, bal))
+			px = px.WithBg(gp.MixColors(bg, toBg, bal))
 		}
-		return px.WithFg(ghostplay.MixColors(px.Fg, to.Fg, bal))
+		return px.WithFg(gp.MixColors(px.Fg, to.Fg, bal))
 	})
 }

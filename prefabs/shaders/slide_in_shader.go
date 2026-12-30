@@ -17,7 +17,7 @@
 
 package shaders
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -34,60 +34,60 @@ import "github.com/nivanov/ghostplay"
 
 // SlideInShader gradually reveals an object or the entire camera frame in a [SlideDirection]. Each
 // pixel fades from the colors of a background pixel to its own. To use it for the camera frame,
-// attach it to a [ghostplay.OffScreenSprite].
+// attach it to a [gp.OffScreenSprite].
 type SlideInShader struct {
 	slide
 }
 
 // NewSlideInShader returns a slide in shader. It panics if the options are invalid. See
-// [ghostplay.NewDurationShader].
+// [gp.NewDurationShader].
 //
 // Balance in the options is called for each pixel, and frames is the frame on which the pixel is
-// finished, see [SlideDirection.Matrix]. For a sharper edge use [ghostplay.SigmoidBalance].
+// finished, see [SlideDirection.Matrix]. For a sharper edge use [gp.SigmoidBalance].
 //
 // To start with the scene, a slide in needs AutoStart.
-func NewSlideInShader(dir SlideDirection, opts ghostplay.DurationShaderOptions) *SlideInShader {
+func NewSlideInShader(dir SlideDirection, opts gp.DurationShaderOptions) *SlideInShader {
 	return &SlideInShader{newSlide(dir, opts)}
 }
 
-// Render implements [ghostplay.Shader].
-func (s *SlideInShader) Render(ctx ghostplay.SceneObjectContext, objRect ghostplay.Rect, inCamera bool) {
+// Render implements [gp.Shader].
+func (s *SlideInShader) Render(ctx gp.SceneObjectContext, objRect gp.Rect, inCamera bool) {
 	from := s.BgPx()
 	fromBg, _ := from.Bg()
-	s.render(ctx, objRect, inCamera, func(px ghostplay.Pixel, bal float32) ghostplay.Pixel {
+	s.render(ctx, objRect, inCamera, func(px gp.Pixel, bal float32) gp.Pixel {
 		if bg, ok := px.Bg(); ok {
-			px = px.WithBg(ghostplay.MixColors(fromBg, bg, bal))
+			px = px.WithBg(gp.MixColors(fromBg, bg, bal))
 		}
-		return px.WithFg(ghostplay.MixColors(from.Fg, px.Fg, bal))
+		return px.WithFg(gp.MixColors(from.Fg, px.Fg, bal))
 	})
 }
 
 // slide is the common part of [SlideInShader] and [SlideOutShader].
 type slide struct {
-	ghostplay.DurationShader
+	gp.DurationShader
 	dir         SlideDirection
 	entireFrame bool
 
-	matrix *ghostplay.Array2D[int] // For an area of the size of the array and the number of frames below.
+	matrix *gp.Array2D[int] // For an area of the size of the array and the number of frames below.
 	frames int
 }
 
-func newSlide(dir SlideDirection, opts ghostplay.DurationShaderOptions) slide {
+func newSlide(dir SlideDirection, opts gp.DurationShaderOptions) slide {
 	if dir < 0 || dir >= numSlideDirections {
 		panic("shaders: unknown slide direction: " + dir.String())
 	}
-	return slide{DurationShader: ghostplay.NewDurationShader(opts), dir: dir, entireFrame: opts.EntireFrame}
+	return slide{DurationShader: gp.NewDurationShader(opts), dir: dir, entireFrame: opts.EntireFrame}
 }
 
 // render replaces each pixel with the result of f, which gets the pixel and its balance.
 func (s *slide) render(
-	ctx ghostplay.SceneObjectContext, rect ghostplay.Rect, inCamera bool,
-	f func(px ghostplay.Pixel, bal float32) ghostplay.Pixel,
+	ctx gp.SceneObjectContext, rect gp.Rect, inCamera bool,
+	f func(px gp.Pixel, bal float32) gp.Pixel,
 ) {
 	if s.entireFrame {
 		rect = ctx.CameraFrame()
 	}
-	s.RenderPixels(ctx, rect, inCamera, func(zpx ghostplay.ZPixel, x, y, frame, frames int) ghostplay.Pixel {
+	s.RenderPixels(ctx, rect, inCamera, func(zpx gp.ZPixel, x, y, frame, frames int) gp.Pixel {
 		if s.matrix == nil || s.matrix.Dim() != rect.Dim() || s.frames != frames {
 			s.matrix, s.frames = s.dir.Matrix(rect.Dim(), frames), frames
 		}

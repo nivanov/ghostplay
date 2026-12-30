@@ -20,7 +20,7 @@ package particles
 import (
 	"fmt"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -50,17 +50,17 @@ const (
 //		return score.Rect().CenterX(), score.Rect().CenterY()
 //	}, 10, particles.ConfettiOptions{
 //		MaxAge: 15,
-//		Colors: ghostplay.ColorsX11Reds,
-//		BgFg:   ghostplay.ColorBlack,
-//		Char:   func(int) rune { return ghostplay.Rand([]rune("oO0Xx")) },
+//		Colors: gp.ColorsX11Reds,
+//		BgFg:   gp.ColorBlack,
+//		Char:   func(int) rune { return gp.Rand([]rune("oO0Xx")) },
 //	})
-//	spr := ghostplay.NewParticleSprite([]ghostplay.ParticleEmitter{em}, ghostplay.ParticleSpriteOptions{})
+//	spr := gp.NewParticleSprite([]gp.ParticleEmitter{em}, gp.ParticleSpriteOptions{})
 //
 //	// When the player scores:
 //	spr.Reset()
 //	spr.Resume()
 type ConfettiEmitter struct {
-	ghostplay.BaseParticleEmitter
+	gp.BaseParticleEmitter
 	pos     func() (x, y int)
 	genSize int
 	opts    ConfettiOptions
@@ -79,26 +79,26 @@ func NewConfettiEmitter(pos func() (x, y int), genSize int, opts ConfettiOptions
 	}
 	opts.check()
 	return &ConfettiEmitter{
-		BaseParticleEmitter: ghostplay.NewBaseParticleEmitter(""),
+		BaseParticleEmitter: gp.NewBaseParticleEmitter(""),
 		pos:                 pos,
 		genSize:             genSize,
 		opts:                opts,
 	}
 }
 
-// Reset implements [ghostplay.ParticleEmitter]. The emission can then start again.
+// Reset implements [gp.ParticleEmitter]. The emission can then start again.
 func (e *ConfettiEmitter) Reset() { e.age = 0 }
 
-// Emit implements [ghostplay.ParticleEmitter].
-func (e *ConfettiEmitter) Emit(ghostplay.BaseContext) []ghostplay.Particle {
+// Emit implements [gp.ParticleEmitter].
+func (e *ConfettiEmitter) Emit(gp.BaseContext) []gp.Particle {
 	if e.IsPaused() || e.age == emitFrames {
 		return nil
 	}
 	e.age++
-	ps := make([]ghostplay.Particle, e.genSize)
+	ps := make([]gp.Particle, e.genSize)
 	for i := range ps {
 		x, y := e.pos()
-		dx, dy := ghostplay.RandFloat(-maxSpeedX, maxSpeedX), ghostplay.RandFloat(-maxSpeedY, maxSpeedY)
+		dx, dy := gp.RandFloat(-maxSpeedX, maxSpeedX), gp.RandFloat(-maxSpeedY, maxSpeedY)
 		ps[i] = NewConfettiParticle(x, y, dx, dy, e.opts)
 	}
 	return ps

@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // AlienPlanet is an alien planet, 75x22. The art is from https://www.asciiart.eu.
-var AlienPlanet = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var AlienPlanet = gp.ImageFromLines(gp.ArtLines(`
     |                .                                            .
     |     *   .                  .              .        .   *          .
     |  .         .                     .       .           .      .        .
@@ -56,6 +56,6 @@ var AlienPlanet = ghostplay.ImageFromLines(ghostplay.ArtLines(`
     |   /\^   ^  ^    ^                  ^^ ^  '\ ^          ^       ---
     |         --           -            --  -      -         ---  __       ^
     |   --  __                      ___--  ^  ^                         --  __
-  `), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorOlive)
+  `), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorOlive)
 })

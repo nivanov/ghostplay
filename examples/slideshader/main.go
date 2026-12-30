@@ -29,7 +29,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
@@ -48,15 +48,15 @@ import (
 */
 
 var (
-	bgColor = ghostplay.NewColor(0, 0, 15)
-	bgPx    = ghostplay.NewPixelBg(' ', bgColor, bgColor)
-	colors  = []ghostplay.Color{ghostplay.ColorSteelBlue1, ghostplay.ColorLime, ghostplay.ColorOrange1}
+	bgColor = gp.NewColor(0, 0, 15)
+	bgPx    = gp.NewPixelBg(' ', bgColor, bgColor)
+	colors  = []gp.Color{gp.ColorSteelBlue1, gp.ColorLime, gp.ColorOrange1}
 
 	// img is a rectangle of random characters in random colors.
-	img = ghostplay.ImageFromLines(
+	img = gp.ImageFromLines(
 		slices.Repeat([]string{strings.Repeat("*", 54)}, 30),
-		func(_ rune, _, _ int) ghostplay.Pixel {
-			return ghostplay.NewPixel(ghostplay.RandSymbol(), ghostplay.Rand(colors))
+		func(_ rune, _, _ int) gp.Pixel {
+			return gp.NewPixel(gp.RandSymbol(), gp.Rand(colors))
 		},
 	)
 )
@@ -69,17 +69,17 @@ func main() {
 }
 
 func run() error {
-	eng, err := ghostplay.NewEngine(ghostplay.NewGameInfo("Slide Shaders Demo"))
+	eng, err := gp.NewEngine(gp.NewGameInfo("Slide Shaders Demo"))
 	if err != nil {
 		return err
 	}
 	defer eng.Close()
 
-	dim := ghostplay.MustDim(80, 40)
-	var label *ghostplay.ImageSprite
-	label = ghostplay.NewImageSpriteFunc(labelImage(""), func(c *ghostplay.Canvas) (x, y int) {
+	dim := gp.MustDim(80, 40)
+	var label *gp.ImageSprite
+	label = gp.NewImageSpriteFunc(labelImage(""), func(c *gp.Canvas) (x, y int) {
 		return (c.Width() - label.Image().Width()) / 2, c.Height() - 3
-	}, ghostplay.SpriteOptions{ID: "label"})
+	}, gp.SpriteOptions{ID: "label"})
 
 	return eng.StartGame(
 		scenes.NewFadeShimmerLogoScene("logo", scenes.FadeShimmerLogoOptions{
@@ -88,39 +88,39 @@ func run() error {
 			Colors:    colors,
 			NextScene: "scene",
 		}),
-		ghostplay.NewScene("scene", dim, bgPx,
-			ghostplay.NewCenteredImageSprite(img, ghostplay.CenterBoth, ghostplay.SpriteOptions{
+		gp.NewScene("scene", dim, bgPx,
+			gp.NewCenteredImageSprite(img, gp.CenterBoth, gp.SpriteOptions{
 				ID:      "image",
 				Shaders: slideShaders(label),
 			}),
 			label,
-			ghostplay.NewKeySprite(
-				ghostplay.SceneObjectContext.ExitGame, ghostplay.KeyLoQ, ghostplay.KeyUpQ, ghostplay.KeyCtrlC,
+			gp.NewKeySprite(
+				gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC,
 			),
 		),
 	)
 }
 
-func labelImage(s string) *ghostplay.Image {
-	return ghostplay.SystemFont.Render(s, ghostplay.ColorOrange1)
+func labelImage(s string) *gp.Image {
+	return gp.SystemFont.Render(s, gp.ColorOrange1)
 }
 
 // slideShaders returns a slide in and a slide out shader for each direction. The first one starts with
 // the scene, and each one starts the next one when it is finished. They show the name of the current
 // direction in label, and reset it at the end.
-func slideShaders(label *ghostplay.ImageSprite) []ghostplay.Shader {
-	var shs []ghostplay.Shader
+func slideShaders(label *gp.ImageSprite) []gp.Shader {
+	var shs []gp.Shader
 	var last *shaders.SlideOutShader
 	for _, dir := range shaders.SlideDirections() {
-		opts := ghostplay.DurationShaderOptions{
+		opts := gp.DurationShaderOptions{
 			Duration: 1500 * time.Millisecond,
 			BgPx:     bgPx,
-			Balance:  ghostplay.SigmoidBalance,
+			Balance:  gp.SigmoidBalance,
 		}
 		out := shaders.NewSlideOutShader(dir, opts)
-		opts.OnFinish = func(ghostplay.SceneObjectContext) { out.Start() }
+		opts.OnFinish = func(gp.SceneObjectContext) { out.Start() }
 		in := shaders.NewSlideInShader(dir, opts)
-		start := func(ghostplay.SceneObjectContext) {
+		start := func(gp.SceneObjectContext) {
 			label.SetImage(labelImage(dir.String()))
 			in.Start()
 		}
@@ -132,6 +132,6 @@ func slideShaders(label *ghostplay.ImageSprite) []ghostplay.Shader {
 		shs = append(shs, in, out)
 		last = out
 	}
-	last.SetOnFinish(func(ghostplay.SceneObjectContext) { label.Reset() })
+	last.SetOnFinish(func(gp.SceneObjectContext) { label.Reset() })
 	return shs
 }

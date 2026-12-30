@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Tornado is a tornado, 12x8. The art is from https://www.asciiart.eu.
-var Tornado = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Tornado = gp.ImageFromLines(gp.ArtLines(`
           |--_-_-_-_---
           |  -_-_-_
           |   -_-_-
@@ -42,6 +42,6 @@ var Tornado = ghostplay.ImageFromLines(ghostplay.ArtLines(`
           |  _-
           |  -_
           |   _-_
-        `), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorGrey)
+        `), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorGrey)
 })

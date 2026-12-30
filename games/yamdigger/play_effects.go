@@ -18,7 +18,7 @@
 package main
 
 import (
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -93,7 +93,7 @@ func (s *playScene) showEffects(e event) {
 	case evLevelDone:
 		fx.flash(x+1, y, 80, doorLight.add(yamLight), 28)
 		fx.wave(x+1, y, 110, yamLight.scale(2.5), 2, 28)
-		for _, colors := range [][]ghostplay.Color{goldColors, doorColors, guardColors, soulColors} {
+		for _, colors := range [][]gp.Color{goldColors, doorColors, guardColors, soulColors} {
 			fx.burst(24, 0.9, particle{
 				x: x + 1, y: y, vy: 0.3, gravity: 0.01, drag: 0.03, life: 40, chars: "@*o+*+.", colors: colors, z: fxZ,
 			})

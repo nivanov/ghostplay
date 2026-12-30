@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // IceCream is an ice cream, 15x12. The art is from https://www.asciiart.eu.
-var IceCream = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var IceCream = gp.ImageFromLines(gp.ArtLines(`
         |xxxxxxxxx_.-.xx
         |xxxxxxx,'/ //\x
         |xxxxxx/// // /)
@@ -46,9 +46,9 @@ var IceCream = ghostplay.ImageFromLines(ghostplay.ArtLines(`
         |xx/ /  `+"`"+`'xxxxxx
         |x/ /xxxxxxxxxxx
         |(_/xxxxxxxxxxxx
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	if ch == 'x' {
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorPink1)
+	return gp.NewPixel(ch, gp.ColorPink1)
 })

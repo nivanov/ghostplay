@@ -45,12 +45,12 @@ type SpriteOptions struct {
 // to define CollisionRect, because the one of DynamicSprite always returns false:
 //
 //	type box struct {
-//		ghostplay.DynamicSprite
-//		dim ghostplay.Dim
+//		gp.DynamicSprite
+//		dim gp.Dim
 //	}
 //
-//	func (b *box) Rect() ghostplay.Rect { return ghostplay.NewRect(b.X(), b.Y(), b.dim) }
-//	func (b *box) CollisionRect() (ghostplay.Rect, bool) { return b.Rect(), b.IsCollidable() }
+//	func (b *box) Rect() gp.Rect { return gp.NewRect(b.X(), b.Y(), b.dim) }
+//	func (b *box) CollisionRect() (gp.Rect, bool) { return b.Rect(), b.IsCollidable() }
 //
 // Create it with [NewDynamicSprite].
 type DynamicSprite struct {

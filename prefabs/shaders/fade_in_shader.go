@@ -16,11 +16,11 @@
  */
 
 // Package shaders has ready-made shaders. Attach them to scene objects, see
-// [ghostplay.SceneObject]. [ghostplay.FadeOutShader] is in the engine package, because the engine
+// [gp.SceneObject]. [gp.FadeOutShader] is in the engine package, because the engine
 // uses it too.
 package shaders
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -37,28 +37,28 @@ import "github.com/nivanov/ghostplay"
 
 // FadeInShader fades the colors of an object or of the entire camera frame from those of a
 // background pixel to their own. To fade in the camera frame, attach it to a
-// [ghostplay.OffScreenSprite].
+// [gp.OffScreenSprite].
 type FadeInShader struct {
-	ghostplay.DurationShader
+	gp.DurationShader
 }
 
 // NewFadeInShader returns a fade in shader. It panics if the options are invalid. See
-// [ghostplay.NewDurationShader].
+// [gp.NewDurationShader].
 //
 // To start with the scene, a fade in needs AutoStart.
-func NewFadeInShader(opts ghostplay.DurationShaderOptions) *FadeInShader {
-	return &FadeInShader{ghostplay.NewDurationShader(opts)}
+func NewFadeInShader(opts gp.DurationShaderOptions) *FadeInShader {
+	return &FadeInShader{gp.NewDurationShader(opts)}
 }
 
-// Render implements [ghostplay.Shader].
-func (s *FadeInShader) Render(ctx ghostplay.SceneObjectContext, objRect ghostplay.Rect, inCamera bool) {
+// Render implements [gp.Shader].
+func (s *FadeInShader) Render(ctx gp.SceneObjectContext, objRect gp.Rect, inCamera bool) {
 	from := s.BgPx()
 	fromBg, _ := from.Bg()
-	s.RenderPixels(ctx, objRect, inCamera, func(zpx ghostplay.ZPixel, _, _, frame, frames int) ghostplay.Pixel {
+	s.RenderPixels(ctx, objRect, inCamera, func(zpx gp.ZPixel, _, _, frame, frames int) gp.Pixel {
 		px, bal := zpx.Px, s.Balance(frame, frames)
 		if bg, ok := px.Bg(); ok {
-			px = px.WithBg(ghostplay.MixColors(fromBg, bg, bal))
+			px = px.WithBg(gp.MixColors(fromBg, bg, bal))
 		}
-		return px.WithFg(ghostplay.MixColors(from.Fg, px.Fg, bal))
+		return px.WithFg(gp.MixColors(from.Fg, px.Fg, bal))
 	})
 }

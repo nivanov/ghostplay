@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,18 +33,18 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Truck is a truck, 29x4. The art is by Rowan Games.
-var Truck = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Truck = gp.ImageFromLines(gp.ArtLines(`
             ||^^-^^^^-^^^^^^^|\
             ||== cosplay ====|\|"';..,___.
             |{..._...____,===|=',_|__|..,]
             |z(@)'(@)xxx'|(@)(@)'**xxxx(@)
-        `), func(ch rune, _, _ int) ghostplay.Pixel {
+        `), func(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case 'x':
-		return ghostplay.NewPixel('"', ghostplay.ColorSandyBrown)
+		return gp.NewPixel('"', gp.ColorSandyBrown)
 	case 'z':
-		return ghostplay.NewPixel('`', ghostplay.ColorSandyBrown)
+		return gp.NewPixel('`', gp.ColorSandyBrown)
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorSandyBrown)
+		return gp.NewPixel(ch, gp.ColorSandyBrown)
 	}
 })

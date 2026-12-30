@@ -37,11 +37,11 @@ import "fmt"
 //
 // For most scenes call [NewScene]. To add fields or lifecycle callbacks, embed the result:
 //
-//	type titleScene struct{ *ghostplay.BaseScene }
+//	type titleScene struct{ *gp.BaseScene }
 //
 //	func (s titleScene) OnActivate() { startMusic() }
 //
-//	sc := titleScene{ghostplay.NewScene("title", ghostplay.Dim{}, bgPx, logo, menu)}
+//	sc := titleScene{gp.NewScene("title", gp.Dim{}, bgPx, logo, menu)}
 type Scene interface {
 	lifecycleObject
 

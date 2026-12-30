@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Globe is a globe, 21x10. The art is from https://www.asciiart.eu.
-var Globe = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Globe = gp.ImageFromLines(gp.ArtLines(`
       |       ______
       |    ,-:::b;de`+"`"+`:-,
       |  .'h;ne;::dkd;;e'.
@@ -44,33 +44,33 @@ var Globe = ghostplay.ImageFromLines(ghostplay.ArtLines(`
       | \:::::c;;d:::::fhd/
       |  `+"`"+`::::;a:::::::::'
       |    `+"`"+`'-.:::::.-'`+"`"+`
-  `), func(ch rune, _, _ int) ghostplay.Pixel {
+  `), func(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case ' ':
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	case ';', '(':
-		return ghostplay.NewPixel(ch, ghostplay.ColorLightGoldenRod1)
+		return gp.NewPixel(ch, gp.ColorLightGoldenRod1)
 	case 'a':
-		return ghostplay.NewPixel('/', ghostplay.ColorLightGoldenRod1)
+		return gp.NewPixel('/', gp.ColorLightGoldenRod1)
 	case 'b':
-		return ghostplay.NewPixel('\\', ghostplay.ColorLightGoldenRod1)
+		return gp.NewPixel('\\', gp.ColorLightGoldenRod1)
 	case 'c':
-		return ghostplay.NewPixel('|', ghostplay.ColorLightGoldenRod1)
+		return gp.NewPixel('|', gp.ColorLightGoldenRod1)
 	case 'd':
-		return ghostplay.NewPixel('\'', ghostplay.ColorLightGoldenRod1)
+		return gp.NewPixel('\'', gp.ColorLightGoldenRod1)
 	case 'e':
-		return ghostplay.NewPixel(',', ghostplay.ColorLightGoldenRod1)
+		return gp.NewPixel(',', gp.ColorLightGoldenRod1)
 	case 'f':
-		return ghostplay.NewPixel('`', ghostplay.ColorLightGoldenRod1)
+		return gp.NewPixel('`', gp.ColorLightGoldenRod1)
 	case 'g':
-		return ghostplay.NewPixel('.', ghostplay.ColorLightGoldenRod1)
+		return gp.NewPixel('.', gp.ColorLightGoldenRod1)
 	case 'h':
-		return ghostplay.NewPixel('-', ghostplay.ColorLightGoldenRod1)
+		return gp.NewPixel('-', gp.ColorLightGoldenRod1)
 	case 'k':
-		return ghostplay.NewPixel(':', ghostplay.ColorLightGoldenRod1)
+		return gp.NewPixel(':', gp.ColorLightGoldenRod1)
 	case 'n':
-		return ghostplay.NewPixel('_', ghostplay.ColorLightGoldenRod1)
+		return gp.NewPixel('_', gp.ColorLightGoldenRod1)
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorDarkBlue)
+		return gp.NewPixel(ch, gp.ColorDarkBlue)
 	}
 })

@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Telescope is a telescope, 40x26. The art is from https://www.asciiart.eu.
-var Telescope = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Telescope = gp.ImageFromLines(gp.ArtLines(`
           |             ______
           |          ,'"       "-._
           |        ,'              "-._ _._
@@ -60,6 +60,6 @@ var Telescope = ghostplay.ImageFromLines(ghostplay.ArtLines(`
           |       `+"`"+`.          _,-'
           |         `+"`"+`.   __,'"
           |           `+"`"+`'"
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorGreen)
+    `), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorGreen)
 })

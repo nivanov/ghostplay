@@ -21,7 +21,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -39,18 +39,18 @@ import (
 */
 
 func TestSlideShimmerLogo(t *testing.T) {
-	color := ghostplay.NewColor(200, 100, 50)
+	color := gp.NewColor(200, 100, 50)
 	logo := newSlideShimmerLogo(SlideShimmerLogoOptions{
 		BgPx:        bgPx,
-		Colors:      []ghostplay.Color{color},
+		Colors:      []gp.Color{color},
 		NextScene:   "next",
-		SlideIn:     10 * ghostplay.FrameTime,
-		SlideOut:    5 * ghostplay.FrameTime,
+		SlideIn:     10 * gp.FrameTime,
+		SlideOut:    5 * gp.FrameTime,
 		SlideOutDir: shaders.SlideRightToLeft,
 	})
 	ctx := &testContext{}
 	// left and right are the colors of the first and the last letter of the logo.
-	colors := func() (left, right ghostplay.Color) {
+	colors := func() (left, right gp.Color) {
 		r := logo.Rect()
 		return ctx.canvas.ZPixel(r.X, r.Y).Px.Fg, ctx.canvas.ZPixel(r.XMax(), r.Y+3).Px.Fg
 	}
@@ -58,7 +58,7 @@ func TestSlideShimmerLogo(t *testing.T) {
 		if len(ctx.switched) != 0 {
 			t.Fatalf("the scene was switched before frame %d", i)
 		}
-		ctx.play(logo, ghostplay.MustDim(100, 40))
+		ctx.play(logo, gp.MustDim(100, 40))
 		left, right := colors()
 		switch i {
 		case 0:
@@ -78,20 +78,20 @@ func TestSlideShimmerLogo(t *testing.T) {
 
 func TestSlideShimmerLogoDefaults(t *testing.T) {
 	logo := newSlideShimmerLogo(SlideShimmerLogoOptions{
-		BgPx: bgPx, Colors: ghostplay.ColorsX11Reds, NextScene: "next",
+		BgPx: bgPx, Colors: gp.ColorsX11Reds, NextScene: "next",
 	})
 	ctx := &testContext{}
 	for len(ctx.switched) == 0 && ctx.frame < 1000 {
-		ctx.play(logo, ghostplay.MustDim(100, 40))
+		ctx.play(logo, gp.MustDim(100, 40))
 	}
-	if want := int64(3*ghostplay.FPS - 1); ctx.frame != want {
+	if want := int64(3*gp.FPS - 1); ctx.frame != want {
 		t.Errorf("the logo is shown for %d frames, want %d", ctx.frame, want)
 	}
 }
 
 func TestNewSlideShimmerLogoScene(t *testing.T) {
 	sc := NewSlideShimmerLogoScene("logo", SlideShimmerLogoOptions{
-		BgPx: bgPx, Colors: ghostplay.ColorsX11Reds, NextScene: "next",
+		BgPx: bgPx, Colors: gp.ColorsX11Reds, NextScene: "next",
 	})
 	if _, ok := sc.Dim(); sc.ID() != "logo" || ok || sc.BgPixel() != bgPx {
 		t.Errorf("got scene %q with a dimension: %t, and background %v", sc.ID(), ok, sc.BgPixel())

@@ -20,7 +20,7 @@ package shaders
 import (
 	"testing"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -36,53 +36,53 @@ import (
                         All rights reserved.
 */
 
-var bgPx = ghostplay.NewPixelBg(' ', ghostplay.NewColor(0, 100, 200), ghostplay.NewColor(80, 0, 0))
+var bgPx = gp.NewPixelBg(' ', gp.NewColor(0, 100, 200), gp.NewColor(80, 0, 0))
 
 // testContext is a context for calling a shader.
 type testContext struct {
-	ghostplay.SceneObjectContext
-	canvas *ghostplay.Canvas
-	camera ghostplay.Rect
+	gp.SceneObjectContext
+	canvas *gp.Canvas
+	camera gp.Rect
 	frame  int64
 	hidden bool
 }
 
-func (c *testContext) Canvas() *ghostplay.Canvas   { return c.canvas }
-func (c *testContext) CameraFrame() ghostplay.Rect { return c.camera }
-func (c *testContext) Frame() int64                { return c.frame }
-func (c *testContext) IsVisible() bool             { return !c.hidden }
+func (c *testContext) Canvas() *gp.Canvas   { return c.canvas }
+func (c *testContext) CameraFrame() gp.Rect { return c.camera }
+func (c *testContext) Frame() int64         { return c.frame }
+func (c *testContext) IsVisible() bool      { return !c.hidden }
 
 // draw starts a new frame with a 4x2 canvas filled with px at z-index 1. The camera frame is the
 // left half.
-func (c *testContext) draw(px ghostplay.Pixel) {
-	c.canvas = ghostplay.NewCanvas(ghostplay.MustDim(4, 2), bgPx)
-	c.canvas.FillRect(c.canvas.Rect(), 1, ghostplay.SolidPixel(px))
-	c.camera = ghostplay.NewRect(0, 0, ghostplay.MustDim(2, 2))
+func (c *testContext) draw(px gp.Pixel) {
+	c.canvas = gp.NewCanvas(gp.MustDim(4, 2), bgPx)
+	c.canvas.FillRect(c.canvas.Rect(), 1, gp.SolidPixel(px))
+	c.camera = gp.NewRect(0, 0, gp.MustDim(2, 2))
 	c.frame++
 }
 
 func TestFadeInShader(t *testing.T) {
-	to := ghostplay.NewPixelBg('x', ghostplay.NewColor(200, 100, 0), ghostplay.NewColor(0, 40, 80)).WithTag(7)
+	to := gp.NewPixelBg('x', gp.NewColor(200, 100, 0), gp.NewColor(0, 40, 80)).WithTag(7)
 	finished := 0
-	var sh ghostplay.Shader = NewFadeInShader(ghostplay.DurationShaderOptions{
-		Duration:  4 * ghostplay.FrameTime,
+	var sh gp.Shader = NewFadeInShader(gp.DurationShaderOptions{
+		Duration:  4 * gp.FrameTime,
 		BgPx:      bgPx,
 		AutoStart: true,
-		OnFinish:  func(ghostplay.SceneObjectContext) { finished++ },
+		OnFinish:  func(gp.SceneObjectContext) { finished++ },
 	})
-	px := func(fg, bg ghostplay.Color) ghostplay.Pixel { return ghostplay.NewPixelBg('x', fg, bg).WithTag(7) }
-	want := []ghostplay.Pixel{
-		px(ghostplay.NewColor(0, 100, 200), ghostplay.NewColor(80, 0, 0)),
-		px(ghostplay.NewColor(50, 100, 150), ghostplay.NewColor(60, 10, 20)),
-		px(ghostplay.NewColor(100, 100, 100), ghostplay.NewColor(40, 20, 40)),
-		px(ghostplay.NewColor(150, 100, 50), ghostplay.NewColor(20, 30, 60)),
+	px := func(fg, bg gp.Color) gp.Pixel { return gp.NewPixelBg('x', fg, bg).WithTag(7) }
+	want := []gp.Pixel{
+		px(gp.NewColor(0, 100, 200), gp.NewColor(80, 0, 0)),
+		px(gp.NewColor(50, 100, 150), gp.NewColor(60, 10, 20)),
+		px(gp.NewColor(100, 100, 100), gp.NewColor(40, 20, 40)),
+		px(gp.NewColor(150, 100, 50), gp.NewColor(20, 30, 60)),
 		to, // Finished.
 	}
 	ctx := &testContext{}
 	for i, want := range want {
 		ctx.draw(to)
 		sh.Render(ctx, ctx.canvas.Rect(), true)
-		if got := ctx.canvas.ZPixel(3, 1); got != (ghostplay.ZPixel{Px: want, Z: 1}) {
+		if got := ctx.canvas.ZPixel(3, 1); got != (gp.ZPixel{Px: want, Z: 1}) {
 			t.Errorf("frame %d: got %v, want %v", i, got, want)
 		}
 	}

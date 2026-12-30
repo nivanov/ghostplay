@@ -41,11 +41,11 @@ import (
 // To move the sprite or to change animations during the game, embed it and define Update, which has
 // to call Update of AnimationSprite too:
 //
-//	type player struct{ *ghostplay.AnimationSprite }
+//	type player struct{ *gp.AnimationSprite }
 //
-//	func (p player) Update(ctx ghostplay.SceneObjectContext) {
+//	func (p player) Update(ctx gp.SceneObjectContext) {
 //		p.AnimationSprite.Update(ctx)
-//		if ctx.IsKeyPressed(ghostplay.KeyRight) {
+//		if ctx.IsKeyPressed(gp.KeyRight) {
 //			p.ChangeNow("walk")
 //			p.SetX(p.X() + 1)
 //		} else {

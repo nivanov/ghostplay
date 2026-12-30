@@ -118,7 +118,7 @@ func NewTimeBasedAnimation(id string, loop AnimationLoop, frames ...TimedImage) 
 //
 //	frames, err := ani.Dancer.TrimBg().Split(6, 4)
 //	...
-//	dance := ghostplay.NewFilmStrip("dance", 200*time.Millisecond, ghostplay.LoopForward, frames...)
+//	dance := gp.NewFilmStrip("dance", 200*time.Millisecond, gp.LoopForward, frames...)
 func NewFilmStrip(id string, d time.Duration, loop AnimationLoop, imgs ...*Image) *TimeBasedAnimation {
 	frames := make([]TimedImage, len(imgs))
 	for i, img := range imgs {

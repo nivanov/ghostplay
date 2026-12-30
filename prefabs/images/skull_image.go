@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Skull is a skull, 33x21. The art is by Rowan Crawford.
-var Skull = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Skull = gp.ImageFromLines(gp.ArtLines(`
       |           _,.-----.,_
       |        ,-~           ~-.
       |      ,^___           ___^.
@@ -55,6 +55,6 @@ var Skull = ghostplay.ImageFromLines(ghostplay.ArtLines(`
       |        \               /
       |         \.           ,/
       |           "^-.___,-^"
-      `), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+      `), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorWhite)
 })

@@ -20,7 +20,7 @@ package main
 import (
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/games/palette"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
@@ -40,7 +40,7 @@ import (
 
 // titleScene shows the logo until the player presses Enter.
 type titleScene struct {
-	*ghostplay.BaseScene
+	*gp.BaseScene
 	snd      *audio
 	slideIn  *shaders.SlideInShader
 	slideOut *shaders.SlideOutShader
@@ -48,40 +48,40 @@ type titleScene struct {
 }
 
 func newTitleScene(snd *audio) (*titleScene, error) {
-	logo, err := ghostplay.LoadImage(assets, "pong_logo.xp")
+	logo, err := gp.LoadImage(assets, "pong_logo.xp")
 	if err != nil {
 		return nil, err
 	}
 
 	s := &titleScene{
 		snd: snd,
-		slideIn: shaders.NewSlideInShader(shaders.SlideCentrifugal, ghostplay.DurationShaderOptions{
+		slideIn: shaders.NewSlideInShader(shaders.SlideCentrifugal, gp.DurationShaderOptions{
 			EntireFrame: true,
 			Duration:    3 * time.Second,
 			BgPx:        bgPx,
 		}),
-		slideOut: shaders.NewSlideOutShader(shaders.SlideCentripetal, ghostplay.DurationShaderOptions{
+		slideOut: shaders.NewSlideOutShader(shaders.SlideCentripetal, gp.DurationShaderOptions{
 			EntireFrame: true,
 			Duration:    500 * time.Millisecond,
 			BgPx:        bgPx,
-			OnFinish:    func(ctx ghostplay.SceneObjectContext) { ctx.SwitchScene("play") },
+			OnFinish:    func(ctx gp.SceneObjectContext) { ctx.SwitchScene("play") },
 		}),
 		sparkle: shaders.NewSparkleShader(shaders.SparkleOptions{
 			EntireFrame: true,
 			Colors:      palette.Colors(),
-			Skip:        func(zpx ghostplay.ZPixel, _, _ int) bool { return zpx.Px != bgPx },
+			Skip:        func(zpx gp.ZPixel, _, _ int) bool { return zpx.Px != bgPx },
 		}),
 	}
-	s.BaseScene = ghostplay.NewScene("title", ghostplay.Dim{}, bgPx,
-		ghostplay.NewCenteredImageSprite(logo.TrimBg(), ghostplay.CenterBoth, ghostplay.SpriteOptions{ID: "logo"}),
-		ghostplay.NewOffScreenSprite("", []ghostplay.Shader{s.slideIn, s.slideOut, s.sparkle}),
+	s.BaseScene = gp.NewScene("title", gp.Dim{}, bgPx,
+		gp.NewCenteredImageSprite(logo.TrimBg(), gp.CenterBoth, gp.SpriteOptions{ID: "logo"}),
+		gp.NewOffScreenSprite("", []gp.Shader{s.slideIn, s.slideOut, s.sparkle}),
 		newQuitSprite(),
-		ghostplay.NewKeySprite(func(ghostplay.SceneObjectContext) { s.toggleAudio() }, ghostplay.KeyCtrlA),
-		ghostplay.NewKeySprite(func(ghostplay.SceneObjectContext) {
+		gp.NewKeySprite(func(gp.SceneObjectContext) { s.toggleAudio() }, gp.KeyCtrlA),
+		gp.NewKeySprite(func(gp.SceneObjectContext) {
 			if !s.slideOut.IsActive() {
 				s.slideOut.Start()
 			}
-		}, ghostplay.KeyEnter),
+		}, gp.KeyEnter),
 	)
 	return s, nil
 }

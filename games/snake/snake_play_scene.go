@@ -24,7 +24,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/games/palette"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
 	"github.com/nivanov/ghostplay/prefabs/particles"
@@ -51,10 +51,10 @@ const (
 )
 
 var (
-	borderPx = ghostplay.NewPixelBg(' ', palette.C1, palette.C1)
-	scorePx  = ghostplay.NewPixelBg(' ', palette.C2, palette.C2)
-	bodyPx   = ghostplay.NewPixelBg(' ', palette.C3, palette.C3)
-	headPx   = ghostplay.NewPixelBg(' ', palette.C4, palette.C4)
+	borderPx = gp.NewPixelBg(' ', palette.C1, palette.C1)
+	scorePx  = gp.NewPixelBg(' ', palette.C2, palette.C2)
+	bodyPx   = gp.NewPixelBg(' ', palette.C3, palette.C3)
+	headPx   = gp.NewPixelBg(' ', palette.C4, palette.C4)
 
 	yelps = []string{"Yam", "Tasty", "Num", "Okay", "Nice", "Right", "Bam", "Wow", "Yep", "Yes"}
 
@@ -86,82 +86,82 @@ var (
 	`)
 )
 
-func dialogImage(art string) *ghostplay.Image {
-	return ghostplay.ImageFromLines(ghostplay.ArtLines(art), func(ch rune, _, _ int) ghostplay.Pixel {
+func dialogImage(art string) *gp.Image {
+	return gp.ImageFromLines(gp.ArtLines(art), func(ch rune, _, _ int) gp.Pixel {
 		switch {
 		case ch == '*':
 			return scorePx
 		case unicode.IsLetter(ch) || ch == '/':
-			return ghostplay.NewPixelBg(ch, palette.C4, blueBlack)
+			return gp.NewPixelBg(ch, palette.C4, blueBlack)
 		default:
-			return ghostplay.NewPixelBg(ch, palette.C3, blueBlack)
+			return gp.NewPixelBg(ch, palette.C3, blueBlack)
 		}
 	})
 }
 
-func scoreImage(score int) *ghostplay.Image {
+func scoreImage(score int) *gp.Image {
 	return fonts.ANSIRegular().Render(fmt.Sprintf("SCORE : %d", score), palette.C3).TrimBg()
 }
 
 // playScene is one round of the game. The title scene creates a new one for each round.
 type playScene struct {
-	*ghostplay.BaseScene
+	*gp.BaseScene
 	snd   *audio
 	score int
 	over  bool // Whether the round has ended, with a win or a loss.
 
 	snake    *snake
-	yam      *ghostplay.AnimationSprite
-	confetti *ghostplay.ParticleSprite
-	scoreSpr *ghostplay.ImageSprite
-	won      *ghostplay.CenteredImageSprite
-	lost     *ghostplay.CenteredImageSprite
-	fadeOut  *ghostplay.FadeOutShader
+	yam      *gp.AnimationSprite
+	confetti *gp.ParticleSprite
+	scoreSpr *gp.ImageSprite
+	won      *gp.CenteredImageSprite
+	lost     *gp.CenteredImageSprite
+	fadeOut  *gp.FadeOutShader
 }
 
-func newPlayScene(dim ghostplay.Dim, snd *audio) *playScene {
+func newPlayScene(dim gp.Dim, snd *audio) *playScene {
 	s := &playScene{
 		snd:  snd,
 		yam:  newYam(),
 		won:  newDialog(wonImg),
 		lost: newDialog(lostImg),
-		fadeOut: ghostplay.NewFadeOutShader(ghostplay.DurationShaderOptions{
+		fadeOut: gp.NewFadeOutShader(gp.DurationShaderOptions{
 			EntireFrame: true,
 			Duration:    500 * time.Millisecond,
 			BgPx:        bgPx,
-			OnFinish:    func(ctx ghostplay.SceneObjectContext) { ctx.DeleteAndSwitchScene("title") },
+			OnFinish:    func(ctx gp.SceneObjectContext) { ctx.DeleteAndSwitchScene("title") },
 		}),
 	}
-	s.confetti = ghostplay.NewParticleSprite([]ghostplay.ParticleEmitter{
+	s.confetti = gp.NewParticleSprite([]gp.ParticleEmitter{
 		particles.NewConfettiEmitter(func() (x, y int) { return s.yam.X(), s.yam.Y() }, 11, particles.ConfettiOptions{
 			MaxAge: 15,
 			Colors: palette.Colors(),
 			BgFg:   blueBlack,
-			Char:   func(int) rune { return ghostplay.Rand([]rune("oO0Xx")) },
+			Char:   func(int) rune { return gp.Rand([]rune("oO0Xx")) },
 		}),
-	}, ghostplay.ParticleSpriteOptions{})
-	s.scoreSpr = ghostplay.NewImageSpriteFunc(scoreImage(0), func(c *ghostplay.Canvas) (x, y int) {
+	}, gp.ParticleSpriteOptions{})
+	s.scoreSpr = gp.NewImageSpriteFunc(scoreImage(0), func(c *gp.Canvas) (x, y int) {
 		return (c.Width() - s.scoreSpr.Image().Width()) / 2, 0
-	}, ghostplay.SpriteOptions{Z: 1})
+	}, gp.SpriteOptions{Z: 1})
 
 	// The field is inside the border, which is 2 columns wide and 1 row high. The score is above it.
 	scoreH := s.scoreSpr.Image().Height()
-	field := ghostplay.RectFromPoints(
-		ghostplay.Int2{X: 2, Y: scoreH + 1}, ghostplay.Int2{X: dim.Width() - 3, Y: dim.Height() - 2},
+	field := gp.RectFromPoints(
+		gp.Int2{X: 2, Y: scoreH + 1}, gp.Int2{X: dim.Width() - 3, Y: dim.Height() - 2},
 	)
 	s.snake = newSnake(s, dim, field)
 	s.dropYam()
 
-	fadeIn := shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    500 * time.Millisecond,
 		BgPx:        bgPx,
 		AutoStart:   true,
 	})
-	s.BaseScene = ghostplay.NewScene("play", dim, bgPx,
-		ghostplay.NewOffScreenSprite("", []ghostplay.Shader{fadeIn, s.fadeOut}),
+	s.BaseScene = gp.NewScene("play", dim, bgPx,
+		gp.NewOffScreenSprite("", []gp.Shader{fadeIn, s.fadeOut}),
 		newQuitSprite(),
-		ghostplay.NewKeySprite(func(ghostplay.SceneObjectContext) { s.toggleAudio() }, ghostplay.KeyCtrlA),
+		gp.NewKeySprite(func(gp.SceneObjectContext) { s.toggleAudio() }, gp.KeyCtrlA),
 		s.scoreSpr,
 		newBorder(scoreH),
 		s.snake,
@@ -173,15 +173,15 @@ func newPlayScene(dim ghostplay.Dim, snd *audio) *playScene {
 	return s
 }
 
-func newYam() *ghostplay.AnimationSprite {
-	var imgs []*ghostplay.Image
+func newYam() *gp.AnimationSprite {
+	var imgs []*gp.Image
 	for _, art := range []string{"oO", "OO", "Oo", "oo"} {
-		imgs = append(imgs, ghostplay.ImageFromPixels(ghostplay.StyledString(art, palette.C1)))
+		imgs = append(imgs, gp.ImageFromPixels(gp.StyledString(art, palette.C1)))
 	}
-	return ghostplay.NewAnimationSprite([]ghostplay.Animation{
-		ghostplay.NewFilmStrip("yam", 150*time.Millisecond, ghostplay.LoopForward, imgs...),
-	}, "yam", ghostplay.SpriteOptions{
-		Shaders: []ghostplay.Shader{shaders.NewShimmerShader(shaders.ShimmerOptions{
+	return gp.NewAnimationSprite([]gp.Animation{
+		gp.NewFilmStrip("yam", 150*time.Millisecond, gp.LoopForward, imgs...),
+	}, "yam", gp.SpriteOptions{
+		Shaders: []gp.Shader{shaders.NewShimmerShader(shaders.ShimmerOptions{
 			Colors:    palette.Colors(),
 			KeyFrame:  7,
 			AutoStart: true,
@@ -190,33 +190,33 @@ func newYam() *ghostplay.AnimationSprite {
 }
 
 // newDialog returns a hidden sprite for the end of the round. It slides in when it is shown.
-func newDialog(img *ghostplay.Image) *ghostplay.CenteredImageSprite {
-	slideIn := shaders.NewSlideInShader(shaders.SlideLeftToRight, ghostplay.DurationShaderOptions{
+func newDialog(img *gp.Image) *gp.CenteredImageSprite {
+	slideIn := shaders.NewSlideInShader(shaders.SlideLeftToRight, gp.DurationShaderOptions{
 		Duration:  time.Second,
 		BgPx:      bgPx,
-		Balance:   ghostplay.SigmoidBalance,
+		Balance:   gp.SigmoidBalance,
 		AutoStart: true,
 	})
-	spr := ghostplay.NewCenteredImageSprite(img, ghostplay.CenterBoth, ghostplay.SpriteOptions{
+	spr := gp.NewCenteredImageSprite(img, gp.CenterBoth, gp.SpriteOptions{
 		Z:       6,
-		Shaders: []ghostplay.Shader{slideIn},
+		Shaders: []gp.Shader{slideIn},
 	})
 	spr.SetVisible(false)
 	return spr
 }
 
 // newBorder returns a sprite with the background of the score and the border below it.
-func newBorder(scoreH int) *ghostplay.CanvasSprite {
-	return ghostplay.NewCanvasSprite("", func(ctx ghostplay.SceneObjectContext) {
+func newBorder(scoreH int) *gp.CanvasSprite {
+	return gp.NewCanvasSprite("", func(ctx gp.SceneObjectContext) {
 		c := ctx.Canvas()
 		w, h := c.Width(), c.Height()
-		area := ghostplay.RectFromPoints(ghostplay.Int2{Y: scoreH}, ghostplay.Int2{X: w - 1, Y: h - 1})
-		px := ghostplay.SolidPixel(borderPx)
+		area := gp.RectFromPoints(gp.Int2{Y: scoreH}, gp.Int2{X: w - 1, Y: h - 1})
+		px := gp.SolidPixel(borderPx)
 		c.DrawRect(area, 1, px)
 		for _, x := range []int{1, w - 2} { // The sides are 2 columns wide.
-			c.DrawLine(ghostplay.Int2{X: x, Y: scoreH}, ghostplay.Int2{X: x, Y: h - 1}, 1, px)
+			c.DrawLine(gp.Int2{X: x, Y: scoreH}, gp.Int2{X: x, Y: h - 1}, 1, px)
 		}
-		c.FillRect(ghostplay.NewRect(0, 0, ghostplay.MustDim(w, scoreH)), 1, ghostplay.SolidPixel(scorePx))
+		c.FillRect(gp.NewRect(0, 0, gp.MustDim(w, scoreH)), 1, gp.SolidPixel(scorePx))
 	}, nil)
 }
 
@@ -231,7 +231,7 @@ func (s *playScene) OnDeactivate() { s.stopAudio() }
 func (s *playScene) startMusic() { s.snd.music.Loop(2 * time.Second) }
 
 func (s *playScene) stopAudio() {
-	for _, snd := range []*ghostplay.Sound{s.snd.music, s.snd.yam, s.snd.won, s.snd.lost} {
+	for _, snd := range []*gp.Sound{s.snd.music, s.snd.yam, s.snd.won, s.snd.lost} {
 		snd.Stop(0)
 	}
 }
@@ -248,24 +248,24 @@ func (s *playScene) toggleAudio() {
 // dropYam moves the yam to a random position in the field.
 func (s *playScene) dropYam() {
 	f := s.snake.field
-	s.yam.SetXY(ghostplay.RandInt(f.X, f.XMax()-2), ghostplay.RandInt(f.Y, f.YMax()))
+	s.yam.SetXY(gp.RandInt(f.X, f.XMax()-2), gp.RandInt(f.Y, f.YMax()))
 }
 
 // eatYam adds a point. It returns false if this was the last yam.
-func (s *playScene) eatYam(ctx ghostplay.SceneObjectContext) bool {
+func (s *playScene) eatYam(ctx gp.SceneObjectContext) bool {
 	s.score++
 	s.scoreSpr.SetImage(scoreImage(s.score))
 	if s.snd.on {
 		s.snd.yam.Replay(0)
 	}
 
-	img := fonts.Chunky().Render(ghostplay.Rand(yelps)+"!", ghostplay.Rand(palette.Colors()))
+	img := fonts.Chunky().Render(gp.Rand(yelps)+"!", gp.Rand(palette.Colors()))
 	c := ctx.Canvas()
-	ctx.AddObject(ghostplay.NewBubbleSprite(img, ghostplay.BubbleOptions{
-		DY:       func(ghostplay.SceneObjectContext) float32 { return -0.3 },
+	ctx.AddObject(gp.NewBubbleSprite(img, gp.BubbleOptions{
+		DY:       func(gp.SceneObjectContext) float32 { return -0.3 },
 		BgPx:     bgPx,
 		Duration: time.Second,
-	}, ghostplay.SpriteOptions{
+	}, gp.SpriteOptions{
 		// Make sure that it fits on the screen.
 		X: min(s.yam.X(), c.Width()-img.Width()-3),
 		Y: min(s.yam.Y(), c.Height()-img.Height()-2),
@@ -283,7 +283,7 @@ func (s *playScene) eatYam(ctx ghostplay.SceneObjectContext) bool {
 	return !won
 }
 
-func (s *playScene) endRound(dialog *ghostplay.CenteredImageSprite, snd *ghostplay.Sound) {
+func (s *playScene) endRound(dialog *gp.CenteredImageSprite, snd *gp.Sound) {
 	s.over = true
 	dialog.SetVisible(true)
 	s.yam.SetVisible(false)
@@ -296,31 +296,31 @@ func (s *playScene) endRound(dialog *ghostplay.CenteredImageSprite, snd *ghostpl
 // snake is the sprite of the snake. It moves in cells that are 2 columns wide and 1 row high, so that
 // they look like squares.
 type snake struct {
-	*ghostplay.CanvasSprite
+	*gp.CanvasSprite
 	scene  *playScene
-	field  ghostplay.Rect   // Where the snake can move, in characters.
-	cells  []ghostplay.Int2 // From the head to the tail.
-	x, y   float32          // Exact position of the head.
-	dx, dy float32          // How far the head moves on each frame. One of them is 0.
+	field  gp.Rect   // Where the snake can move, in characters.
+	cells  []gp.Int2 // From the head to the tail.
+	x, y   float32   // Exact position of the head.
+	dx, dy float32   // How far the head moves on each frame. One of them is 0.
 	speed  float32
 	ateYam bool // Whether the snake grows on its next step.
 	dead   bool
 }
 
 // newSnake returns a snake in the center that moves right or down.
-func newSnake(scene *playScene, dim ghostplay.Dim, field ghostplay.Rect) *snake {
+func newSnake(scene *playScene, dim gp.Dim, field gp.Rect) *snake {
 	s := &snake{
-		CanvasSprite: ghostplay.NewCanvasSprite("snake", nil, nil),
+		CanvasSprite: gp.NewCanvasSprite("snake", nil, nil),
 		scene:        scene,
 		field:        field,
 		speed:        initSpeed,
 	}
 	x, y := (dim.Width()-1)/2/2, (dim.Height()-1)/2
 	for i := 5; i >= 0; i-- {
-		s.cells = append(s.cells, ghostplay.Int2{X: x + i, Y: y})
+		s.cells = append(s.cells, gp.Int2{X: x + i, Y: y})
 	}
 	s.x, s.y = float32(s.cells[0].X), float32(s.cells[0].Y)
-	if ghostplay.CoinFlip() {
+	if gp.CoinFlip() {
 		s.dx = s.speed
 	} else {
 		s.dy = s.speed
@@ -328,12 +328,12 @@ func newSnake(scene *playScene, dim ghostplay.Dim, field ghostplay.Rect) *snake 
 	return s
 }
 
-func (s *snake) Update(ctx ghostplay.SceneObjectContext) {
+func (s *snake) Update(ctx gp.SceneObjectContext) {
 	s.CanvasSprite.Update(ctx)
 	sc := s.scene
 	switch {
 	case sc.over:
-		if ctx.IsKeyPressed(ghostplay.KeySpace) && !sc.fadeOut.IsActive() {
+		if ctx.IsKeyPressed(gp.KeySpace) && !sc.fadeOut.IsActive() {
 			sc.snd.won.Stop(500 * time.Millisecond)
 			sc.snd.lost.Stop(500 * time.Millisecond)
 			sc.fadeOut.Start()
@@ -357,7 +357,7 @@ func (s *snake) hasCrashed() bool {
 	return x < s.field.X-1 || x > s.field.XMax()-1 || y < s.field.Y || y > s.field.YMax()
 }
 
-func (s *snake) move(ctx ghostplay.SceneObjectContext) {
+func (s *snake) move(ctx gp.SceneObjectContext) {
 	s.x += s.dx
 	s.y += s.dy
 	head, yam := s.cells[0], s.scene.yam
@@ -367,7 +367,7 @@ func (s *snake) move(ctx ghostplay.SceneObjectContext) {
 			s.ateYam = true
 		}
 	}
-	next := ghostplay.Int2{X: round(s.x), Y: round(s.y)}
+	next := gp.Int2{X: round(s.x), Y: round(s.y)}
 	if next == head {
 		return
 	}
@@ -379,43 +379,43 @@ func (s *snake) move(ctx ghostplay.SceneObjectContext) {
 }
 
 // turn turns the snake if the player has pressed a key. It can't go back.
-func (s *snake) turn(ctx ghostplay.SceneObjectContext) {
+func (s *snake) turn(ctx gp.SceneObjectContext) {
 	ev, ok := ctx.KeyboardEvent()
 	if !ok {
 		return
 	}
 	switch ev.Key {
-	case ghostplay.KeyLoW, ghostplay.KeyUp:
+	case gp.KeyLoW, gp.KeyUp:
 		if s.dy == 0 {
 			s.dx, s.dy = 0, -s.speed
 		}
-	case ghostplay.KeyLoS, ghostplay.KeyDown:
+	case gp.KeyLoS, gp.KeyDown:
 		if s.dy == 0 {
 			s.dx, s.dy = 0, s.speed
 		}
-	case ghostplay.KeyLoA, ghostplay.KeyLeft:
+	case gp.KeyLoA, gp.KeyLeft:
 		if s.dx == 0 {
 			s.dx, s.dy = -s.speed, 0
 		}
-	case ghostplay.KeyLoD, ghostplay.KeyRight:
+	case gp.KeyLoD, gp.KeyRight:
 		if s.dx == 0 {
 			s.dx, s.dy = s.speed, 0
 		}
 	}
 }
 
-func (s *snake) Render(ctx ghostplay.SceneObjectContext) {
+func (s *snake) Render(ctx gp.SceneObjectContext) {
 	head, body := headPx, bodyPx
 	if s.dead {
-		head = head.WithChar('8').WithFg(ghostplay.ColorBlack)
-		body = body.WithChar('X').WithFg(ghostplay.ColorBlack)
+		head = head.WithChar('8').WithFg(gp.ColorBlack)
+		body = body.WithChar('X').WithFg(gp.ColorBlack)
 	}
 	for i, cell := range s.cells {
 		px := body
 		if i == 0 {
 			px = head
 		}
-		ctx.Canvas().DrawPixels([]ghostplay.Pixel{px, px}, cell.X*2, cell.Y, 2)
+		ctx.Canvas().DrawPixels([]gp.Pixel{px, px}, cell.X*2, cell.Y, 2)
 	}
 }
 

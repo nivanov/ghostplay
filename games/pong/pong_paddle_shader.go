@@ -20,7 +20,7 @@ package main
 import (
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/games/palette"
 )
 
@@ -44,12 +44,12 @@ type paddleShader struct {
 }
 
 // start starts the effect.
-func (s *paddleShader) start(ctx ghostplay.SceneObjectContext) {
+func (s *paddleShader) start(ctx gp.SceneObjectContext) {
 	s.started = ctx.FrameStart()
 	s.active = true
 }
 
-func (s *paddleShader) Render(ctx ghostplay.SceneObjectContext, objRect ghostplay.Rect, _ bool) {
+func (s *paddleShader) Render(ctx gp.SceneObjectContext, objRect gp.Rect, _ bool) {
 	if s.active && ctx.FrameStart().Sub(s.started) > 250*time.Millisecond {
 		s.active = false
 	}

@@ -25,7 +25,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/games/palette"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
 	"github.com/nivanov/ghostplay/prefabs/particles"
@@ -71,10 +71,10 @@ func init() {
 }
 
 var (
-	ballImg = ghostplay.ImageFromLines([]string{
+	ballImg = gp.ImageFromLines([]string{
 		" _ ",
 		"(_)",
-	}, func(ch rune, _, _ int) ghostplay.Pixel { return ghostplay.NewPixel(ch, palette.C1) }).TrimBg()
+	}, func(ch rune, _, _ int) gp.Pixel { return gp.NewPixel(ch, palette.C1) }).TrimBg()
 
 	serveImg = dialogImage(`
 		|+------------------------------+
@@ -119,28 +119,28 @@ var (
 
 // dialogImage returns the image of a dialog. A '+' is a corner, and a '&' is drawn as a '+' in the
 // color of the text.
-func dialogImage(art string) *ghostplay.Image {
-	return ghostplay.ImageFromLines(ghostplay.ArtLines(art), func(ch rune, _, _ int) ghostplay.Pixel {
+func dialogImage(art string) *gp.Image {
+	return gp.ImageFromLines(gp.ArtLines(art), func(ch rune, _, _ int) gp.Pixel {
 		switch {
 		case unicode.IsLetter(ch):
-			return ghostplay.NewPixel(ch, palette.C4)
+			return gp.NewPixel(ch, palette.C4)
 		case ch == '+':
-			return ghostplay.NewPixel(ch, palette.C1)
+			return gp.NewPixel(ch, palette.C1)
 		case ch == '&':
-			return ghostplay.NewPixel('+', palette.C4)
+			return gp.NewPixel('+', palette.C4)
 		default:
-			return ghostplay.NewPixel(ch, palette.C2)
+			return gp.NewPixel(ch, palette.C2)
 		}
 	}).TrimBg()
 }
 
-func scoreImage(score int) *ghostplay.Image {
+func scoreImage(score int) *gp.Image {
 	return fonts.Big().Render(strconv.Itoa(score), palette.C4).TrimBg()
 }
 
 // playScene is the game. It starts over each time it is activated.
 type playScene struct {
-	*ghostplay.BaseScene
+	*gp.BaseScene
 	snd     *audio
 	speeds  speeds
 	playing bool // Whether the ball is moving. If not, the player has to serve, or the game is over.
@@ -148,7 +148,7 @@ type playScene struct {
 
 	player, npc      *paddle
 	ball             *ball
-	boost            *ghostplay.ImageSprite // Announces a boost.
+	boost            *gp.ImageSprite // Announces a boost.
 	serve, won, lost *dialog
 }
 
@@ -159,45 +159,45 @@ func newPlayScene(snd *audio) *playScene {
 		won:   newDialog(wonImg),
 		lost:  newDialog(lostImg),
 	}
-	s.player = newPaddle(s, "player", palette.C5, playerMove, func(c *ghostplay.Canvas, img *ghostplay.Image) int {
+	s.player = newPaddle(s, "player", palette.C5, playerMove, func(c *gp.Canvas, img *gp.Image) int {
 		return (c.Width() - img.Width()) / 4
 	})
-	s.npc = newPaddle(s, "npc", palette.C3, s.npcMove, func(c *ghostplay.Canvas, img *ghostplay.Image) int {
+	s.npc = newPaddle(s, "npc", palette.C3, s.npcMove, func(c *gp.Canvas, img *gp.Image) int {
 		return c.Width() - img.Width() - (c.Width()/4 - 1)
 	})
 	s.ball = newBall(s)
 
 	boostImg := fonts.Rectangles().Render("boost", palette.C1).TrimBg()
-	s.boost = ghostplay.NewImageSpriteFunc(boostImg, func(c *ghostplay.Canvas) (x, y int) {
+	s.boost = gp.NewImageSpriteFunc(boostImg, func(c *gp.Canvas) (x, y int) {
 		return (c.Width() - boostImg.Width()) / 2, c.Height() - boostImg.Height() - 2
-	}, ghostplay.SpriteOptions{
+	}, gp.SpriteOptions{
 		ID: "boost",
 		Z:  boostZ,
-		Shaders: []ghostplay.Shader{shaders.NewShimmerShader(shaders.ShimmerOptions{
+		Shaders: []gp.Shader{shaders.NewShimmerShader(shaders.ShimmerOptions{
 			Colors:    palette.Colors(),
 			KeyFrame:  2,
 			AutoStart: true,
-			Skip: func(zpx ghostplay.ZPixel, _, _ int) bool {
+			Skip: func(zpx gp.ZPixel, _, _ int) bool {
 				return zpx.Z != boostZ || zpx.Px.Char == bgPx.Char || zpx.Px.Char == ' '
 			},
 		})},
 	})
 
-	net := ghostplay.NewCanvasSprite("net", func(ctx ghostplay.SceneObjectContext) {
+	net := gp.NewCanvasSprite("net", func(ctx gp.SceneObjectContext) {
 		c := ctx.Canvas()
 		x := c.Width() / 2
-		px := ghostplay.SolidPixel(ghostplay.NewPixel('|', palette.C2))
-		c.DrawLine(ghostplay.Int2{X: x}, ghostplay.Int2{X: x, Y: c.Height() - 1}, 5, px)
+		px := gp.SolidPixel(gp.NewPixel('|', palette.C2))
+		c.DrawLine(gp.Int2{X: x}, gp.Int2{X: x, Y: c.Height() - 1}, 5, px)
 	}, nil)
-	fadeIn := shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    time.Second,
 		BgPx:        bgPx,
 		AutoStart:   true,
 	})
-	s.BaseScene = ghostplay.NewScene("play", ghostplay.Dim{}, bgPx,
+	s.BaseScene = gp.NewScene("play", gp.Dim{}, bgPx,
 		newQuitSprite(),
-		ghostplay.NewKeySprite(func(ghostplay.SceneObjectContext) { s.toggleAudio() }, ghostplay.KeyCtrlA),
+		gp.NewKeySprite(func(gp.SceneObjectContext) { s.toggleAudio() }, gp.KeyCtrlA),
 		s.player.scoreSpr,
 		s.npc.scoreSpr,
 		s.player.confetti,
@@ -207,11 +207,11 @@ func newPlayScene(snd *audio) *playScene {
 		s.player,
 		s.ball,
 		s.boost,
-		ghostplay.NewUpdateSprite(s.control),
+		gp.NewUpdateSprite(s.control),
 		s.serve,
 		s.lost,
 		s.won,
-		ghostplay.NewOffScreenSprite("", []ghostplay.Shader{fadeIn}),
+		gp.NewOffScreenSprite("", []gp.Shader{fadeIn}),
 	)
 	return s
 }
@@ -236,7 +236,7 @@ func (s *playScene) startMusic() { s.snd.music.Loop(2 * time.Second) }
 
 func (s *playScene) stopAudio() {
 	a := s.snd
-	for _, snd := range []*ghostplay.Sound{a.music, a.paddle, a.wall, a.miss, a.boost, a.won, a.lost} {
+	for _, snd := range []*gp.Sound{a.music, a.paddle, a.wall, a.miss, a.boost, a.won, a.lost} {
 		snd.Stop(0)
 	}
 }
@@ -251,8 +251,8 @@ func (s *playScene) toggleAudio() {
 }
 
 // control waits for Space while the ball is not moving.
-func (s *playScene) control(ctx ghostplay.SceneObjectContext) {
-	space := ctx.IsKeyPressed(ghostplay.KeySpace)
+func (s *playScene) control(ctx gp.SceneObjectContext) {
+	space := ctx.IsKeyPressed(gp.KeySpace)
 	switch {
 	case s.playing:
 	case s.over:
@@ -316,7 +316,7 @@ func (s *playScene) addPoint(p *paddle) {
 }
 
 // playerMove returns how many rows the player moves the paddle on this frame.
-func playerMove(ctx ghostplay.SceneObjectContext) float64 {
+func playerMove(ctx gp.SceneObjectContext) float64 {
 	ev, ok := ctx.KeyboardEvent()
 	if !ok {
 		return 0
@@ -326,9 +326,9 @@ func playerMove(ctx ghostplay.SceneObjectContext) float64 {
 		dy = playerSpeed
 	}
 	switch ev.Key {
-	case ghostplay.KeyLoW, ghostplay.KeyUp:
+	case gp.KeyLoW, gp.KeyUp:
 		return -dy
-	case ghostplay.KeyLoS, ghostplay.KeyDown:
+	case gp.KeyLoS, gp.KeyDown:
 		return dy
 	default:
 		return 0
@@ -337,7 +337,7 @@ func playerMove(ctx ghostplay.SceneObjectContext) float64 {
 
 // npcMove returns how many rows the computer moves its paddle on this frame. It follows the ball, but
 // sometimes it is too slow.
-func (s *playScene) npcMove(ghostplay.SceneObjectContext) float64 {
+func (s *playScene) npcMove(gp.SceneObjectContext) float64 {
 	if rand.Float64() >= npcReactChance {
 		return 0
 	}
@@ -354,33 +354,33 @@ func (s *playScene) npcMove(ghostplay.SceneObjectContext) float64 {
 
 // paddle is the paddle of the player or of the computer, with its score.
 type paddle struct {
-	*ghostplay.ImageSprite
+	*gp.ImageSprite
 	scene *playScene
-	y     float64                                        // Exact position.
-	move  func(ctx ghostplay.SceneObjectContext) float64 // Returns how many rows it moves.
+	y     float64                                 // Exact position.
+	move  func(ctx gp.SceneObjectContext) float64 // Returns how many rows it moves.
 	flash *paddleShader
 
 	score    int
-	scoreSpr *ghostplay.ImageSprite
-	confetti *ghostplay.ParticleSprite // For a new point.
+	scoreSpr *gp.ImageSprite
+	confetti *gp.ParticleSprite // For a new point.
 }
 
 // newPaddle returns a paddle. scoreX returns the x-coordinate of its score.
 func newPaddle(
-	scene *playScene, id string, color ghostplay.Color, move func(ghostplay.SceneObjectContext) float64,
-	scoreX func(*ghostplay.Canvas, *ghostplay.Image) int,
+	scene *playScene, id string, color gp.Color, move func(gp.SceneObjectContext) float64,
+	scoreX func(*gp.Canvas, *gp.Image) int,
 ) *paddle {
-	px := ghostplay.NewPixelBg(' ', ghostplay.ColorBlack, color)
-	img := ghostplay.ImageFromLines([]string{"X", "X", "X", "X", "X"}, func(rune, int, int) ghostplay.Pixel { return px })
+	px := gp.NewPixelBg(' ', gp.ColorBlack, color)
+	img := gp.ImageFromLines([]string{"X", "X", "X", "X", "X"}, func(rune, int, int) gp.Pixel { return px })
 	p := &paddle{scene: scene, move: move, flash: &paddleShader{}}
-	p.ImageSprite = ghostplay.NewImageSprite(img, ghostplay.SpriteOptions{
+	p.ImageSprite = gp.NewImageSprite(img, gp.SpriteOptions{
 		ID:      id,
-		Shaders: []ghostplay.Shader{p.flash},
+		Shaders: []gp.Shader{p.flash},
 	})
-	p.scoreSpr = ghostplay.NewImageSpriteFunc(scoreImage(0), func(c *ghostplay.Canvas) (x, y int) {
+	p.scoreSpr = gp.NewImageSpriteFunc(scoreImage(0), func(c *gp.Canvas) (x, y int) {
 		return scoreX(c, p.scoreSpr.Image()), 0
-	}, ghostplay.SpriteOptions{})
-	p.confetti = ghostplay.NewParticleSprite([]ghostplay.ParticleEmitter{
+	}, gp.SpriteOptions{})
+	p.confetti = gp.NewParticleSprite([]gp.ParticleEmitter{
 		particles.NewConfettiEmitter(func() (x, y int) {
 			r := p.scoreSpr.Rect()
 			return r.CenterX(), r.Height() / 2
@@ -388,10 +388,10 @@ func newPaddle(
 			MaxAge: 15,
 			Colors: palette.Colors(),
 			BgFg:   bgPx.Fg,
-			Char:   func(int) rune { return ghostplay.RandDigit() },
+			Char:   func(int) rune { return gp.RandDigit() },
 			Z:      1,
 		}),
-	}, ghostplay.ParticleSpriteOptions{})
+	}, gp.ParticleSpriteOptions{})
 	return p
 }
 
@@ -400,7 +400,7 @@ func (p *paddle) setScore(score int) {
 	p.scoreSpr.SetImage(scoreImage(score))
 }
 
-func (p *paddle) Update(ctx ghostplay.SceneObjectContext) {
+func (p *paddle) Update(ctx gp.SceneObjectContext) {
 	c, img := ctx.Canvas(), p.Image()
 	if p == p.scene.npc {
 		p.SetX(c.Width() - img.Width()) // The size of the terminal can change.
@@ -433,7 +433,7 @@ func (p *paddle) hitsWithEdge(y float64) bool {
 
 // ball is the sprite of the ball.
 type ball struct {
-	*ghostplay.ImageSprite
+	*gp.ImageSprite
 	scene *playScene
 	x, y  float64 // Exact position. It can be outside the screen.
 	angle int     // Direction in degrees. 0 is to the right and 90 is up.
@@ -445,22 +445,22 @@ func newBall(scene *playScene) *ball {
 	light := shaders.NewFlashlightShader(shaders.FlashlightOptions{
 		Radius:    6,
 		AutoStart: true,
-		Skip:      func(zpx ghostplay.ZPixel, _, _ int) bool { return zpx.Px.Char != bgPx.Char },
+		Skip:      func(zpx gp.ZPixel, _, _ int) bool { return zpx.Px.Char != bgPx.Char },
 	})
-	b.ImageSprite = ghostplay.NewImageSprite(ballImg, ghostplay.SpriteOptions{
+	b.ImageSprite = gp.NewImageSprite(ballImg, gp.SpriteOptions{
 		ID:      "ball",
 		Z:       1,
-		Shaders: []ghostplay.Shader{b.boost, light},
+		Shaders: []gp.Shader{b.boost, light},
 	})
 	return b
 }
 
 // randServeAngle returns a direction to the left, up or down.
 func randServeAngle() int {
-	if ghostplay.CoinFlip() {
-		return ghostplay.RandInt(135, 160)
+	if gp.CoinFlip() {
+		return gp.RandInt(135, 160)
 	}
-	return ghostplay.RandInt(200, 225)
+	return gp.RandInt(200, 225)
 }
 
 func (b *ball) moveTo(x, y int) {
@@ -468,7 +468,7 @@ func (b *ball) moveTo(x, y int) {
 	b.x, b.y = float64(x), float64(y)
 }
 
-func (b *ball) Update(ctx ghostplay.SceneObjectContext) {
+func (b *ball) Update(ctx gp.SceneObjectContext) {
 	s := b.scene
 	if !s.playing {
 		return
@@ -503,9 +503,9 @@ func (b *ball) Update(ctx ghostplay.SceneObjectContext) {
 }
 
 // bounceOff sends the ball back from p. x is its new position.
-func (b *ball) bounceOff(ctx ghostplay.SceneObjectContext, p *paddle, x float64) {
+func (b *ball) bounceOff(ctx gp.SceneObjectContext, p *paddle, x float64) {
 	b.x = x
-	b.angle = 180 - b.angle + ghostplay.RandInt(-5, 5)
+	b.angle = 180 - b.angle + gp.RandInt(-5, 5)
 	b.scene.setBoost(p.hitsWithEdge(b.y))
 	b.scene.snd.play(b.scene.snd.paddle)
 	p.flash.start(ctx)
@@ -513,19 +513,19 @@ func (b *ball) bounceOff(ctx ghostplay.SceneObjectContext, p *paddle, x float64)
 
 // dialog is a text in the center that slides in when it is shown. It is hidden at first.
 type dialog struct {
-	*ghostplay.CenteredImageSprite
+	*gp.CenteredImageSprite
 	slideIn *shaders.SlideInShader
 }
 
-func newDialog(img *ghostplay.Image) *dialog {
-	d := &dialog{slideIn: shaders.NewSlideInShader(shaders.SlideCentrifugal, ghostplay.DurationShaderOptions{
+func newDialog(img *gp.Image) *dialog {
+	d := &dialog{slideIn: shaders.NewSlideInShader(shaders.SlideCentrifugal, gp.DurationShaderOptions{
 		Duration: 500 * time.Millisecond,
 		BgPx:     bgPx,
-		Balance:  ghostplay.SigmoidBalance,
+		Balance:  gp.SigmoidBalance,
 	})}
-	d.CenteredImageSprite = ghostplay.NewCenteredImageSprite(img, ghostplay.CenterBoth, ghostplay.SpriteOptions{
+	d.CenteredImageSprite = gp.NewCenteredImageSprite(img, gp.CenterBoth, gp.SpriteOptions{
 		Z:       6,
-		Shaders: []ghostplay.Shader{d.slideIn},
+		Shaders: []gp.Shader{d.slideIn},
 	})
 	d.SetVisible(false)
 	return d

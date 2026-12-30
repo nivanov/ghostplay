@@ -28,7 +28,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
@@ -46,7 +46,7 @@ import (
                         All rights reserved.
 */
 
-var bgPx = ghostplay.NewPixelBg(' ', ghostplay.ColorGray2, ghostplay.ColorBlack)
+var bgPx = gp.NewPixelBg(' ', gp.ColorGray2, gp.ColorBlack)
 
 func main() {
 	if err := run(); err != nil {
@@ -56,14 +56,14 @@ func main() {
 }
 
 func run() error {
-	dim := ghostplay.MustDim(100, 40)
-	eng, err := ghostplay.NewEngine(ghostplay.NewGameInfo("Dialog Example"))
+	dim := gp.MustDim(100, 40)
+	eng, err := gp.NewEngine(gp.NewGameInfo("Dialog Example"))
 	if err != nil {
 		return err
 	}
 	defer eng.Close()
 
-	fadeIn := shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    1500 * time.Millisecond,
 		BgPx:        bgPx,
@@ -73,31 +73,31 @@ func run() error {
 		scenes.NewFadeShimmerLogoScene("logo", scenes.FadeShimmerLogoOptions{
 			Dim:       dim,
 			BgPx:      bgPx,
-			Colors:    []ghostplay.Color{ghostplay.ColorSteelBlue1, ghostplay.ColorLime, ghostplay.ColorOrange1},
+			Colors:    []gp.Color{gp.ColorSteelBlue1, gp.ColorLime, gp.ColorOrange1},
 			NextScene: "scene",
 		}),
-		ghostplay.NewScene("scene", dim, bgPx,
-			ghostplay.NewOffScreenSprite("", []ghostplay.Shader{fadeIn}), // Only for the shader.
+		gp.NewScene("scene", dim, bgPx,
+			gp.NewOffScreenSprite("", []gp.Shader{fadeIn}), // Only for the shader.
 			// Start the dialogs.
-			ghostplay.NewSingletonSprite(start, ghostplay.SingletonOptions{}),
+			gp.NewSingletonSprite(start, gp.SingletonOptions{}),
 			// The text inputs handle Ctrl-C while they have the focus.
-			ghostplay.NewKeySprite(ghostplay.SceneObjectContext.ExitGame, ghostplay.KeyCtrlC),
+			gp.NewKeySprite(gp.SceneObjectContext.ExitGame, gp.KeyCtrlC),
 		),
 	)
 }
 
 // start shows the first dialog, which leads to the other ones.
-func start(ctx ghostplay.SceneObjectContext) {
-	exit := ghostplay.SceneObjectContext.ExitGame
-	showYesNo(ctx, "Login", []string{"Do you want to start login demo?"}, func(ctx ghostplay.SceneObjectContext) {
+func start(ctx gp.SceneObjectContext) {
+	exit := gp.SceneObjectContext.ExitGame
+	showYesNo(ctx, "Login", []string{"Do you want to start login demo?"}, func(ctx gp.SceneObjectContext) {
 		showLogin(ctx,
-			func(ctx ghostplay.SceneObjectContext, username, password string) {
+			func(ctx gp.SceneObjectContext, username, password string) {
 				showConfirm(ctx, "Login", []string{
 					fmt.Sprintf("User entered <@%s@> username and <@%s@> password. ", username, password),
 					"You can click <%[ESC]%> or <%[Enter]%> to exit this example.",
 				}, exit)
 			},
-			func(ctx ghostplay.SceneObjectContext) {
+			func(ctx gp.SceneObjectContext) {
 				showConfirm(ctx, "Login", []string{
 					"Login dialog was cancelled by the user.",
 					"You can click <%[ESC]%> or <%[Enter]%> to exit this example.",

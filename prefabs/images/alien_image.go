@@ -16,10 +16,10 @@
  */
 
 // Package images has ready-made images. Their background is spaces. Use
-// [ghostplay.Image.TrimBg] to make it transparent.
+// [gp.Image.TrimBg] to make it transparent.
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -35,7 +35,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Alien is an alien, 12x7. The art is from https://www.asciiart.eu.
-var Alien = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Alien = gp.ImageFromLines(gp.ArtLines(`
 	|    .  .
 	|     \/
 	|    (@@)
@@ -43,6 +43,6 @@ var Alien = ghostplay.ImageFromLines(ghostplay.ArtLines(`
 	|g/\(=--=)/\e
 	|    //\\
 	|   _|  |_
-`), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorLime)
+`), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorLime)
 })

@@ -16,10 +16,10 @@
  */
 
 // Package ani has ready-made images with the frames of animations. Use
-// [ghostplay.Image.Split] with the size of a frame to get the frames.
+// [gp.Image.Split] with the size of a frame to get the frames.
 package ani
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -37,17 +37,17 @@ import "github.com/nivanov/ghostplay"
 // Macarena2 is a stick figure dancing the Macarena. It has 9 frames of 3x3 side by side.
 // The art is from
 // https://web.archive.org/web/20160912041244/https://www.ludd.ltu.se/~vk/q/asc-anim/macarena.html.
-var Macarena2 = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Macarena2 = gp.ImageFromLines(gp.ArtLines(`
           | o  o  o o   o <o <o> o> o
           |.|.\|.\|///  X  \  | <| <|>
           | /\ >\/< >\ /<  >\/<  >\/<
-        `), func(ch rune, _, y int) ghostplay.Pixel {
+        `), func(ch rune, _, y int) gp.Pixel {
 	switch {
 	case ch == ' ':
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	case y == 2:
-		return ghostplay.NewPixel(ch, ghostplay.ColorDarkOrange3)
+		return gp.NewPixel(ch, gp.ColorDarkOrange3)
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+		return gp.NewPixel(ch, gp.ColorWhite)
 	}
 })

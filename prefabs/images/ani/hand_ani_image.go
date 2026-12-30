@@ -16,10 +16,10 @@
  */
 
 // Package ani has ready-made images with the frames of animations. Use
-// [ghostplay.Image.Split] with the size of a frame to get the frames.
+// [gp.Image.Split] with the size of a frame to get the frames.
 package ani
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -36,7 +36,7 @@ import "github.com/nivanov/ghostplay"
 
 // Hand is a moving hand. It has 8 frames of 25x17 below each other. The art is from
 // https://llizardakaejm.wordpress.com/2015/11/03/various-other-things-p3/.
-var Hand = ghostplay.ImageFromLines([]string{
+var Hand = gp.ImageFromLines([]string{
 	"",
 	"",
 	"               ((\\",
@@ -173,6 +173,6 @@ var Hand = ghostplay.ImageFromLines([]string{
 	"     /       /",
 	"    /       /",
 	"    `--.__,/",
-}, func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+}, func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorWhite)
 })

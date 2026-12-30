@@ -21,7 +21,7 @@ import (
 	"embed"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -43,20 +43,20 @@ var assets embed.FS
 // audio has the sounds of all scenes.
 type audio struct {
 	on     bool // Whether the player wants to hear them.
-	intro  *ghostplay.Sound
-	music  *ghostplay.Sound // A loop for the levels and the end screens.
-	fall   *ghostplay.Sound // A loop.
-	won    *ghostplay.Sound
-	lost   *ghostplay.Sound
-	events map[eventKind]*ghostplay.Sound // The effects for the events of the world.
-	all    []*ghostplay.Sound
+	intro  *gp.Sound
+	music  *gp.Sound // A loop for the levels and the end screens.
+	fall   *gp.Sound // A loop.
+	won    *gp.Sound
+	lost   *gp.Sound
+	events map[eventKind]*gp.Sound // The effects for the events of the world.
+	all    []*gp.Sound
 }
 
 // loadAudio loads all sounds before the game starts, because that takes longer than a frame.
 func loadAudio() (*audio, error) {
-	a := &audio{on: true, events: map[eventKind]*ghostplay.Sound{}}
-	load := func(name string, volume float64) (*ghostplay.Sound, error) {
-		snd, err := ghostplay.LoadSound(assets, "sounds/"+name)
+	a := &audio{on: true, events: map[eventKind]*gp.Sound{}}
+	load := func(name string, volume float64) (*gp.Sound, error) {
+		snd, err := gp.LoadSound(assets, "sounds/"+name)
 		if err != nil {
 			return nil, err
 		}
@@ -65,7 +65,7 @@ func loadAudio() (*audio, error) {
 		return snd, nil
 	}
 	for _, s := range []struct {
-		snd    **ghostplay.Sound
+		snd    **gp.Sound
 		name   string
 		volume float64
 	}{
@@ -101,7 +101,7 @@ func loadAudio() (*audio, error) {
 }
 
 // play plays a sound once from the start.
-func (a *audio) play(snd *ghostplay.Sound) {
+func (a *audio) play(snd *gp.Sound) {
 	if a.on {
 		snd.Replay(0)
 	}

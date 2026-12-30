@@ -22,7 +22,7 @@ import (
 	"cmp"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -43,13 +43,13 @@ import (
 // and NextScene are required.
 type FadeShimmerLogoOptions struct {
 	// Dim is the size of the scene. If it is 0x0, the scene always has the size of the terminal.
-	Dim ghostplay.Dim
+	Dim gp.Dim
 
 	// BgPx is the background pixel of the scene. It must have a background color.
-	BgPx ghostplay.Pixel
+	BgPx gp.Pixel
 
 	// Colors are the colors that the logo shimmers with, usually the primary colors of the game.
-	Colors []ghostplay.Color
+	Colors []gp.Color
 
 	// NextScene is the ID of the scene that the game switches to after the logo.
 	NextScene string
@@ -62,21 +62,21 @@ type FadeShimmerLogoOptions struct {
 // NewFadeShimmerLogoScene returns a scene that shows the GhostPlay logo in the center for a few
 // seconds. The logo shimmers, fades in and out, and then the game switches to the next scene. It
 // panics if the options are invalid. See also [NewSlideShimmerLogoScene].
-func NewFadeShimmerLogoScene(id string, opts FadeShimmerLogoOptions) *ghostplay.BaseScene {
-	return ghostplay.NewScene(id, opts.Dim, opts.BgPx, newFadeShimmerLogo(opts))
+func NewFadeShimmerLogoScene(id string, opts FadeShimmerLogoOptions) *gp.BaseScene {
+	return gp.NewScene(id, opts.Dim, opts.BgPx, newFadeShimmerLogo(opts))
 }
 
-func newFadeShimmerLogo(opts FadeShimmerLogoOptions) *ghostplay.CenteredImageSprite {
-	fadeOut := ghostplay.NewFadeOutShader(ghostplay.DurationShaderOptions{
+func newFadeShimmerLogo(opts FadeShimmerLogoOptions) *gp.CenteredImageSprite {
+	fadeOut := gp.NewFadeOutShader(gp.DurationShaderOptions{
 		Duration: cmp.Or(opts.FadeOut, time.Second),
 		BgPx:     opts.BgPx,
-		OnFinish: func(ctx ghostplay.SceneObjectContext) { ctx.SwitchScene(opts.NextScene) },
+		OnFinish: func(ctx gp.SceneObjectContext) { ctx.SwitchScene(opts.NextScene) },
 	})
-	fadeIn := shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		Duration:  cmp.Or(opts.FadeIn, 2*time.Second),
 		BgPx:      opts.BgPx,
 		AutoStart: true,
-		OnFinish:  func(ghostplay.SceneObjectContext) { fadeOut.Start() },
+		OnFinish:  func(gp.SceneObjectContext) { fadeOut.Start() },
 	})
 	return newLogo(opts.BgPx, opts.Colors, opts.KeyFrame, fadeIn, fadeOut)
 }

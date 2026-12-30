@@ -20,7 +20,7 @@ package shaders
 import (
 	"fmt"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -39,7 +39,7 @@ import (
 // RandomFadeInOptions has the settings of a [RandomFadeInShader]. Duration, BgPx and KeyFrame are
 // required.
 type RandomFadeInOptions struct {
-	ghostplay.DurationShaderOptions
+	gp.DurationShaderOptions
 
 	// KeyFrame is how often the random characters change. If it is 3, they change on each 3rd frame.
 	KeyFrame int
@@ -50,21 +50,21 @@ type RandomFadeInOptions struct {
 
 // RandomFadeInShader is like [FadeInShader], but also shows random characters, which turn into the
 // real ones during the effect. The further the effect is, the fewer characters are random. To fade
-// in the camera frame, attach it to a [ghostplay.OffScreenSprite].
+// in the camera frame, attach it to a [gp.OffScreenSprite].
 //
 // A pixel whose foreground color is already the final one has its real character. This is always so
 // if it is the same as the foreground color of the background pixel.
 type RandomFadeInShader struct {
-	ghostplay.DurationShader
+	gp.DurationShader
 	entireFrame bool
 	keyFrame    int
 	skipSpaces  bool
 
-	chars *ghostplay.Array2D[rune] // By position in the area. 0 is for the real character.
+	chars *gp.Array2D[rune] // By position in the area. 0 is for the real character.
 }
 
 // NewRandomFadeInShader returns a fade in shader with random characters. It panics if the options
-// are invalid. See [ghostplay.NewDurationShader].
+// are invalid. See [gp.NewDurationShader].
 //
 // To start with the scene, a fade in needs AutoStart.
 func NewRandomFadeInShader(opts RandomFadeInOptions) *RandomFadeInShader {
@@ -72,15 +72,15 @@ func NewRandomFadeInShader(opts RandomFadeInOptions) *RandomFadeInShader {
 		panic(fmt.Sprintf("shaders: key frame of a random fade in shader must be > 0: %d", opts.KeyFrame))
 	}
 	return &RandomFadeInShader{
-		DurationShader: ghostplay.NewDurationShader(opts.DurationShaderOptions),
+		DurationShader: gp.NewDurationShader(opts.DurationShaderOptions),
 		entireFrame:    opts.EntireFrame,
 		keyFrame:       opts.KeyFrame,
 		skipSpaces:     opts.SkipSpaces,
 	}
 }
 
-// Render implements [ghostplay.Shader].
-func (s *RandomFadeInShader) Render(ctx ghostplay.SceneObjectContext, objRect ghostplay.Rect, inCamera bool) {
+// Render implements [gp.Shader].
+func (s *RandomFadeInShader) Render(ctx gp.SceneObjectContext, objRect gp.Rect, inCamera bool) {
 	rect := objRect
 	if s.entireFrame {
 		rect = ctx.CameraFrame()
@@ -89,7 +89,7 @@ func (s *RandomFadeInShader) Render(ctx ghostplay.SceneObjectContext, objRect gh
 	fromBg, _ := from.Bg()
 	first := true // First pixel of this frame.
 	var bal float32
-	s.RenderPixels(ctx, rect, inCamera, func(zpx ghostplay.ZPixel, x, y, frame, frames int) ghostplay.Pixel {
+	s.RenderPixels(ctx, rect, inCamera, func(zpx gp.ZPixel, x, y, frame, frames int) gp.Pixel {
 		if first {
 			first = false
 			bal = s.Balance(frame, frames)
@@ -99,9 +99,9 @@ func (s *RandomFadeInShader) Render(ctx ghostplay.SceneObjectContext, objRect gh
 		}
 		px := zpx.Px
 		if bg, ok := px.Bg(); ok {
-			px = px.WithBg(ghostplay.MixColors(fromBg, bg, bal))
+			px = px.WithBg(gp.MixColors(fromBg, bg, bal))
 		}
-		fg := ghostplay.MixColors(from.Fg, px.Fg, bal)
+		fg := gp.MixColors(from.Fg, px.Fg, bal)
 		ch := s.chars.Get(x-rect.X, y-rect.Y)
 		if ch != 0 && fg != px.Fg && !(s.skipSpaces && px.Char == ' ') {
 			px = px.WithChar(ch)
@@ -113,11 +113,11 @@ func (s *RandomFadeInShader) Render(ctx ghostplay.SceneObjectContext, objRect gh
 var fadeInChars = []rune("xXzZwWmMkKfFdDsS1234567890{}[]@#$%^&*()_+<>?")
 
 // randomChars returns an array of random characters. The part of them that is 0 is bal on average.
-func randomChars(dim ghostplay.Dim, bal float32) *ghostplay.Array2D[rune] {
-	arr := ghostplay.NewArray2D[rune](dim)
+func randomChars(dim gp.Dim, bal float32) *gp.Array2D[rune] {
+	arr := gp.NewArray2D[rune](dim)
 	for x, y := range arr.Rect().Points() {
-		if ghostplay.RandFloat(0, 1) > bal {
-			arr.Set(x, y, ghostplay.Rand(fadeInChars))
+		if gp.RandFloat(0, 1) > bal {
+			arr.Set(x, y, gp.Rand(fadeInChars))
 		}
 	}
 	return arr

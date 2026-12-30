@@ -28,7 +28,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/images"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
@@ -48,10 +48,10 @@ import (
 */
 
 var (
-	blueBlack = ghostplay.ColorFromRGB(0x00000F)
-	bgPx      = ghostplay.NewPixelBg(' ', blueBlack, blueBlack)
+	blueBlack = gp.ColorFromRGB(0x00000F)
+	bgPx      = gp.NewPixelBg(' ', blueBlack, blueBlack)
 
-	imgs = []*ghostplay.Image{
+	imgs = []*gp.Image{
 		images.Aardvark.TrimBg(),
 		images.Cubes.TrimBg(),
 		images.Alien.TrimBg(),
@@ -94,60 +94,60 @@ var (
 		images.Speck,
 	}
 
-	ctrlImg = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+	ctrlImg = gp.ImageFromLines(gp.ArtLines(`
 	|              LEFT            RIGHT
 	|          .----..----.    .----..----.
 	|          | <= || A  |    | D  || => |
 	|          `+"`"+`----'`+"`"+`----'    `+"`"+`----'`+"`"+`----'
 	|
 	|        [Q] Quit   [CTRL+Q] FPS Overlay
-`), func(ch rune, _, _ int) ghostplay.Pixel {
+`), func(ch rune, _, _ int) gp.Pixel {
 		switch {
 		case unicode.IsLetter(ch):
-			return ghostplay.NewPixel(ch, ghostplay.ColorSteelBlue1)
+			return gp.NewPixel(ch, gp.ColorSteelBlue1)
 		case ch == '|' || ch == '.' || ch == '`' || ch == '-' || ch == '\'':
-			return ghostplay.NewPixel(ch, ghostplay.ColorLime)
+			return gp.NewPixel(ch, gp.ColorLime)
 		default:
-			return ghostplay.NewPixel(unicode.ToUpper(ch), ghostplay.ColorDarkOrange)
+			return gp.NewPixel(unicode.ToUpper(ch), gp.ColorDarkOrange)
 		}
 	}).TrimBg()
 )
 
 // carouselSprite is an image that slides into the center of the view and out of it.
 type carouselSprite struct {
-	ghostplay.DynamicSprite
+	gp.DynamicSprite
 
-	img             *ghostplay.Image
+	img             *gp.Image
 	fadeIn          *shaders.FadeInShader
-	fadeOut         *ghostplay.FadeOutShader
+	fadeOut         *gp.FadeOutShader
 	center          int // X position in the center of the view.
 	left, right     int // X positions outside of the view.
 	step, targetPos int
 }
 
-func newCarouselSprite(img *ghostplay.Image, view ghostplay.Dim) *carouselSprite {
+func newCarouselSprite(img *gp.Image, view gp.Dim) *carouselSprite {
 	s := &carouselSprite{
 		img:    img,
-		fadeIn: shaders.NewFadeInShader(ghostplay.DurationShaderOptions{Duration: 2 * time.Second, BgPx: bgPx}),
+		fadeIn: shaders.NewFadeInShader(gp.DurationShaderOptions{Duration: 2 * time.Second, BgPx: bgPx}),
 		center: (view.Width() - img.Width()) / 2,
 		left:   -(img.Width() + 1),
 		right:  view.Width(),
 	}
-	s.fadeOut = ghostplay.NewFadeOutShader(ghostplay.DurationShaderOptions{
+	s.fadeOut = gp.NewFadeOutShader(gp.DurationShaderOptions{
 		Duration: time.Second,
 		BgPx:     bgPx,
-		OnFinish: func(ghostplay.SceneObjectContext) { s.SetVisible(false) },
+		OnFinish: func(gp.SceneObjectContext) { s.SetVisible(false) },
 	})
-	s.DynamicSprite = ghostplay.NewDynamicSprite(ghostplay.SpriteOptions{
+	s.DynamicSprite = gp.NewDynamicSprite(gp.SpriteOptions{
 		X:       s.left,
 		Y:       (view.Height() - img.Height()) / 2,
-		Shaders: []ghostplay.Shader{s.fadeIn, s.fadeOut},
+		Shaders: []gp.Shader{s.fadeIn, s.fadeOut},
 	})
 	s.targetPos = s.left
 	return s
 }
 
-func (s *carouselSprite) Rect() ghostplay.Rect { return ghostplay.NewRect(s.X(), s.Y(), s.img.Dim()) }
+func (s *carouselSprite) Rect() gp.Rect { return gp.NewRect(s.X(), s.Y(), s.img.Dim()) }
 
 func (s *carouselSprite) isMoving() bool { return s.step != 0 }
 
@@ -169,7 +169,7 @@ func (s *carouselSprite) leave(step, to int) {
 	s.fadeOut.Start()
 }
 
-func (s *carouselSprite) Update(ghostplay.SceneObjectContext) {
+func (s *carouselSprite) Update(gp.SceneObjectContext) {
 	if s.X() != s.targetPos {
 		s.SetX(s.X() + s.step)
 	} else {
@@ -177,7 +177,7 @@ func (s *carouselSprite) Update(ghostplay.SceneObjectContext) {
 	}
 }
 
-func (s *carouselSprite) Render(ctx ghostplay.SceneObjectContext) {
+func (s *carouselSprite) Render(ctx gp.SceneObjectContext) {
 	ctx.Canvas().DrawImage(s.img, s.X(), s.Y(), s.Z())
 }
 
@@ -189,40 +189,40 @@ func main() {
 }
 
 func run() error {
-	maxW := slices.MaxFunc(imgs, func(a, b *ghostplay.Image) int { return a.Width() - b.Width() }).Width()
-	maxH := slices.MaxFunc(imgs, func(a, b *ghostplay.Image) int { return a.Height() - b.Height() }).Height()
-	dim := ghostplay.MustDim(maxW+8*2, maxH+ctrlImg.Height()+4)
-	view := ghostplay.MustDim(dim.Width(), maxH)
+	maxW := slices.MaxFunc(imgs, func(a, b *gp.Image) int { return a.Width() - b.Width() }).Width()
+	maxH := slices.MaxFunc(imgs, func(a, b *gp.Image) int { return a.Height() - b.Height() }).Height()
+	dim := gp.MustDim(maxW+8*2, maxH+ctrlImg.Height()+4)
+	view := gp.MustDim(dim.Width(), maxH)
 
 	sprites := make([]*carouselSprite, len(imgs))
-	objs := []ghostplay.SceneObject{
-		ghostplay.NewImageSprite(ctrlImg, ghostplay.SpriteOptions{
+	objs := []gp.SceneObject{
+		gp.NewImageSprite(ctrlImg, gp.SpriteOptions{
 			X: (dim.Width() - ctrlImg.Width()) / 2,
 			Y: dim.Height() - ctrlImg.Height() - 2,
 		}),
 	}
 	idx := 0
 	objs = append(objs,
-		ghostplay.NewKeyboardSprite(func(ctx ghostplay.SceneObjectContext, key ghostplay.KeyboardKey) {
+		gp.NewKeyboardSprite(func(ctx gp.SceneObjectContext, key gp.KeyboardKey) {
 			cur := sprites[idx]
 			switch key {
-			case ghostplay.KeyLeft, ghostplay.KeyLoA: // Scroll the carousel left.
+			case gp.KeyLeft, gp.KeyLoA: // Scroll the carousel left.
 				if !cur.isMoving() {
 					cur.leave(-1, cur.left)
 					idx = (idx + len(sprites) - 1) % len(sprites)
 					sprites[idx].enter(sprites[idx].right, -1)
 				}
-			case ghostplay.KeyRight, ghostplay.KeyLoD: // Scroll the carousel right.
+			case gp.KeyRight, gp.KeyLoD: // Scroll the carousel right.
 				if !cur.isMoving() {
 					cur.leave(1, cur.right)
 					idx = (idx + 1) % len(sprites)
 					sprites[idx].enter(sprites[idx].left, 1)
 				}
-			case ghostplay.KeyLoQ, ghostplay.KeyCtrlC:
+			case gp.KeyLoQ, gp.KeyCtrlC:
 				ctx.ExitGame()
 			}
 		}),
-		ghostplay.NewOffScreenSprite("", []ghostplay.Shader{shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+		gp.NewOffScreenSprite("", []gp.Shader{shaders.NewFadeInShader(gp.DurationShaderOptions{
 			EntireFrame: true,
 			Duration:    1500 * time.Millisecond,
 			BgPx:        bgPx,
@@ -235,7 +235,7 @@ func run() error {
 	}
 	sprites[0].enter(sprites[0].center, 0)
 
-	eng, err := ghostplay.NewEngine(ghostplay.NewGameInfo("Image Carousel Example"))
+	eng, err := gp.NewEngine(gp.NewGameInfo("Image Carousel Example"))
 	if err != nil {
 		return err
 	}
@@ -245,9 +245,9 @@ func run() error {
 		scenes.NewFadeShimmerLogoScene("logo", scenes.FadeShimmerLogoOptions{
 			Dim:       dim,
 			BgPx:      bgPx,
-			Colors:    []ghostplay.Color{ghostplay.ColorSteelBlue1, ghostplay.ColorLime, ghostplay.ColorOrange1},
+			Colors:    []gp.Color{gp.ColorSteelBlue1, gp.ColorLime, gp.ColorOrange1},
 			NextScene: "scene",
 		}),
-		ghostplay.NewScene("scene", dim, bgPx, objs...),
+		gp.NewScene("scene", dim, bgPx, objs...),
 	)
 }

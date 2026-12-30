@@ -20,7 +20,7 @@ package particles
 import (
 	"testing"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -37,15 +37,15 @@ import (
 */
 
 var (
-	_ ghostplay.Particle        = (*ConfettiParticle)(nil)
-	_ ghostplay.ParticleEmitter = (*ConfettiEmitter)(nil)
+	_ gp.Particle        = (*ConfettiParticle)(nil)
+	_ gp.ParticleEmitter = (*ConfettiEmitter)(nil)
 )
 
 func testOptions() ConfettiOptions {
 	return ConfettiOptions{
 		MaxAge: 15,
-		Colors: []ghostplay.Color{ghostplay.ColorWhite},
-		BgFg:   ghostplay.ColorBlack,
+		Colors: []gp.Color{gp.ColorWhite},
+		BgFg:   gp.ColorBlack,
 		Char:   func(age int) rune { return rune('a' + age) },
 		Z:      3,
 	}
@@ -65,7 +65,7 @@ func expectPanic(t *testing.T, name string, f func()) {
 func TestConfettiParticlePath(t *testing.T) {
 	scalaPath := func(start int, speed, s1, s2 float32) func() int {
 		pos, dist := float32(start), speed*15
-		f := ghostplay.LagrangePoly([][2]float32{{pos, 1}, {pos + dist/4, s1}, {pos + dist, s2}})
+		f := gp.LagrangePoly([][2]float32{{pos, 1}, {pos + dist/4, s1}, {pos + dist, s2}})
 		return func() int {
 			pos += speed * f(pos)
 			return round(pos)
@@ -99,7 +99,7 @@ func TestConfettiParticleNoSpeed(t *testing.T) {
 func TestConfettiParticlePixel(t *testing.T) {
 	opts := testOptions()
 	p := NewConfettiParticle(0, 0, 1, 1, opts)
-	want := ghostplay.ColorGradient(ghostplay.ColorWhite, ghostplay.ColorBlack, opts.MaxAge)
+	want := gp.ColorGradient(gp.ColorWhite, gp.ColorBlack, opts.MaxAge)
 	for i, c := range want {
 		if !p.IsAlive() {
 			t.Fatalf("dead at age %d", i)
@@ -107,7 +107,7 @@ func TestConfettiParticlePixel(t *testing.T) {
 		p.Update(nil)
 		// The color depends only on the age, so a second call returns the same.
 		for range 2 {
-			if got, want := p.Pixel(), ghostplay.NewPixel(rune('a'+i+1), c); got != want {
+			if got, want := p.Pixel(), gp.NewPixel(rune('a'+i+1), c); got != want {
 				t.Errorf("age %d: got %v, want %v", i+1, got, want)
 			}
 		}
@@ -148,10 +148,10 @@ func TestConfettiEmitter(t *testing.T) {
 // The whole effect: 15 frames of emission, and the last particles live for 15 frames.
 func TestConfettiInSprite(t *testing.T) {
 	em := NewConfettiEmitter(func() (x, y int) { return 50, 20 }, 10, testOptions())
-	s := ghostplay.NewParticleSprite([]ghostplay.ParticleEmitter{em}, ghostplay.ParticleSpriteOptions{})
+	s := gp.NewParticleSprite([]gp.ParticleEmitter{em}, gp.ParticleSpriteOptions{})
 	s.Resume()
 	frames := 0
-	area := ghostplay.NewRect(50-27, 20-15, ghostplay.MustDim(2*27+1, 2*15+1))
+	area := gp.NewRect(50-27, 20-15, gp.MustDim(2*27+1, 2*15+1))
 	for s.Update(nil); s.HasLiveParticles() && frames < 100; s.Update(nil) {
 		frames++
 		if !area.ContainsRect(s.Rect()) {

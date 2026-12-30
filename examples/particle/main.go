@@ -27,7 +27,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/particles"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
@@ -66,24 +66,24 @@ func main() {
 }
 
 func run() error {
-	eng, err := ghostplay.NewEngine(ghostplay.NewGameInfo("Particle Example"))
+	eng, err := gp.NewEngine(gp.NewGameInfo("Particle Example"))
 	if err != nil {
 		return err
 	}
 	defer eng.Close()
 
-	boom, err := ghostplay.LoadSound(sounds, "sounds/boom.wav")
+	boom, err := gp.LoadSound(sounds, "sounds/boom.wav")
 	if err != nil {
 		return err
 	}
 
 	const w, h = 100, 40
-	dim := ghostplay.MustDim(w, h)
-	bgPx := ghostplay.NewPixelBg('.', ghostplay.ColorGray2, ghostplay.ColorGray1)
-	colors := slices.Concat(ghostplay.ColorsX11Reds, ghostplay.ColorsX11Oranges, ghostplay.ColorsX11Cyans)
+	dim := gp.MustDim(w, h)
+	bgPx := gp.NewPixelBg('.', gp.ColorGray2, gp.ColorGray1)
+	colors := slices.Concat(gp.ColorsX11Reds, gp.ColorsX11Oranges, gp.ColorsX11Cyans)
 
-	bomb := ghostplay.ImageFromLines(bombLines, func(ch rune, _, _ int) ghostplay.Pixel {
-		return ghostplay.NewPixel(ch, ghostplay.ColorGreenYellow)
+	bomb := gp.ImageFromLines(bombLines, func(ch rune, _, _ int) gp.Pixel {
+		return gp.NewPixel(ch, gp.ColorGreenYellow)
 	}).TrimBg()
 	bombX, bombY := (w-bomb.Width())/2, (h-bomb.Height())/2
 
@@ -94,26 +94,26 @@ func run() error {
 		particles.ConfettiOptions{
 			MaxAge: 15,
 			Colors: colors,
-			BgFg:   ghostplay.ColorGray1,
-			Char:   func(int) rune { return ghostplay.RandSymbol() },
+			BgFg:   gp.ColorGray1,
+			Char:   func(int) rune { return gp.RandSymbol() },
 			Z:      1,
 		},
 	)
 	// The emitter is paused until Space is pressed.
-	kaboom := ghostplay.NewParticleSprite([]ghostplay.ParticleEmitter{emitter}, ghostplay.ParticleSpriteOptions{
+	kaboom := gp.NewParticleSprite([]gp.ParticleEmitter{emitter}, gp.ParticleSpriteOptions{
 		ID:      "kaboom",
-		OnStart: func(ghostplay.SceneObjectContext) { boom.Play(0) },
-		OnEnd:   func(ghostplay.SceneObjectContext) { boom.Stop(time.Second) },
+		OnStart: func(gp.SceneObjectContext) { boom.Play(0) },
+		OnEnd:   func(gp.SceneObjectContext) { boom.Stop(time.Second) },
 	})
 
-	c1, c2 := ghostplay.ColorLightGreen, ghostplay.ColorOrange1
-	help := ghostplay.ImageFromPixels(slices.Concat(
-		ghostplay.StyledString("[SPACE]", c1), ghostplay.StyledString(" Kaboom!    ", c2),
-		ghostplay.StyledString("[Q]", c1), ghostplay.StyledString(" Quit    ", c2),
-		ghostplay.StyledString("[CTRL-Q]", c1), ghostplay.StyledString(" FPS Overlay", c2),
+	c1, c2 := gp.ColorLightGreen, gp.ColorOrange1
+	help := gp.ImageFromPixels(slices.Concat(
+		gp.StyledString("[SPACE]", c1), gp.StyledString(" Kaboom!    ", c2),
+		gp.StyledString("[Q]", c1), gp.StyledString(" Quit    ", c2),
+		gp.StyledString("[CTRL-Q]", c1), gp.StyledString(" FPS Overlay", c2),
 	)).TrimBg()
 
-	fadeIn := shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    1500 * time.Millisecond,
 		BgPx:        bgPx,
@@ -126,17 +126,17 @@ func run() error {
 			Colors:    colors,
 			NextScene: "scene",
 		}),
-		ghostplay.NewScene("scene", dim, bgPx,
+		gp.NewScene("scene", dim, bgPx,
 			kaboom,
-			ghostplay.NewKeySprite(func(ghostplay.SceneObjectContext) {
+			gp.NewKeySprite(func(gp.SceneObjectContext) {
 				kaboom.Reset()
 				kaboom.Resume()
-			}, ghostplay.KeySpace),
-			ghostplay.NewImageSprite(bomb, ghostplay.SpriteOptions{ID: "bomb", X: bombX, Y: bombY}),
-			ghostplay.NewImageSprite(help, ghostplay.SpriteOptions{X: (w - help.Width()) / 2, Y: h - 4}),
-			ghostplay.NewOffScreenSprite("", []ghostplay.Shader{fadeIn}), // Only for the shader.
-			ghostplay.NewKeySprite(
-				ghostplay.SceneObjectContext.ExitGame, ghostplay.KeyLoQ, ghostplay.KeyUpQ, ghostplay.KeyCtrlC,
+			}, gp.KeySpace),
+			gp.NewImageSprite(bomb, gp.SpriteOptions{ID: "bomb", X: bombX, Y: bombY}),
+			gp.NewImageSprite(help, gp.SpriteOptions{X: (w - help.Width()) / 2, Y: h - 4}),
+			gp.NewOffScreenSprite("", []gp.Shader{fadeIn}), // Only for the shader.
+			gp.NewKeySprite(
+				gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC,
 			),
 		),
 	)

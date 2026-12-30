@@ -21,7 +21,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -38,16 +38,16 @@ import (
 */
 
 // render returns the canvas with only the world.
-func render(w *world, width, height int) *ghostplay.Canvas {
+func render(w *world, width, height int) *gp.Canvas {
 	s := newFieldSprite()
 	s.world = w
-	ctx := &testContext{canvas: ghostplay.NewCanvas(ghostplay.MustDim(width, height), bgPx)}
+	ctx := &testContext{canvas: gp.NewCanvas(gp.MustDim(width, height), bgPx)}
 	s.Render(ctx)
 	return ctx.canvas
 }
 
 // wantArea compares a part of the canvas.
-func wantArea(t *testing.T, c *ghostplay.Canvas, x, y int, want ...string) {
+func wantArea(t *testing.T, c *gp.Canvas, x, y int, want ...string) {
 	t.Helper()
 	lines := canvasText(c)
 	for i := range want {
@@ -74,15 +74,15 @@ func TestRenderCells(t *testing.T) {
 	for _, tt := range []struct {
 		name string
 		x, y int
-		want ghostplay.Pixel
+		want gp.Pixel
 	}{
 		{"brick", 2, 26, brickPx.WithChar('_')},
 		{"solid", 0, 26, solidPx.WithChar(':')},
 		{"lava", 14, 26, lavaPx.WithChar('~')},
-		{"yam", 8, 27, yamPx.WithChar('(').WithBg(ghostplay.ColorBlack)},
+		{"yam", 8, 27, yamPx.WithChar('(').WithBg(gp.ColorBlack)},
 		{"below the floor", 6, 27, bgPx},
 		{"beside the head", 2, 28, bgPx},
-		{"player", 3, 28, playerPx.WithChar('o').WithBg(ghostplay.ColorBlack)},
+		{"player", 3, 28, playerPx.WithChar('o').WithBg(gp.ColorBlack)},
 	} {
 		if got := c.ZPixel(tt.x, tt.y).Px; got != tt.want {
 			t.Errorf("%s = %v, want %v", tt.name, got, tt.want)
@@ -168,7 +168,7 @@ func TestLadderShades(t *testing.T) {
 	w := newTestWorld(t, "[]", "[]", "PP")
 	c := render(w, 100, 34)
 	for y := 24; y < 28; y++ {
-		for x, want := range []ghostplay.Pixel{ladderPx, rungPx, rungPx, ladderRPx} {
+		for x, want := range []gp.Pixel{ladderPx, rungPx, rungPx, ladderRPx} {
 			if got := c.ZPixel(2+x, y).Px; got.Fg != want.Fg {
 				t.Errorf("(%d, %d) %c = %v, want %v", 2+x, y, got.Char, got.Fg, want.Fg)
 			}
@@ -217,7 +217,7 @@ func TestRenderShot(t *testing.T) {
 	for _, tt := range []struct {
 		left uint16
 		want art
-		px   ghostplay.Pixel
+		px   gp.Pixel
 	}{
 		{37, art{"", ""}, holePx},
 		{36, art{"  ", ".."}, holePx},
@@ -236,9 +236,9 @@ func TestRenderShot(t *testing.T) {
 func TestRenderGuards(t *testing.T) {
 	w := newTestWorld(t, "GG  PP")
 	g := &w.guards[0]
-	head := func(want ghostplay.Pixel) {
+	head := func(want gp.Pixel) {
 		t.Helper()
-		if got := render(w, 100, 34).ZPixel(3, 28).Px; got != want.WithBg(ghostplay.ColorBlack) {
+		if got := render(w, 100, 34).ZPixel(3, 28).Px; got != want.WithBg(gp.ColorBlack) {
 			t.Errorf("head = %v, want %v", got, want)
 		}
 	}
@@ -246,7 +246,7 @@ func TestRenderGuards(t *testing.T) {
 	g.hasYam = true
 	head(thiefPx.WithChar('%'))
 	wantArea(t, render(w, 100, 34), 2, 28, " %- ", " |\\ ")
-	if got, want := render(w, 100, 34).ZPixel(3, 29).Px, thiefPx.WithChar('|').WithBg(ghostplay.ColorBlack); got != want {
+	if got, want := render(w, 100, 34).ZPixel(3, 29).Px, thiefPx.WithChar('|').WithBg(gp.ColorBlack); got != want {
 		t.Errorf("body with a yam = %v, want %v", got, want)
 	}
 	for reborn := rebornTicks; reborn > 0; reborn-- {

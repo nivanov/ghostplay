@@ -27,7 +27,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -45,9 +45,9 @@ import (
 */
 
 var (
-	bgPx = ghostplay.NewPixelBg('.', ghostplay.ColorGray2, ghostplay.ColorGray1)
+	bgPx = gp.NewPixelBg('.', gp.ColorGray2, gp.ColorGray1)
 
-	door = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+	door = gp.ImageFromLines(gp.ArtLines(`
 	| ___EXIT__
 	||       |x|
 	||       |x|
@@ -56,38 +56,38 @@ var (
 	||     _Jxx|
 	||  _,Jxxxx|
 	||,Jxxxxxxx|
-`), func(ch rune, _, _ int) ghostplay.Pixel {
+`), func(ch rune, _, _ int) gp.Pixel {
 		switch ch {
 		case 'x':
-			return ghostplay.NewPixel('/', ghostplay.ColorGray3)
+			return gp.NewPixel('/', gp.ColorGray3)
 		case 'E', 'X', 'I', 'T':
-			return ghostplay.NewPixel(ch, ghostplay.ColorMediumVioletRed)
+			return gp.NewPixel(ch, gp.ColorMediumVioletRed)
 		default:
-			return ghostplay.NewPixel(ch, ghostplay.ColorSandyBrown)
+			return gp.NewPixel(ch, gp.ColorSandyBrown)
 		}
 	}).TrimBg()
 
 	// The bricks are 8x3.
-	brick = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+	brick = gp.ImageFromLines(gp.ArtLines(`
 	|^^~^^~^^
 	|___[___[
 	|_[___{__
-`), func(ch rune, _, _ int) ghostplay.Pixel {
+`), func(ch rune, _, _ int) gp.Pixel {
 		switch ch {
 		case '^':
-			return ghostplay.NewPixelBg('^', ghostplay.ColorDarkOliveGreen3, ghostplay.ColorGreenYellow)
+			return gp.NewPixelBg('^', gp.ColorDarkOliveGreen3, gp.ColorGreenYellow)
 		case '~':
-			return ghostplay.NewPixelBg('~', ghostplay.ColorDarkOliveGreen1, ghostplay.ColorGreenYellow)
+			return gp.NewPixelBg('~', gp.ColorDarkOliveGreen1, gp.ColorGreenYellow)
 		case '{':
-			return ghostplay.NewPixelBg('[', ghostplay.ColorSandyBrown, ghostplay.ColorDarkOrange3)
+			return gp.NewPixelBg('[', gp.ColorSandyBrown, gp.ColorDarkOrange3)
 		case '-':
-			return ghostplay.NewPixelBg('_', ghostplay.ColorSandyBrown, ghostplay.ColorDarkOrange3)
+			return gp.NewPixelBg('_', gp.ColorSandyBrown, gp.ColorDarkOrange3)
 		default:
-			return ghostplay.NewPixelBg(ch, ghostplay.ColorMaroon, ghostplay.ColorDarkOrange3)
+			return gp.NewPixelBg(ch, gp.ColorMaroon, gp.ColorDarkOrange3)
 		}
 	})
 
-	alien = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+	alien = gp.ImageFromLines(gp.ArtLines(`
 	|                  .-.
 	|    .-""`+"`"+`""-.    |(@ @)
 	| _/`+"`"+`oOoOoOoOo`+"`"+`\_ \ \-/
@@ -95,23 +95,23 @@ var (
 	|  `+"`"+`-=.=-.-=.=-'    \ /\
 	|     ^  ^  ^       _H_ \
 	|
-`), func(ch rune, _, _ int) ghostplay.Pixel {
-		c := ghostplay.ColorLime
+`), func(ch rune, _, _ int) gp.Pixel {
+		c := gp.ColorLime
 		switch ch {
 		case '@':
-			c = ghostplay.ColorIndianRed
+			c = gp.ColorIndianRed
 		case 'o', 'O':
-			c = ghostplay.ColorSkyBlue1
+			c = gp.ColorSkyBlue1
 		case '^':
-			c = ghostplay.ColorOrange1
+			c = gp.ColorOrange1
 		case '=':
-			c = ghostplay.ColorDarkGreen
+			c = gp.ColorDarkGreen
 		}
-		return ghostplay.NewPixel(ch, c)
+		return gp.NewPixel(ch, c)
 	}).TrimBg()
 
 	// Only the characters of the tile map matter, not the colors.
-	tileMap = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+	tileMap = gp.ImageFromLines(gp.ArtLines(`
 	|#        #
 	| #
 	|  #
@@ -126,8 +126,8 @@ var (
 	|##
 	|       X
 	|##########
-`), func(ch rune, _, _ int) ghostplay.Pixel {
-		return ghostplay.NewPixel(ch, ghostplay.ColorBlue)
+`), func(ch rune, _, _ int) gp.Pixel {
+		return gp.NewPixel(ch, gp.ColorBlue)
 	})
 )
 
@@ -139,35 +139,35 @@ func main() {
 }
 
 func run() error {
-	eng, err := ghostplay.NewEngine(ghostplay.NewGameInfo("TileMapper Example"))
+	eng, err := gp.NewEngine(gp.NewGameInfo("TileMapper Example"))
 	if err != nil {
 		return err
 	}
 	defer eng.Close()
 
 	brickDim := brick.Dim()
-	dim := ghostplay.MustDim(tileMap.Width()*brickDim.Width(), tileMap.Height()*brickDim.Height())
-	objs := ghostplay.LayoutTiles(0, 0, tileMap, brickDim, tile)
+	dim := gp.MustDim(tileMap.Width()*brickDim.Width(), tileMap.Height()*brickDim.Height())
+	objs := gp.LayoutTiles(0, 0, tileMap, brickDim, tile)
 	// The alien overlaps the bricks below it. In reverse order it is drawn over them.
 	slices.Reverse(objs)
-	fadeIn := shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    1500 * time.Millisecond,
 		BgPx:        bgPx,
 		AutoStart:   true,
 	})
 	objs = append(objs,
-		ghostplay.NewOffScreenSprite("", []ghostplay.Shader{fadeIn}),
-		ghostplay.NewKeySprite(
-			ghostplay.SceneObjectContext.ExitGame, ghostplay.KeyLoQ, ghostplay.KeyUpQ, ghostplay.KeyCtrlC,
+		gp.NewOffScreenSprite("", []gp.Shader{fadeIn}),
+		gp.NewKeySprite(
+			gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC,
 		),
 	)
-	return eng.StartGame(ghostplay.NewScene("scene", dim, bgPx, objs...))
+	return eng.StartGame(gp.NewScene("scene", dim, bgPx, objs...))
 }
 
 // tile returns the sprite for a pixel of the tile map.
-func tile(px ghostplay.PosPixel, x, y int) (ghostplay.SceneObject, bool) {
-	var img *ghostplay.Image
+func tile(px gp.PosPixel, x, y int) (gp.SceneObject, bool) {
+	var img *gp.Image
 	switch px.Px.Char {
 	case '#':
 		img = brick
@@ -178,5 +178,5 @@ func tile(px ghostplay.PosPixel, x, y int) (ghostplay.SceneObject, bool) {
 	default:
 		return nil, false
 	}
-	return ghostplay.NewImageSprite(img, ghostplay.SpriteOptions{X: x, Y: y}), true
+	return gp.NewImageSprite(img, gp.SpriteOptions{X: x, Y: y}), true
 }

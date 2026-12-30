@@ -21,7 +21,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -38,13 +38,13 @@ import (
 */
 
 func TestBorderShaderArea(t *testing.T) {
-	all := ghostplay.NewRect(0, 0, ghostplay.MustDim(11, 6))
-	px := ghostplay.NewPixelBg('x', ghostplay.ColorRed, ghostplay.NewColor(50, 100, 200)).WithTag(7)
+	all := gp.NewRect(0, 0, gp.MustDim(11, 6))
+	px := gp.NewPixelBg('x', gp.ColorRed, gp.NewColor(50, 100, 200)).WithTag(7)
 	// In want, a digit is the factor for the darker background in tenths. A dot is an unchanged pixel.
 	tests := []struct {
 		name     string
 		opts     BorderOptions
-		rect     ghostplay.Rect
+		rect     gp.Rect
 		hidden   bool
 		inCamera bool
 		want     []string
@@ -65,7 +65,7 @@ func TestBorderShaderArea(t *testing.T) {
 			"21111111112",
 			"22222222222",
 		}},
-		{"wider than the object", BorderOptions{Width: 9}, ghostplay.NewRect(1, 1, ghostplay.MustDim(7, 5)), false, true, []string{
+		{"wider than the object", BorderOptions{Width: 9}, gp.NewRect(1, 1, gp.MustDim(7, 5)), false, true, []string{
 			"...........",
 			".9999999...",
 			".9988899...",
@@ -73,7 +73,7 @@ func TestBorderShaderArea(t *testing.T) {
 			".9988899...",
 			".9999999...",
 		}},
-		{"one row", BorderOptions{Width: 2}, ghostplay.NewRect(1, 1, ghostplay.MustDim(7, 1)), false, true, []string{
+		{"one row", BorderOptions{Width: 2}, gp.NewRect(1, 1, gp.MustDim(7, 1)), false, true, []string{
 			"...........",
 			".2222222...",
 			"...........",
@@ -81,7 +81,7 @@ func TestBorderShaderArea(t *testing.T) {
 			"...........",
 			"...........",
 		}},
-		{"partly outside of the canvas", BorderOptions{Width: 2}, ghostplay.NewRect(-2, -1, ghostplay.MustDim(9, 5)), false, true, []string{
+		{"partly outside of the canvas", BorderOptions{Width: 2}, gp.NewRect(-2, -1, gp.MustDim(9, 5)), false, true, []string{
 			"1111122....",
 			"11.1122....",
 			"1111122....",
@@ -89,7 +89,7 @@ func TestBorderShaderArea(t *testing.T) {
 			"...........",
 			"...........",
 		}},
-		{"camera frame", BorderOptions{Width: 1, EntireFrame: true}, ghostplay.Rect{}, true, false, []string{
+		{"camera frame", BorderOptions{Width: 1, EntireFrame: true}, gp.Rect{}, true, false, []string{
 			"...........",
 			"..11111111.",
 			"..11....11.",
@@ -99,23 +99,23 @@ func TestBorderShaderArea(t *testing.T) {
 		}},
 		{"no width", BorderOptions{}, all, false, true, nil},
 		{"negative width", BorderOptions{Width: -1}, all, false, true, nil},
-		{"empty", BorderOptions{Width: 2}, ghostplay.Rect{}, false, true, nil},
+		{"empty", BorderOptions{Width: 2}, gp.Rect{}, false, true, nil},
 		{"invisible", BorderOptions{Width: 2}, all, true, true, nil},
 		{"outside camera", BorderOptions{Width: 2}, all, false, false, nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := &testContext{
-				canvas: ghostplay.NewCanvas(all.Dim(), bgPx),
-				camera: ghostplay.NewRect(2, 1, ghostplay.MustDim(8, 4)),
+				canvas: gp.NewCanvas(all.Dim(), bgPx),
+				camera: gp.NewRect(2, 1, gp.MustDim(8, 4)),
 				hidden: tt.hidden,
 			}
-			ctx.canvas.FillRect(all, 1, ghostplay.SolidPixel(px))
+			ctx.canvas.FillRect(all, 1, gp.SolidPixel(px))
 			opts := tt.opts
 			opts.MixPerStep, opts.AutoStart = -0.1, true
 			NewBorderShader(opts).Render(ctx, tt.rect, tt.inCamera)
 			for x, y := range all.Points() {
-				want := ghostplay.ZPixel{Px: px, Z: 1}
+				want := gp.ZPixel{Px: px, Z: 1}
 				if tt.want != nil && tt.want[y][x] != '.' {
 					want.Px = px.WithDarkerBg(float32(tt.want[y][x]-'0') * 0.1)
 				}
@@ -128,18 +128,18 @@ func TestBorderShaderArea(t *testing.T) {
 }
 
 func TestBorderShaderMix(t *testing.T) {
-	px := ghostplay.NewPixelBg('x', ghostplay.ColorRed, ghostplay.NewColor(55, 155, 200))
+	px := gp.NewPixelBg('x', gp.ColorRed, gp.NewColor(55, 155, 200))
 	tests := []struct {
 		name  string
 		mix   float32
 		width int
-		want  ghostplay.Color // At the edge.
+		want  gp.Color // At the edge.
 	}{
-		{"darker", -0.25, 2, ghostplay.NewColor(28, 78, 100)},
-		{"lighter", 0.25, 2, ghostplay.NewColor(155, 205, 228)},
-		{"none", 0, 2, ghostplay.NewColor(55, 155, 200)},
-		{"at most black", -0.5, 3, ghostplay.NewColor(0, 0, 0)},
-		{"at most white", 1, 3, ghostplay.NewColor(255, 255, 255)},
+		{"darker", -0.25, 2, gp.NewColor(28, 78, 100)},
+		{"lighter", 0.25, 2, gp.NewColor(155, 205, 228)},
+		{"none", 0, 2, gp.NewColor(55, 155, 200)},
+		{"at most black", -0.5, 3, gp.NewColor(0, 0, 0)},
+		{"at most white", 1, 3, gp.NewColor(255, 255, 255)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -155,8 +155,8 @@ func TestBorderShaderMix(t *testing.T) {
 }
 
 func TestBorderShaderNoBackground(t *testing.T) {
-	px := ghostplay.NewPixel('x', ghostplay.ColorRed)
-	ctx := &testContext{canvas: ghostplay.NewCanvas(ghostplay.MustDim(4, 2), px)}
+	px := gp.NewPixel('x', gp.ColorRed)
+	ctx := &testContext{canvas: gp.NewCanvas(gp.MustDim(4, 2), px)}
 	NewBorderShader(BorderOptions{Width: 1, MixPerStep: 0.5, AutoStart: true}).Render(ctx, ctx.canvas.Rect(), true)
 	if got := ctx.canvas.ZPixel(0, 0).Px; got != px {
 		t.Errorf("got %v, want %v", got, px)
@@ -164,7 +164,7 @@ func TestBorderShaderNoBackground(t *testing.T) {
 }
 
 func TestBorderShaderStart(t *testing.T) {
-	px := ghostplay.NewPixelBg('x', ghostplay.ColorRed, ghostplay.ColorBlue)
+	px := gp.NewPixelBg('x', gp.ColorRed, gp.ColorBlue)
 	sh := NewBorderShader(BorderOptions{Width: 1, MixPerStep: -1})
 	check := func(name string, want bool) {
 		t.Helper()

@@ -23,7 +23,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -45,47 +45,47 @@ var tunnelText string
 // The footage is known to have 40 frames of the same number of lines. Empty lines don't count.
 const tunnelFrameCount = 40
 
-var tunnelFrames = sync.OnceValue(func() []*ghostplay.Image {
+var tunnelFrames = sync.OnceValue(func() []*gp.Image {
 	var lines []string
 	for line := range strings.Lines(tunnelText) {
 		if strings.TrimSpace(line) != "" {
 			lines = append(lines, strings.TrimRight(line, "\r\n"))
 		}
 	}
-	var frames []*ghostplay.Image
+	var frames []*gp.Image
 	for frame := range slices.Chunk(lines, len(lines)/tunnelFrameCount) {
-		c := ghostplay.Rand(ghostplay.ColorsX11All)
-		frames = append(frames, ghostplay.ImageFromLines(frame, func(ch rune, _, _ int) ghostplay.Pixel {
+		c := gp.Rand(gp.ColorsX11All)
+		frames = append(frames, gp.ImageFromLines(frame, func(ch rune, _, _ int) gp.Pixel {
 			switch ch {
 			case '.':
-				return ghostplay.NewPixel(ch, c.Darker(0.4))
+				return gp.NewPixel(ch, c.Darker(0.4))
 			case ',':
-				return ghostplay.NewPixel(ch, c.Darker(0.3))
+				return gp.NewPixel(ch, c.Darker(0.3))
 			case ':':
-				return ghostplay.NewPixel(ch, c.Darker(0.25))
+				return gp.NewPixel(ch, c.Darker(0.25))
 			case ';':
-				return ghostplay.NewPixel(ch, c.Darker(0.2))
+				return gp.NewPixel(ch, c.Darker(0.2))
 			case 'i':
-				return ghostplay.NewPixel(ch, c.Darker(0.15))
+				return gp.NewPixel(ch, c.Darker(0.15))
 			case '1':
-				return ghostplay.NewPixel(ch, c.Darker(0.05))
+				return gp.NewPixel(ch, c.Darker(0.05))
 			case ' ':
-				return ghostplay.XRayPixel
+				return gp.XRayPixel
 			default:
-				return ghostplay.NewPixel(ch, c)
+				return gp.NewPixel(ch, c)
 			}
 		}))
 	}
 	return frames
 })
 
-type tunnelVideo struct{ ghostplay.GameObject }
+type tunnelVideo struct{ gp.GameObject }
 
 func (*tunnelVideo) Origin() string {
 	return "https://ascii.co.uk/animated-art/3d-tunnel-animated-ascii-art.html"
 }
-func (*tunnelVideo) FrameCount() int              { return len(tunnelFrames()) }
-func (*tunnelVideo) FrameDim() ghostplay.Dim      { return tunnelFrames()[0].Dim() }
-func (*tunnelVideo) Frame(i int) *ghostplay.Image { return tunnelFrames()[i] }
+func (*tunnelVideo) FrameCount() int       { return len(tunnelFrames()) }
+func (*tunnelVideo) FrameDim() gp.Dim      { return tunnelFrames()[0].Dim() }
+func (*tunnelVideo) Frame(i int) *gp.Image { return tunnelFrames()[i] }
 
-var tunnel ghostplay.Video = &tunnelVideo{ghostplay.NewGameObject("vid")}
+var tunnel gp.Video = &tunnelVideo{gp.NewGameObject("vid")}

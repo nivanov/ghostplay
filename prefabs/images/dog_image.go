@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Dog is a dog, 60x34. The art is from https://www.asciiart.eu.
-var Dog = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Dog = gp.ImageFromLines(gp.ArtLines(`
       |           __.
       |        .-".'                      .--.            _..._
       |      .' .'                     .'    \       .-""  __ ""-.
@@ -68,6 +68,6 @@ var Dog = ghostplay.ImageFromLines(ghostplay.ArtLines(`
       |                      ;     , `+"`"+`.
       |                      :   \  ; :
       |                      '..__L.:-'
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorSandyBrown)
+    `), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorSandyBrown)
 })

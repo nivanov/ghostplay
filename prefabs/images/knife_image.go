@@ -20,7 +20,7 @@ package images
 import (
 	"unicode"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -37,7 +37,7 @@ import (
 */
 
 // Knife is a knife, 92x13. The art is from https://www.asciiart.eu.
-var Knife = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Knife = gp.ImageFromLines(gp.ArtLines(`
       |                                                       ___
       |                                                      |_  |
       |                                                        | |
@@ -51,9 +51,9 @@ var Knife = ghostplay.ImageFromLines(ghostplay.ArtLines(`
       |                                                          | |
       |                                                         _| |
       |                                                        |___|
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	if unicode.IsLetter(ch) {
-		return ghostplay.NewPixel(ch, ghostplay.ColorDarkGoldenRod)
+		return gp.NewPixel(ch, gp.ColorDarkGoldenRod)
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorX11AntiqueWhite)
+	return gp.NewPixel(ch, gp.ColorX11AntiqueWhite)
 })

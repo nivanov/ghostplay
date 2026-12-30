@@ -20,7 +20,7 @@ package main
 import (
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -39,44 +39,44 @@ import (
 
 // titleScene shows the logo until the player presses Space.
 type titleScene struct {
-	*ghostplay.BaseScene
+	*gp.BaseScene
 	snd *audio
 }
 
 func newTitleScene(snd *audio) (*titleScene, error) {
-	logo, err := ghostplay.LoadImage(assets, "bird_logo.xp")
+	logo, err := gp.LoadImage(assets, "bird_logo.xp")
 	if err != nil {
 		return nil, err
 	}
 
 	const logoZ = 1
 	s := &titleScene{snd: snd}
-	slideIn := shaders.NewSlideInShader(shaders.SlideCentrifugal, ghostplay.DurationShaderOptions{
+	slideIn := shaders.NewSlideInShader(shaders.SlideCentrifugal, gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    3 * time.Second,
 		BgPx:        gameBgPx,
-		Balance:     ghostplay.SigmoidBalance,
+		Balance:     gp.SigmoidBalance,
 		AutoStart:   true,
 	})
-	s.BaseScene = ghostplay.NewScene("title", ghostplay.Dim{}, gameBgPx,
-		ghostplay.NewCenteredImageSprite(logo.TrimBg(), ghostplay.CenterBoth, ghostplay.SpriteOptions{
+	s.BaseScene = gp.NewScene("title", gp.Dim{}, gameBgPx,
+		gp.NewCenteredImageSprite(logo.TrimBg(), gp.CenterBoth, gp.SpriteOptions{
 			ID:      "logoSpr",
 			Z:       logoZ,
-			Shaders: []ghostplay.Shader{ghostplay.ShaderFunc(blink)},
+			Shaders: []gp.Shader{gp.ShaderFunc(blink)},
 		}),
-		ghostplay.NewOffScreenSprite("", []ghostplay.Shader{
+		gp.NewOffScreenSprite("", []gp.Shader{
 			slideIn, newStars(0, logoZ), newBorder(true, 5),
 		}),
 		newQuitSprite(),
-		ghostplay.NewKeySprite(func(ghostplay.SceneObjectContext) { s.toggleAudio() }, ghostplay.KeyCtrlA),
-		ghostplay.NewKeySprite(func(ctx ghostplay.SceneObjectContext) { ctx.SwitchScene("play") },
-			ghostplay.KeySpace),
+		gp.NewKeySprite(func(gp.SceneObjectContext) { s.toggleAudio() }, gp.KeyCtrlA),
+		gp.NewKeySprite(func(ctx gp.SceneObjectContext) { ctx.SwitchScene("play") },
+			gp.KeySpace),
 	)
 	return s, nil
 }
 
 // blink replaces some of the '@' characters on the screen with '-' for one frame.
-func blink(ctx ghostplay.SceneObjectContext, _ ghostplay.Rect, inCamera bool) {
+func blink(ctx gp.SceneObjectContext, _ gp.Rect, inCamera bool) {
 	if !ctx.IsVisible() || !inCamera {
 		return
 	}
@@ -86,7 +86,7 @@ func blink(ctx ghostplay.SceneObjectContext, _ ghostplay.Rect, inCamera bool) {
 			if !canv.Rect().Contains(x, y) {
 				continue
 			}
-			if zpx := canv.ZPixel(x, y); zpx.Px.Char == '@' && ghostplay.RandFloat(0, 1) < 0.06 {
+			if zpx := canv.ZPixel(x, y); zpx.Px.Char == '@' && gp.RandFloat(0, 1) < 0.06 {
 				canv.DrawPixel(zpx.Px.WithChar('-'), x, y, zpx.Z)
 			}
 		}
@@ -106,7 +106,7 @@ func newStars(dx float32, skipZ int) *shaders.StarStreakShader {
 			{Char: '|', Colors: colors, Ratio: 0.005, Steps: 50, DX: dx, DY: 0.8},
 		},
 		AutoStart: true,
-		Skip:      func(zpx ghostplay.ZPixel, _, _ int) bool { return zpx.Z == skipZ },
+		Skip:      func(zpx gp.ZPixel, _, _ int) bool { return zpx.Z == skipZ },
 	})
 }
 

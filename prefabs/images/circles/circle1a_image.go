@@ -18,7 +18,7 @@
 // Package circles has ready-made images of circles.
 package circles
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -35,6 +35,6 @@ import "github.com/nivanov/ghostplay"
 
 // Circle1a is a circle, 1x1. The art is from
 // https://web.archive.org/web/20160912041244/https://www.ludd.ltu.se/~vk/pics/ascii/junkyard/techstuff/tutorials/Hayley_Wakenshaw.html.
-var Circle1a = ghostplay.ImageFromLines([]string{"o"}, func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+var Circle1a = gp.ImageFromLines([]string{"o"}, func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorWhite)
 })

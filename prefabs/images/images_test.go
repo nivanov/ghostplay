@@ -21,7 +21,7 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -40,7 +40,7 @@ import (
 func TestImages(t *testing.T) {
 	tests := []struct {
 		name string
-		img  *ghostplay.Image
+		img  *gp.Image
 		w, h int
 	}{
 		{"Aardvark", Aardvark, 47, 12},
@@ -103,37 +103,37 @@ func TestImages(t *testing.T) {
 		{"Umbrella", Umbrella, 15, 6},
 	}
 	for _, tt := range tests {
-		if got, want := tt.img.Dim(), ghostplay.MustDim(tt.w, tt.h); got != want {
+		if got, want := tt.img.Dim(), gp.MustDim(tt.w, tt.h); got != want {
 			t.Errorf("%s: got dimension %v, want %v", tt.name, got, want)
 		}
 	}
 }
 
 func TestSkins(t *testing.T) {
-	white := func(ch rune) ghostplay.Pixel { return ghostplay.NewPixel(ch, ghostplay.ColorWhite) }
+	white := func(ch rune) gp.Pixel { return gp.NewPixel(ch, gp.ColorWhite) }
 	tests := []struct {
 		name string
-		img  *ghostplay.Image
-		want func(px ghostplay.Pixel) bool
+		img  *gp.Image
+		want func(px gp.Pixel) bool
 	}{
-		{"Amiga", Amiga, func(px ghostplay.Pixel) bool { return px.Char != 'x' }},
-		{"BrickN", BrickN, func(px ghostplay.Pixel) bool { _, ok := px.Bg(); return ok }},
-		{"Astronaut1", Astronaut1, func(px ghostplay.Pixel) bool {
+		{"Amiga", Amiga, func(px gp.Pixel) bool { return px.Char != 'x' }},
+		{"BrickN", BrickN, func(px gp.Pixel) bool { _, ok := px.Bg(); return ok }},
+		{"Astronaut1", Astronaut1, func(px gp.Pixel) bool {
 			bg, ok := px.Bg()
 			if unicode.IsLetter(px.Char) {
-				return px.Fg == ghostplay.ColorRed && ok && bg == ghostplay.ColorWhite
+				return px.Fg == gp.ColorRed && ok && bg == gp.ColorWhite
 			}
 			return px == white(px.Char)
 		}},
-		{"Speck", Speck, func(px ghostplay.Pixel) bool { _, ok := px.Bg(); return !ok }},
-		{"Guitar", Guitar, func(px ghostplay.Pixel) bool {
+		{"Speck", Speck, func(px gp.Pixel) bool { _, ok := px.Bg(); return !ok }},
+		{"Guitar", Guitar, func(px gp.Pixel) bool {
 			switch px.Char {
 			case ' ':
-				return px.Fg == ghostplay.ColorBlack
+				return px.Fg == gp.ColorBlack
 			case 'o':
-				return px.Fg == ghostplay.ColorGrey27
+				return px.Fg == gp.ColorGrey27
 			case '=':
-				return px.Fg == ghostplay.ColorGrey70
+				return px.Fg == gp.ColorGrey70
 			}
 			return px.IsXRay() || px == white(px.Char)
 		}},

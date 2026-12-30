@@ -17,7 +17,7 @@
 
 package main
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -133,7 +133,7 @@ func neonPower(t int) float32 {
 
 // drawDoor draws the neon sign while the door is locked. Then it draws the door, its lamps and the other
 // sign. The lamps and that sign are only on solid walls.
-func (s *fieldShader) drawDoor(c *ghostplay.Canvas, dim float32) {
+func (s *fieldShader) drawDoor(c *gp.Canvas, dim float32) {
 	w, tick := s.scene.world, s.scene.fx.tick
 	if w.doorX < 0 {
 		return

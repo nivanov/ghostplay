@@ -31,7 +31,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/games/palette"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
 )
@@ -52,7 +52,7 @@ import (
 //go:embed sounds/*.wav *.xp
 var assets embed.FS
 
-var bgPx = ghostplay.NewPixelBg('.', ghostplay.ColorGray18, ghostplay.NewColor(0, 0, 15))
+var bgPx = gp.NewPixelBg('.', gp.ColorGray18, gp.NewColor(0, 0, 15))
 
 func main() {
 	if err := run(); err != nil {
@@ -71,9 +71,9 @@ func run() error {
 		return err
 	}
 
-	info := ghostplay.NewGameInfo("Ascii Pong")
-	info.MinDim = ghostplay.MustDim(80, 24)
-	eng, err := ghostplay.NewEngine(info)
+	info := gp.NewGameInfo("Ascii Pong")
+	info.MinDim = gp.MustDim(80, 24)
+	eng, err := gp.NewEngine(info)
 	if err != nil {
 		return err
 	}
@@ -91,23 +91,23 @@ func run() error {
 }
 
 // newQuitSprite returns a sprite that ends the game when the player presses Q or Ctrl-C.
-func newQuitSprite() ghostplay.SceneObject {
-	return ghostplay.NewKeySprite(
-		ghostplay.SceneObjectContext.ExitGame, ghostplay.KeyLoQ, ghostplay.KeyUpQ, ghostplay.KeyCtrlC,
+func newQuitSprite() gp.SceneObject {
+	return gp.NewKeySprite(
+		gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC,
 	)
 }
 
 // audio has the sounds of all scenes.
 type audio struct {
 	on                                                 bool // Whether the player wants to hear them.
-	intro, music, paddle, wall, miss, boost, won, lost *ghostplay.Sound
+	intro, music, paddle, wall, miss, boost, won, lost *gp.Sound
 }
 
 // loadAudio loads all sounds before the game starts, because that takes longer than a frame.
 func loadAudio() (*audio, error) {
 	a := &audio{on: true}
 	for _, s := range []struct {
-		snd    **ghostplay.Sound
+		snd    **gp.Sound
 		name   string
 		volume float64
 	}{
@@ -120,7 +120,7 @@ func loadAudio() (*audio, error) {
 		{&a.won, "you_won.wav", 0.5},
 		{&a.lost, "you_lost.wav", 0.5},
 	} {
-		snd, err := ghostplay.LoadSound(assets, "sounds/"+s.name)
+		snd, err := gp.LoadSound(assets, "sounds/"+s.name)
 		if err != nil {
 			return nil, err
 		}
@@ -131,7 +131,7 @@ func loadAudio() (*audio, error) {
 }
 
 // play plays an effect from the start, if the sound is on.
-func (a *audio) play(snd *ghostplay.Sound) {
+func (a *audio) play(snd *gp.Sound) {
 	if a.on {
 		snd.Replay(0)
 	}

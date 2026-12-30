@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -39,29 +39,29 @@ import (
 
 // testContext is a context for a dancer without an engine.
 type testContext struct {
-	ghostplay.SceneObjectContext
-	key ghostplay.KeyboardKey // KeyUnknown if no key is pressed.
+	gp.SceneObjectContext
+	key gp.KeyboardKey // KeyUnknown if no key is pressed.
 }
 
-func (c *testContext) KeyboardEvent() (ghostplay.KeyboardEvent, bool) {
-	return ghostplay.KeyboardEvent{Key: c.key}, c.key != ghostplay.KeyUnknown
+func (c *testContext) KeyboardEvent() (gp.KeyboardEvent, bool) {
+	return gp.KeyboardEvent{Key: c.key}, c.key != gp.KeyUnknown
 }
 
 func (c *testContext) FrameStart() time.Time { return time.Time{} }
 
 func TestDancerToggles(t *testing.T) {
-	frames := []*ghostplay.Image{ghostplay.ImageFromLines([]string{"o"}, func(ch rune, _, _ int) ghostplay.Pixel {
-		return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+	frames := []*gp.Image{gp.ImageFromLines([]string{"o"}, func(ch rune, _, _ int) gp.Pixel {
+		return gp.NewPixel(ch, gp.ColorWhite)
 	})}
-	d := newDancer("1", frames, 0, 0, ghostplay.Key1)
+	d := newDancer("1", frames, 0, 0, gp.Key1)
 	for _, tt := range []struct {
-		key  ghostplay.KeyboardKey
+		key  gp.KeyboardKey
 		want string
 	}{
-		{ghostplay.Key2, idleID},
-		{ghostplay.Key1, danceID},
-		{ghostplay.KeyUnknown, danceID},
-		{ghostplay.Key1, idleID},
+		{gp.Key2, idleID},
+		{gp.Key1, danceID},
+		{gp.KeyUnknown, danceID},
+		{gp.Key1, idleID},
 	} {
 		d.Update(&testContext{key: tt.key})
 		if got := d.Animation().ID(); got != tt.want {
@@ -71,7 +71,7 @@ func TestDancerToggles(t *testing.T) {
 }
 
 func TestNewDanceScene(t *testing.T) {
-	music, err := ghostplay.LoadSound(assets, "sounds/macarena.wav")
+	music, err := gp.LoadSound(assets, "sounds/macarena.wav")
 	if err != nil {
 		t.Fatal(err)
 	}

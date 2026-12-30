@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Shield is a shield, 12x9. The art is by Rowan Crawford.
-var Shield = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Shield = gp.ImageFromLines(gp.ArtLines(`
      ||`+"`"+`-._/\_.-`+"`"+`|
      ||    ||    |
      ||___o()o___|
@@ -43,11 +43,11 @@ var Shield = ghostplay.ImageFromLines(ghostplay.ArtLines(`
      |  \  ||  /
      |   '.||.'
      |     `+"`"+``+"`"+`
-      `), func(ch rune, _, _ int) ghostplay.Pixel {
+      `), func(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case 'o':
-		return ghostplay.NewPixel(ch, ghostplay.ColorGreen)
+		return gp.NewPixel(ch, gp.ColorGreen)
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+		return gp.NewPixel(ch, gp.ColorWhite)
 	}
 })

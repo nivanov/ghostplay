@@ -20,7 +20,7 @@ package main
 import (
 	"math"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
 )
 
@@ -46,10 +46,10 @@ const (
 // endSprite is the picture behind the last dialog. After a win there are fireworks, a rain of yams and a
 // player that jumps for joy. After a loss the lava rises, and the guards dance.
 type endSprite struct {
-	*ghostplay.CanvasSprite
+	*gp.CanvasSprite
 	fx     *effects
-	won    *ghostplay.Image
-	lost   *ghostplay.Image
+	won    *gp.Image
+	lost   *gp.Image
 	isWon  bool
 	start  int // Tick when it was shown.
 	lights lightMap
@@ -61,7 +61,7 @@ func newEndSprite(fx *effects) *endSprite {
 		won:  fonts.ANSIShadow().Render("YOU WIN!", yamPx.Fg).TrimBg(),
 		lost: fonts.ANSIShadow().Render("GAME OVER", lostColor).TrimBg(),
 	}
-	s.CanvasSprite = ghostplay.NewCanvasSprite("end", s.draw, nil)
+	s.CanvasSprite = gp.NewCanvasSprite("end", s.draw, nil)
 	s.SetVisible(false)
 	return s
 }
@@ -71,7 +71,7 @@ func (s *endSprite) show(isWon bool) {
 	s.SetVisible(true)
 }
 
-func (s *endSprite) logo() *ghostplay.Image {
+func (s *endSprite) logo() *gp.Image {
 	if s.isWon {
 		return s.won
 	}
@@ -123,7 +123,7 @@ func (s *endSprite) animate() {
 	}
 }
 
-func (s *endSprite) draw(ctx ghostplay.SceneObjectContext) {
+func (s *endSprite) draw(ctx gp.SceneObjectContext) {
 	c, area, tick := ctx.Canvas(), s.fx.area, s.fx.tick
 	if area.IsEmpty() {
 		return
@@ -138,9 +138,9 @@ func (s *endSprite) draw(ctx ghostplay.SceneObjectContext) {
 	left, right := x0+stageX, x0+fieldW-stageX-actorW
 	if s.isWon {
 		s.drawRays(c)
-		drawLogo(c, logo, logoX, logoY, age, func(x, y int) ghostplay.Color {
+		drawLogo(c, logo, logoX, logoY, age, func(x, y int) gp.Color {
 			hue := float32(math.Mod(float64(x)*0.012+float64(y)*0.03+float64(tick/2)*0.015, 1))
-			return ghostplay.ColorFromHSB(hue, 0.45, 1)
+			return gp.ColorFromHSB(hue, 0.45, 1)
 		})
 		floorY := area.Height() - 1
 		drawLedge(c, area.Width(), floorY, m)
@@ -168,7 +168,7 @@ func (s *endSprite) draw(ctx ghostplay.SceneObjectContext) {
 	m.addGlow(top, tick, 1.1)
 	drawCave(c, m, rgb{0.18, 0.04, 0.11}) // Bordeaux.
 	drawLavaSea(c, area.Width(), top, area.Height(), tick)
-	drawLogo(c, logo, logoX, logoY, age, func(x, y int) ghostplay.Color {
+	drawLogo(c, logo, logoX, logoY, age, func(x, y int) gp.Color {
 		fg, _ := lavaLook(x, y, tick*2, float32(y)*0.1)
 		return fg.mix(rgb{1, 0.25, 0.15}, 0.5).color()
 	})
@@ -187,11 +187,11 @@ func (s *endSprite) draw(ctx ghostplay.SceneObjectContext) {
 	// The soul of the player flies over the lava.
 	soulX := area.Width()/2 + floor(float32(area.Width())*0.3*sin(float32(tick)*0.02))
 	soulY := ledgeY + floor(1.4*sin(float32(tick)*0.11))
-	drawArt(c, fallArt, ghostplay.NewPixel(' ', gradient(soulColors, 0.35+0.2*sin(float32(tick/lightTicks)*0.3))), soulX, soulY, playerZ)
+	drawArt(c, fallArt, gp.NewPixel(' ', gradient(soulColors, 0.35+0.2*sin(float32(tick/lightTicks)*0.3))), soulX, soulY, playerZ)
 }
 
 // drawRays draws rays of light that turn slowly around the dialog.
-func (s *endSprite) drawRays(c *ghostplay.Canvas) {
+func (s *endSprite) drawRays(c *gp.Canvas) {
 	area, t := s.fx.area, float32(s.fx.tick/lightTicks*lightTicks)
 	cx, cy := float32(area.Width())/2, float32(area.Height())/2
 	for x, y := range area.Points() {
@@ -201,16 +201,16 @@ func (s *endSprite) drawRays(c *ghostplay.Canvas) {
 		light := s.lights.at(x, y)
 		bg := rgb{0.22, 0.15, 0.03}.scale(ray / (1 + sqrt(dx*dx+dy*dy)/60)).add(rgb{0.03, 0.03, 0.07})
 		bg = bg.add(rgb{light.r - 0.5, light.g - 0.5, light.b - 0.6}.scale(0.25))
-		c.DrawPixel(ghostplay.NewPixelBg(' ', ghostplay.ColorBlack, bg.color()), x, y, 0)
+		c.DrawPixel(gp.NewPixelBg(' ', gp.ColorBlack, bg.color()), x, y, 0)
 	}
 }
 
 // drawCave draws the wall of a cave in the light of m, from the top left corner of the canvas.
-func drawCave(c *ghostplay.Canvas, m *lightMap, tint rgb) {
+func drawCave(c *gp.Canvas, m *lightMap, tint rgb) {
 	for y := range m.h {
 		for x := range m.w {
 			bg := caveColor(x, y, tint, rgb{0.5, 0.5, 0.6}, m.at(x, y), 0.16)
-			c.DrawPixel(ghostplay.NewPixelBg(' ', ghostplay.ColorBlack, bg.color()), x, y, 0)
+			c.DrawPixel(gp.NewPixelBg(' ', gp.ColorBlack, bg.color()), x, y, 0)
 		}
 	}
 }
@@ -234,7 +234,7 @@ func surfaceGlow(depth float32) rgb { return rgb{0.15, 0.12, 0}.scale(max(1-dept
 
 // drawLavaSea draws waves of lava around the top of row top. bottom is the first row below the lava. The
 // cave has to be on the canvas already, because it is visible above the waves.
-func drawLavaSea(c *ghostplay.Canvas, w, top, bottom, tick int) {
+func drawLavaSea(c *gp.Canvas, w, top, bottom, tick int) {
 	for x := range w {
 		level := lavaLevel(x, tick)
 		for y := max(top-1, 0); y < bottom; y++ {
@@ -246,21 +246,21 @@ func drawLavaSea(c *ghostplay.Canvas, w, top, bottom, tick int) {
 			fg, bg := lavaLook(x, y, tick, depth/float32(bottom-top+1))
 			bg = bg.add(surfaceGlow(depth))
 			if fill < 8 {
-				px := ghostplay.NewPixelBg(lowerBlocks[fill-1], bg.color(), bgOf(c.ZPixel(x, y).Px).color())
+				px := gp.NewPixelBg(lowerBlocks[fill-1], bg.color(), bgOf(c.ZPixel(x, y).Px).color())
 				c.DrawPixel(px, x, y, 0)
 				continue
 			}
 			ch := []rune("~^~-")[int(4*hash(x-tick/12, y))%4]
-			c.DrawPixel(ghostplay.NewPixelBg(ch, fg.color(), bg.color()), x, y, 0)
+			c.DrawPixel(gp.NewPixelBg(ch, fg.color(), bg.color()), x, y, 0)
 		}
 	}
 }
 
 // drawLedge draws a floor over the whole width in the light of m.
-func drawLedge(c *ghostplay.Canvas, w, y int, m *lightMap) {
+func drawLedge(c *gp.Canvas, w, y int, m *lightMap) {
 	for x := range w {
 		light := m.at(x, y)
-		c.DrawPixel(ghostplay.NewPixel('=', toRGB(floorPx.Fg).mul(light.add(rgb{0.3, 0.3, 0.2})).color()), x, y, 0)
+		c.DrawPixel(gp.NewPixel('=', toRGB(floorPx.Fg).mul(light.add(rgb{0.3, 0.3, 0.2})).color()), x, y, 0)
 	}
 }
 
@@ -269,8 +269,8 @@ const logoTime = 18 // Frames in which a column of a logo falls down.
 // drawLogo draws a title whose columns fall down from the left to the right and bounce. Then a glint runs
 // over it now and then. age is the number of frames since the start. The shadows of the letters are the
 // characters of the font that aren't full blocks.
-func drawLogo(c *ghostplay.Canvas, img *ghostplay.Image, x0, y0, age int, color func(x, y int) ghostplay.Color) {
-	for x, y := range ghostplay.NewRect(0, 0, img.Dim()).Points() {
+func drawLogo(c *gp.Canvas, img *gp.Image, x0, y0, age int, color func(x, y int) gp.Color) {
+	for x, y := range gp.NewRect(0, 0, img.Dim()).Points() {
 		px := img.Pixel(x, y)
 		if px.IsXRay() || px.Char == ' ' {
 			continue
@@ -287,7 +287,7 @@ func drawLogo(c *ghostplay.Canvas, img *ghostplay.Image, x0, y0, age int, color 
 		if pos := (age*3 - x - 2*y) % 330; pos >= 0 && pos < 7 && part == 1 {
 			fg = fg.Lighter(0.8)
 		}
-		c.DrawPixel(ghostplay.NewPixel(px.Char, fg), x0+x, y0+y-dy, bulletZ)
+		c.DrawPixel(gp.NewPixel(px.Char, fg), x0+x, y0+y-dy, bulletZ)
 	}
 }
 

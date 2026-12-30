@@ -17,10 +17,10 @@
 
 // Package fonts has 277 FIGlet fonts:
 //
-//	img := fonts.Ogre().Render("GhostPlay", ghostplay.ColorWhite).TrimBg()
+//	img := fonts.Ogre().Render("GhostPlay", gp.ColorWhite).TrimBg()
 //
 // All font files are embedded in a program that imports this package, which is about 3 MB. To
-// embed only some fonts, copy their files and use [ghostplay.LoadFIGletFont].
+// embed only some fonts, copy their files and use [gp.LoadFIGletFont].
 package fonts
 
 import (
@@ -28,7 +28,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -48,7 +48,7 @@ import (
 var files embed.FS
 
 // all has the functions of all fonts, in the order of the variables.
-var all []func() *ghostplay.FIGletFont
+var all []func() *gp.FIGletFont
 
 // Each variable is a function that returns a font. The font is loaded on the first call, which
 // can come from any goroutine. Names that would start with a digit have the prefix Fig.
@@ -333,8 +333,8 @@ var (
 )
 
 // All returns all fonts, sorted by name. The first call takes longer, because it loads them.
-func All() []*ghostplay.FIGletFont {
-	res := make([]*ghostplay.FIGletFont, len(all))
+func All() []*gp.FIGletFont {
+	res := make([]*gp.FIGletFont, len(all))
 	for i, font := range all {
 		res[i] = font()
 	}
@@ -343,13 +343,13 @@ func All() []*ghostplay.FIGletFont {
 
 // ByHeight returns the fonts with the given height, sorted by name. Like [All], it loads all
 // fonts.
-func ByHeight(height int) []*ghostplay.FIGletFont {
-	return slices.DeleteFunc(All(), func(f *ghostplay.FIGletFont) bool { return f.Height() != height })
+func ByHeight(height int) []*gp.FIGletFont {
+	return slices.DeleteFunc(All(), func(f *gp.FIGletFont) bool { return f.Height() != height })
 }
 
-func lazy(name string) func() *ghostplay.FIGletFont {
-	font := sync.OnceValue(func() *ghostplay.FIGletFont {
-		f, err := ghostplay.LoadFIGletFont(files, name)
+func lazy(name string) func() *gp.FIGletFont {
+	font := sync.OnceValue(func() *gp.FIGletFont {
+		f, err := gp.LoadFIGletFont(files, name)
 		if err != nil {
 			panic(err) // The files are embedded, and the tests load all of them.
 		}

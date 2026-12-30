@@ -22,7 +22,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -38,7 +38,7 @@ import (
                         All rights reserved.
 */
 
-func rows(m *ghostplay.Array2D[int]) [][]int {
+func rows(m *gp.Array2D[int]) [][]int {
 	rows := make([][]int, m.Dim().Height())
 	for x, y := range m.Rect().Points() {
 		rows[y] = append(rows[y], m.Get(x, y))
@@ -68,7 +68,7 @@ func TestSlideDirectionMatrix(t *testing.T) {
 		{SlideCentripetal, 5, 3, 10, "[[0 1 2 1 0] [2 6 10 6 2] [0 1 2 1 0]]"},
 	}
 	for _, tt := range tests {
-		got := fmt.Sprint(rows(tt.dir.Matrix(ghostplay.MustDim(tt.w, tt.h), tt.frames)))
+		got := fmt.Sprint(rows(tt.dir.Matrix(gp.MustDim(tt.w, tt.h), tt.frames)))
 		if got != tt.want {
 			t.Errorf("%v %dx%d: got %s, want %s", tt.dir, tt.w, tt.h, got, tt.want)
 		}
@@ -78,7 +78,7 @@ func TestSlideDirectionMatrix(t *testing.T) {
 func TestSlideDirectionMatrixRandom(t *testing.T) {
 	const w, h, frames = 40, 30, 1000
 	for _, dir := range []SlideDirection{SlideRandom, SlideRandomVertLine, SlideRandomHorLine} {
-		m := rows(dir.Matrix(ghostplay.MustDim(w, h), frames))
+		m := rows(dir.Matrix(gp.MustDim(w, h), frames))
 		sameRows, sameCols := true, true
 		for y, row := range m {
 			if slices.Min(row) < 0 || slices.Max(row) >= frames {
@@ -99,8 +99,8 @@ func TestSlideDirections(t *testing.T) {
 		t.Errorf("got %v", dirs)
 	}
 	for _, dir := range dirs { // Empty areas have no pixels, but must not panic.
-		dir.Matrix(ghostplay.Dim{}, 5)
-		dir.Matrix(ghostplay.MustDim(1, 1), 1)
+		dir.Matrix(gp.Dim{}, 5)
+		dir.Matrix(gp.MustDim(1, 1), 1)
 	}
 	if got := SlideDirection(13).String(); got != "SlideDirection(13)" {
 		t.Errorf("got %q for an unknown direction", got)
@@ -108,10 +108,10 @@ func TestSlideDirections(t *testing.T) {
 }
 
 func TestSlidePanics(t *testing.T) {
-	opts := ghostplay.DurationShaderOptions{Duration: 10 * ghostplay.FrameTime, BgPx: bgPx}
+	opts := gp.DurationShaderOptions{Duration: 10 * gp.FrameTime, BgPx: bgPx}
 	for name, f := range map[string]func(){
-		"matrix direction": func() { SlideDirection(-1).Matrix(ghostplay.MustDim(1, 1), 1) },
-		"matrix frames":    func() { SlideRandom.Matrix(ghostplay.MustDim(1, 1), 0) },
+		"matrix direction": func() { SlideDirection(-1).Matrix(gp.MustDim(1, 1), 1) },
+		"matrix frames":    func() { SlideRandom.Matrix(gp.MustDim(1, 1), 0) },
 		"slide in":         func() { NewSlideInShader(13, opts) },
 		"slide out":        func() { NewSlideOutShader(-1, opts) },
 	} {

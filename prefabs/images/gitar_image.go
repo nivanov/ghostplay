@@ -20,7 +20,7 @@ package images
 import (
 	"embed"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -40,16 +40,16 @@ import (
 var guitarFS embed.FS
 
 // Guitar is a guitar, 45x8.
-var Guitar = mustLoad(guitarFS, "guitar.txt").Skin(func(px ghostplay.Pixel, _, _ int) ghostplay.Pixel {
+var Guitar = mustLoad(guitarFS, "guitar.txt").Skin(func(px gp.Pixel, _, _ int) gp.Pixel {
 	switch px.Char {
 	case 'x':
-		return ghostplay.NewPixel(' ', ghostplay.ColorBlack)
+		return gp.NewPixel(' ', gp.ColorBlack)
 	case ' ':
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	case 'o':
-		return ghostplay.NewPixel('o', ghostplay.ColorGrey27)
+		return gp.NewPixel('o', gp.ColorGrey27)
 	case '=':
-		return ghostplay.NewPixel('=', ghostplay.ColorGrey70)
+		return gp.NewPixel('=', gp.ColorGrey70)
 	default:
 		return px
 	}

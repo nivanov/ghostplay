@@ -33,7 +33,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/images"
 	"github.com/nivanov/ghostplay/prefabs/images/ani"
 	"github.com/nivanov/ghostplay/prefabs/images/circles"
@@ -55,10 +55,10 @@ import (
 
 // preview is an image, an animation if it has the size of a frame, or a video.
 type preview struct {
-	img            *ghostplay.Image
+	img            *gp.Image
 	frameW, frameH int
 	interval       time.Duration // Time between frames of an animation, 200ms if zero.
-	vid            ghostplay.Video
+	vid            gp.Video
 }
 
 var previews = map[string]preview{
@@ -170,16 +170,16 @@ func main() {
 
 func run(p preview) error {
 	if p.vid != nil {
-		return ghostplay.PreviewVideo(p.vid)
+		return gp.PreviewVideo(p.vid)
 	}
 	img := p.img.TrimBg()
 	if p.frameW == 0 {
-		return ghostplay.PreviewImage(img)
+		return gp.PreviewImage(img)
 	}
 	frames, err := img.Split(p.frameW, p.frameH)
 	if err != nil {
 		return err
 	}
-	strip := ghostplay.NewFilmStrip("ani", cmp.Or(p.interval, time.Second/5), ghostplay.LoopForward, frames...)
-	return ghostplay.PreviewAnimation(strip, frames[0].Dim())
+	strip := gp.NewFilmStrip("ani", cmp.Or(p.interval, time.Second/5), gp.LoopForward, frames...)
+	return gp.PreviewAnimation(strip, frames[0].Dim())
 }

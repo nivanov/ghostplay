@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,14 +33,14 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Bat is a bat, 16x4. The art is from https://www.asciiart.eu.
-var Bat = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Bat = gp.ImageFromLines(gp.ArtLines(`
         |xxx_xxx,_,xxx_xx
         |xx/ `+"`"+`'=) (='`+"`"+` \x
         |x/.-.-.\ /.-.-.\
         |x`+"`"+`xxxxxx"xxxxxx`+"`"+`
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	if ch == 'x' {
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorBlue)
+	return gp.NewPixel(ch, gp.ColorBlue)
 })

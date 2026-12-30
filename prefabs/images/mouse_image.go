@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,13 +33,13 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Mouse is a mouse, 6x6. The art is from https://www.asciiart.eu.
-var Mouse = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Mouse = gp.ImageFromLines(gp.ArtLines(`
       |   /
       | __|_
       ||__|_|
       ||    |
       ||    |
       |\____/
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorX11AntiqueWhite)
+    `), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorX11AntiqueWhite)
 })

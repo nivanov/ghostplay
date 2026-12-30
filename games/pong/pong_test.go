@@ -22,7 +22,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -40,20 +40,20 @@ import (
 
 // testContext is a context for the objects of a scene without an engine.
 type testContext struct {
-	ghostplay.SceneObjectContext
-	canvas *ghostplay.Canvas
-	event  ghostplay.KeyboardEvent // The key is KeyUnknown if no key is pressed.
+	gp.SceneObjectContext
+	canvas *gp.Canvas
+	event  gp.KeyboardEvent // The key is KeyUnknown if no key is pressed.
 	now    time.Time
 	scene  string // Where the game switches to.
 }
 
-func (c *testContext) Canvas() *ghostplay.Canvas                   { return c.canvas }
-func (c *testContext) CameraFrame() ghostplay.Rect                 { return c.canvas.Rect() }
-func (c *testContext) FrameStart() time.Time                       { return c.now }
-func (c *testContext) SwitchScene(id string)                       { c.scene = id }
-func (c *testContext) IsKeyPressed(key ghostplay.KeyboardKey) bool { return c.event.Key == key }
-func (c *testContext) KeyboardEvent() (ghostplay.KeyboardEvent, bool) {
-	return c.event, c.event.Key != ghostplay.KeyUnknown
+func (c *testContext) Canvas() *gp.Canvas                   { return c.canvas }
+func (c *testContext) CameraFrame() gp.Rect                 { return c.canvas.Rect() }
+func (c *testContext) FrameStart() time.Time                { return c.now }
+func (c *testContext) SwitchScene(id string)                { c.scene = id }
+func (c *testContext) IsKeyPressed(key gp.KeyboardKey) bool { return c.event.Key == key }
+func (c *testContext) KeyboardEvent() (gp.KeyboardEvent, bool) {
+	return c.event, c.event.Key != gp.KeyUnknown
 }
 
 // newTestScene returns a silent 80x24 play scene where the player has to serve.
@@ -65,7 +65,7 @@ func newTestScene(t *testing.T) (*playScene, *testContext) {
 	}
 	snd.on = false
 	s := newPlayScene(snd)
-	ctx := &testContext{canvas: ghostplay.NewCanvas(ghostplay.MustDim(80, 24), bgPx), now: time.Now()}
+	ctx := &testContext{canvas: gp.NewCanvas(gp.MustDim(80, 24), bgPx), now: time.Now()}
 	s.OnActivate()
 	s.control(ctx)
 	return s, ctx
@@ -74,9 +74,9 @@ func newTestScene(t *testing.T) (*playScene, *testContext) {
 // serve presses Space for one frame.
 func serve(t *testing.T, s *playScene, ctx *testContext) {
 	t.Helper()
-	ctx.event.Key = ghostplay.KeySpace
+	ctx.event.Key = gp.KeySpace
 	s.control(ctx)
-	ctx.event.Key = ghostplay.KeyUnknown
+	ctx.event.Key = gp.KeyUnknown
 	if !s.playing || s.serve.IsVisible() {
 		t.Fatalf("playing = %t, dialog = %t after Space", s.playing, s.serve.IsVisible())
 	}
@@ -106,25 +106,25 @@ func TestPlayerMoves(t *testing.T) {
 	s, ctx := newTestScene(t)
 	serve(t, s, ctx)
 	for _, tt := range []struct {
-		key    ghostplay.KeyboardKey
+		key    gp.KeyboardKey
 		repeat bool
 		want   float64
 	}{
-		{ghostplay.KeyLoW, false, -1},
-		{ghostplay.KeyUp, true, -1.2},
-		{ghostplay.KeyLoS, false, 1},
-		{ghostplay.KeyDown, true, 1.2},
-		{ghostplay.KeyLoA, false, 0},
+		{gp.KeyLoW, false, -1},
+		{gp.KeyUp, true, -1.2},
+		{gp.KeyLoS, false, 1},
+		{gp.KeyDown, true, 1.2},
+		{gp.KeyLoA, false, 0},
 	} {
 		s.player.moveTo(0, 10)
-		ctx.event = ghostplay.KeyboardEvent{Key: tt.key, SameAsLast: tt.repeat, Frame: 1}
+		ctx.event = gp.KeyboardEvent{Key: tt.key, SameAsLast: tt.repeat, Frame: 1}
 		s.player.Update(ctx)
 		if got := s.player.y - 10; math.Abs(got-tt.want) > 1e-9 {
 			t.Errorf("key %v, repeated %t: moved by %v, want %v", tt.key, tt.repeat, got, tt.want)
 		}
 	}
-	for key, want := range map[ghostplay.KeyboardKey]int{ghostplay.KeyUp: 0, ghostplay.KeyDown: 19} {
-		ctx.event = ghostplay.KeyboardEvent{Key: key}
+	for key, want := range map[gp.KeyboardKey]int{gp.KeyUp: 0, gp.KeyDown: 19} {
+		ctx.event = gp.KeyboardEvent{Key: key}
 		for range 30 {
 			s.player.Update(ctx)
 		}
@@ -242,7 +242,7 @@ func TestGameOver(t *testing.T) {
 			t.Errorf("over = %t, won = %t, lost = %t, serve = %t",
 				s.over, s.won.IsVisible(), s.lost.IsVisible(), s.serve.IsVisible())
 		}
-		ctx.event.Key = ghostplay.KeySpace
+		ctx.event.Key = gp.KeySpace
 		s.control(ctx)
 		if ctx.scene != "title" {
 			t.Errorf("scene = %q after Space, want the title", ctx.scene)
@@ -257,7 +257,7 @@ func TestGameOver(t *testing.T) {
 
 func TestPaddleShader(t *testing.T) {
 	s, ctx := newTestScene(t)
-	bg := func() ghostplay.Color {
+	bg := func() gp.Color {
 		s.player.Render(ctx)
 		s.player.flash.Render(ctx, s.player.Rect(), true)
 		c, _ := ctx.canvas.ZPixel(s.player.X(), s.player.Y()).Px.Bg()

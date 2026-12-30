@@ -23,7 +23,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -45,7 +45,7 @@ type StarStreak struct {
 	Char rune // Character of the stars.
 
 	// Colors are the initial colors. Each star gets a random one, and fades from it to the background.
-	Colors []ghostplay.Color
+	Colors []gp.Color
 
 	// Ratio is the number of stars at any given time, relative to the size of the canvas, from 0 to 1.
 	// If it is 0.04 and the canvas has 100x50 characters, there are 200 stars.
@@ -68,7 +68,7 @@ type StarStreakOptions struct {
 	EntireFrame bool
 
 	// Bg is the background color that the stars fade into.
-	Bg ghostplay.Color
+	Bg gp.Color
 
 	// Streaks are the sets of stars. If stars of the same z-index meet, the later streak is on top.
 	Streaks []StarStreak
@@ -79,14 +79,14 @@ type StarStreakOptions struct {
 
 	// Skip returns true for pixels where no new star must appear. Stars can still move there later. The
 	// position is the one on the canvas. Can be nil.
-	Skip func(zpx ghostplay.ZPixel, x, y int) bool
+	Skip func(zpx gp.ZPixel, x, y int) bool
 
 	// Duration of the effect. If it is 0, the effect has no end. Otherwise it must be longer than
-	// [ghostplay.FrameTime].
+	// [gp.FrameTime].
 	Duration time.Duration
 
 	// OnFinish is called when the effect ends after Duration. Can be nil.
-	OnFinish func(ctx ghostplay.SceneObjectContext)
+	OnFinish func(ctx gp.SceneObjectContext)
 }
 
 // StarStreakShader draws stars that appear at random positions, move and fade into the background.
@@ -94,7 +94,7 @@ type StarStreakOptions struct {
 //
 //	sh := shaders.NewStarStreakShader(shaders.StarStreakOptions{
 //		EntireFrame: true,
-//		Bg:          ghostplay.ColorBlack,
+//		Bg:          gp.ColorBlack,
 //		Streaks: []shaders.StarStreak{
 //			{Char: '.', Colors: colors, Ratio: 0.025, Steps: 30, DX: -0.5},
 //			{Char: '.', Colors: colors, Ratio: 0.015, Steps: 25, DX: -1.5},
@@ -103,7 +103,7 @@ type StarStreakOptions struct {
 //		AutoStart: true,
 //	})
 //
-// To use it for the camera frame, attach it to a [ghostplay.OffScreenSprite].
+// To use it for the camera frame, attach it to a [gp.OffScreenSprite].
 type StarStreakShader struct {
 	timedShader
 	opts  StarStreakOptions
@@ -148,9 +148,9 @@ func (s *StarStreakShader) SetStreaks(streaks []StarStreak) {
 // Streaks returns the current streaks.
 func (s *StarStreakShader) Streaks() []StarStreak { return slices.Clone(s.opts.Streaks) }
 
-// Render implements [ghostplay.Shader]. Without EntireFrame, it does nothing while the object is
+// Render implements [gp.Shader]. Without EntireFrame, it does nothing while the object is
 // invisible or outside the camera frame, but that time counts towards the duration.
-func (s *StarStreakShader) Render(ctx ghostplay.SceneObjectContext, objRect ghostplay.Rect, inCamera bool) {
+func (s *StarStreakShader) Render(ctx gp.SceneObjectContext, objRect gp.Rect, inCamera bool) {
 	if !s.nextFrame(ctx, inCamera) {
 		return
 	}
@@ -170,8 +170,8 @@ func (s *StarStreakShader) Render(ctx ghostplay.SceneObjectContext, objRect ghos
 
 // addStars replaces the dead stars with new ones inside rect. All of them are placed before any star
 // is drawn, so that Skip doesn't get the pixels of stars.
-func (s *StarStreakShader) addStars(canv *ghostplay.Canvas, rect ghostplay.Rect) {
-	var free []ghostplay.Int2 // Where new stars can appear. Only filled if there are new stars.
+func (s *StarStreakShader) addStars(canv *gp.Canvas, rect gp.Rect) {
+	var free []gp.Int2 // Where new stars can appear. Only filled if there are new stars.
 	for i, st := range s.opts.Streaks {
 		s.stars[i] = slices.DeleteFunc(s.stars[i], func(s *star) bool { return len(s.colors) == 0 })
 		num := roundHalfUp(float32(canv.Dim().Area()) * st.Ratio)
@@ -181,16 +181,16 @@ func (s *StarStreakShader) addStars(canv *ghostplay.Canvas, rect ghostplay.Rect)
 					break
 				}
 			}
-			s.stars[i] = append(s.stars[i], newStar(st, s.opts.Bg, ghostplay.Rand(free)))
+			s.stars[i] = append(s.stars[i], newStar(st, s.opts.Bg, gp.Rand(free)))
 		}
 	}
 }
 
-func (s *StarStreakShader) freePoints(canv *ghostplay.Canvas, rect ghostplay.Rect) []ghostplay.Int2 {
-	pts := make([]ghostplay.Int2, 0, rect.Area())
+func (s *StarStreakShader) freePoints(canv *gp.Canvas, rect gp.Rect) []gp.Int2 {
+	pts := make([]gp.Int2, 0, rect.Area())
 	for x, y := range rect.Points() {
 		if s.opts.Skip == nil || !s.opts.Skip(canv.ZPixel(x, y), x, y) {
-			pts = append(pts, ghostplay.Int2{X: x, Y: y})
+			pts = append(pts, gp.Int2{X: x, Y: y})
 		}
 	}
 	return pts
@@ -198,17 +198,17 @@ func (s *StarStreakShader) freePoints(canv *ghostplay.Canvas, rect ghostplay.Rec
 
 type star struct {
 	x, y   float32
-	colors []ghostplay.Color // For the remaining frames. A star without colors is dead.
+	colors []gp.Color // For the remaining frames. A star without colors is dead.
 }
 
-func newStar(st StarStreak, bg ghostplay.Color, pos ghostplay.Int2) *star {
-	colors := ghostplay.ColorGradient(ghostplay.Rand(st.Colors), bg, st.Steps)
-	return &star{float32(pos.X), float32(pos.Y), colors[ghostplay.RandInt(0, st.Steps):]}
+func newStar(st StarStreak, bg gp.Color, pos gp.Int2) *star {
+	colors := gp.ColorGradient(gp.Rand(st.Colors), bg, st.Steps)
+	return &star{float32(pos.X), float32(pos.Y), colors[gp.RandInt(0, st.Steps):]}
 }
 
 // draw draws the star and moves it to its place on the next frame.
-func (s *star) draw(canv *ghostplay.Canvas, st StarStreak) {
-	canv.DrawPixel(ghostplay.NewPixel(st.Char, s.colors[0]), roundHalfUp(s.x), roundHalfUp(s.y), st.Z)
+func (s *star) draw(canv *gp.Canvas, st StarStreak) {
+	canv.DrawPixel(gp.NewPixel(st.Char, s.colors[0]), roundHalfUp(s.x), roundHalfUp(s.y), st.Z)
 	s.x += st.DX
 	s.y += st.DY
 	s.colors = s.colors[1:]

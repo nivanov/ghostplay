@@ -29,7 +29,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
 )
 
@@ -50,22 +50,22 @@ import (
 var assets embed.FS
 
 var (
-	blueBlack = ghostplay.ColorFromRGB(0x00000F)
-	origBlue  = ghostplay.ColorFromRGB(0x003040)
+	blueBlack = gp.ColorFromRGB(0x00000F)
+	origBlue  = gp.ColorFromRGB(0x003040)
 
-	c1 = ghostplay.ColorFromRGB(0xFF8000) // Orange.
-	c2 = ghostplay.ColorFromRGB(0x33FF33) // Green (bright).
-	c3 = ghostplay.ColorFromRGB(0x008C46) // Green (dark).
-	c4 = ghostplay.ColorFromRGB(0xFFFFFF) // White.
-	c5 = ghostplay.ColorFromRGB(0x66B2FF) // Light blue.
-	c6 = ghostplay.ColorFromRGB(0x66FFB2) // Light olive.
+	c1 = gp.ColorFromRGB(0xFF8000) // Orange.
+	c2 = gp.ColorFromRGB(0x33FF33) // Green (bright).
+	c3 = gp.ColorFromRGB(0x008C46) // Green (dark).
+	c4 = gp.ColorFromRGB(0xFFFFFF) // White.
+	c5 = gp.ColorFromRGB(0x66B2FF) // Light blue.
+	c6 = gp.ColorFromRGB(0x66FFB2) // Light olive.
 
-	logoBgPx = ghostplay.NewPixelBg(' ', blueBlack, blueBlack)
-	gameBgPx = ghostplay.NewPixelBg(' ', origBlue, origBlue)
+	logoBgPx = gp.NewPixelBg(' ', blueBlack, blueBlack)
+	gameBgPx = gp.NewPixelBg(' ', origBlue, origBlue)
 )
 
 // sceneColors returns the colors of the stars and the confetti.
-func sceneColors() []ghostplay.Color { return []ghostplay.Color{c1, c2, c3, c4, c5} }
+func sceneColors() []gp.Color { return []gp.Color{c1, c2, c3, c4, c5} }
 
 func main() {
 	if err := run(); err != nil {
@@ -88,9 +88,9 @@ func run() error {
 		return err
 	}
 
-	info := ghostplay.NewGameInfo("Ascii Bird")
-	info.MinDim = ghostplay.MustDim(120, 40)
-	eng, err := ghostplay.NewEngine(info)
+	info := gp.NewGameInfo("Ascii Bird")
+	info.MinDim = gp.MustDim(120, 40)
+	eng, err := gp.NewEngine(info)
 	if err != nil {
 		return err
 	}
@@ -108,9 +108,9 @@ func run() error {
 }
 
 // newQuitSprite returns a sprite that ends the game when the player presses Q or Ctrl-C.
-func newQuitSprite() ghostplay.SceneObject {
-	return ghostplay.NewKeySprite(
-		ghostplay.SceneObjectContext.ExitGame, ghostplay.KeyLoQ, ghostplay.KeyUpQ, ghostplay.KeyCtrlC,
+func newQuitSprite() gp.SceneObject {
+	return gp.NewKeySprite(
+		gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC,
 	)
 }
 
@@ -119,14 +119,14 @@ type audio struct {
 	on bool // Whether the player wants to hear them.
 	// The two scenes have their own background sound, so that one can fade out while the other
 	// fades in.
-	titleBg, playBg, pass, hit, fall, lost *ghostplay.Sound
+	titleBg, playBg, pass, hit, fall, lost *gp.Sound
 }
 
 // loadAudio loads all sounds before the game starts, because that takes longer than a frame.
 func loadAudio() (*audio, error) {
 	a := &audio{on: true}
 	for _, s := range []struct {
-		snd    **ghostplay.Sound
+		snd    **gp.Sound
 		name   string
 		volume float64
 	}{
@@ -137,7 +137,7 @@ func loadAudio() (*audio, error) {
 		{&a.fall, "fall.wav", 0.7},
 		{&a.lost, "you_lost.wav", 0.5},
 	} {
-		snd, err := ghostplay.LoadSound(assets, "sounds/"+s.name)
+		snd, err := gp.LoadSound(assets, "sounds/"+s.name)
 		if err != nil {
 			return nil, err
 		}

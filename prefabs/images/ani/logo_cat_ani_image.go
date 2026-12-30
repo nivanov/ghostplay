@@ -16,10 +16,10 @@
  */
 
 // Package ani has ready-made images with the frames of animations. Use
-// [ghostplay.Image.Split] with the size of a frame to get the frames.
+// [gp.Image.Split] with the size of a frame to get the frames.
 package ani
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -35,7 +35,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // LogoCat is a small cat. It has 5 frames of 9x3 below each other.
-var LogoCat = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var LogoCat = gp.ImageFromLines(gp.ArtLines(`
           | /\ /\
           |(=^.^=)
           | (")(")_/
@@ -51,11 +51,11 @@ var LogoCat = ghostplay.ImageFromLines(ghostplay.ArtLines(`
           | /\ /\
           |(=^.^=)
           | (")(")_/
-      `), func(ch rune, _, _ int) ghostplay.Pixel {
+      `), func(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case '^', '-':
-		return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+		return gp.NewPixel(ch, gp.ColorWhite)
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorGrey)
+		return gp.NewPixel(ch, gp.ColorGrey)
 	}
 })

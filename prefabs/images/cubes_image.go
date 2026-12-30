@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -34,7 +34,7 @@ import "github.com/nivanov/ghostplay"
 
 // Cubes is a stack of cubes, 31x15. The art is from
 // https://twitter.com/BenjaminSpark_/status/1521068167472295936?s=20&t=GcGJrtUZ2h4WM_atlAhE9w.
-var Cubes = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Cubes = gp.ImageFromLines(gp.ArtLines(`
       |           _________
       |          /\        \
       |         /  \        \
@@ -50,6 +50,6 @@ var Cubes = ghostplay.ImageFromLines(ghostplay.ArtLines(`
       | \    /        /    /        /
       |  \  /        / \  /        /
       |   \/________/   \/________/
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorOrchid)
+    `), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorOrchid)
 })

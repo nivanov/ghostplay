@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Amiga is an Amiga computer, 15x8. The art is from https://www.asciiart.eu.
-var Amiga = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Amiga = gp.ImageFromLines(gp.ArtLines(`
       |  .---------.
       |  |.-------.|
       |  ||>run#xx||
@@ -42,21 +42,21 @@ var Amiga = ghostplay.ImageFromLines(ghostplay.ArtLines(`
       |.-^---------^-.
       ||x---~xxxAMiGA|
       |"-------------'
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case ' ':
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	case 'A', 'M', 'i', 'G':
-		return ghostplay.NewPixelBg(ch, ghostplay.ColorNavy, ghostplay.ColorWhite)
+		return gp.NewPixelBg(ch, gp.ColorNavy, gp.ColorWhite)
 	case 'r', 'u', 'n', '#':
-		return ghostplay.NewPixel(ch, ghostplay.ColorGreenYellow)
+		return gp.NewPixel(ch, gp.ColorGreenYellow)
 	case 'x':
-		return ghostplay.NewPixel(' ', ghostplay.ColorBlack)
+		return gp.NewPixel(' ', gp.ColorBlack)
 	case '>':
-		return ghostplay.NewPixel('>', ghostplay.ColorGreenYellow)
+		return gp.NewPixel('>', gp.ColorGreenYellow)
 	case '~':
-		return ghostplay.NewPixel('~', ghostplay.ColorOrangeRed1)
+		return gp.NewPixel('~', gp.ColorOrangeRed1)
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+		return gp.NewPixel(ch, gp.ColorWhite)
 	}
 })

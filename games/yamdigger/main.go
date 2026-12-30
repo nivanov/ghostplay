@@ -35,7 +35,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/games/palette"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
 )
@@ -73,9 +73,9 @@ func run() error {
 		return err
 	}
 
-	info := ghostplay.NewGameInfo("Yam Digger")
-	info.MinDim = ghostplay.MustDim(fieldW, fieldH+hudH)
-	eng, err := ghostplay.NewEngine(info)
+	info := gp.NewGameInfo("Yam Digger")
+	info.MinDim = gp.MustDim(fieldW, fieldH+hudH)
+	eng, err := gp.NewEngine(info)
 	if err != nil {
 		return err
 	}
@@ -122,8 +122,8 @@ func folderLevels(folder string) ([]*level, error) {
 }
 
 // newQuitSprite returns a sprite that ends the game when the player presses Q or Ctrl-C.
-func newQuitSprite() ghostplay.SceneObject {
-	return ghostplay.NewKeySprite(
-		ghostplay.SceneObjectContext.ExitGame, ghostplay.KeyLoQ, ghostplay.KeyUpQ, ghostplay.KeyCtrlC,
+func newQuitSprite() gp.SceneObject {
+	return gp.NewKeySprite(
+		gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC,
 	)
 }

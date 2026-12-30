@@ -20,7 +20,7 @@ package scenes
 import (
 	"cmp"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -40,23 +40,23 @@ import (
 // newLogo returns a sprite with the logo in the center. It shimmers with the given colors, which
 // change every keyFrame frames, or every 2.5 frames on average if keyFrame is 0.
 func newLogo(
-	bgPx ghostplay.Pixel, colors []ghostplay.Color, keyFrame int, in, out ghostplay.Shader,
-) *ghostplay.CenteredImageSprite {
+	bgPx gp.Pixel, colors []gp.Color, keyFrame int, in, out gp.Shader,
+) *gp.CenteredImageSprite {
 	shader := shaders.NewShimmerShader(shaders.ShimmerOptions{
 		Colors:    colors,
 		KeyFrame:  cmp.Or(keyFrame, 5),
 		AutoStart: true,
-		Skip: func(zpx ghostplay.ZPixel, _, _ int) bool {
+		Skip: func(zpx gp.ZPixel, _, _ int) bool {
 			return zpx.Px.Char == ' ' || zpx.Px == bgPx
 		},
 	})
-	var shimmer ghostplay.Shader = shader
+	var shimmer gp.Shader = shader
 	if keyFrame == 0 {
 		shimmer = defaultShimmer{shader}
 	}
-	return ghostplay.NewCenteredImageSprite(logoImage(bgPx), ghostplay.CenterBoth, ghostplay.SpriteOptions{
+	return gp.NewCenteredImageSprite(logoImage(bgPx), gp.CenterBoth, gp.SpriteOptions{
 		ID:      "logo",
-		Shaders: []ghostplay.Shader{shimmer, in, out},
+		Shaders: []gp.Shader{shimmer, in, out},
 	})
 }
 
@@ -64,7 +64,7 @@ func newLogo(
 // so they change after 3 and 2 frames in turn. A key frame of 2 is too fast, and 3 is too slow.
 type defaultShimmer struct{ *shaders.ShimmerShader }
 
-func (s defaultShimmer) Render(ctx ghostplay.SceneObjectContext, objRect ghostplay.Rect, inCamera bool) {
+func (s defaultShimmer) Render(ctx gp.SceneObjectContext, objRect gp.Rect, inCamera bool) {
 	if ctx.Frame()%5 == 3 {
 		s.Start() // Picks new colors.
 	}
@@ -72,9 +72,9 @@ func (s defaultShimmer) Render(ctx ghostplay.SceneObjectContext, objRect ghostpl
 }
 
 // logoImage returns the logo in the background color of bgPx, so it is invisible without a shader.
-func logoImage(bgPx ghostplay.Pixel) *ghostplay.Image {
+func logoImage(bgPx gp.Pixel) *gp.Image {
 	fg, _ := bgPx.Bg()
-	return ghostplay.ImageFromLines(ghostplay.ArtLines(`
+	return gp.ImageFromLines(gp.ArtLines(`
 	|POWERED BY
 	|
 	|______________              ___________________
@@ -83,7 +83,7 @@ func logoImage(bgPx ghostplay.Pixel) *ghostplay.Image {
 	|/ /_/ / _  / / / /_/ /(__  )/ /_ _  ____/_  / / /_/ /_  /_/ /
 	|\____/  /_/ /_/\____//____/ \__/ /_/     /_/  \__,_/ _\__, /
 	|                                                     /____/
-`), func(ch rune, _, _ int) ghostplay.Pixel {
-		return ghostplay.NewPixel(ch, fg)
-	}).ReplaceBg(func(px ghostplay.Pixel) bool { return px.Char == ' ' }, bgPx)
+`), func(ch rune, _, _ int) gp.Pixel {
+		return gp.NewPixel(ch, fg)
+	}).ReplaceBg(func(px gp.Pixel) bool { return px.Char == ' ' }, bgPx)
 }

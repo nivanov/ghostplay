@@ -21,7 +21,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -85,7 +85,7 @@ func (d SlideDirection) String() string {
 // number of frames. The values are from 0 to frames. For the random directions each call returns
 // other values. Use it to write your own shaders. It panics if d is unknown or frames is not
 // positive.
-func (d SlideDirection) Matrix(dim ghostplay.Dim, frames int) *ghostplay.Array2D[int] {
+func (d SlideDirection) Matrix(dim gp.Dim, frames int) *gp.Array2D[int] {
 	if d < 0 || d >= numSlideDirections {
 		panic(fmt.Sprintf("shaders: unknown slide direction: %d", int(d)))
 	}
@@ -125,8 +125,8 @@ func (d SlideDirection) Matrix(dim ghostplay.Dim, frames int) *ghostplay.Array2D
 		at = func(x, y int) float64 { return 1 - circle(x, y) }
 	}
 
-	m := ghostplay.NewArray2D[int](dim)
-	random := func() int { return ghostplay.RandInt(0, frames) }
+	m := gp.NewArray2D[int](dim)
+	random := func() int { return gp.RandInt(0, frames) }
 	switch d {
 	case SlideRandom:
 		for x, y := range m.Rect().Points() {

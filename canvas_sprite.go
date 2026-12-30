@@ -40,22 +40,22 @@ package ghostplay
 // the one of CanvasSprite:
 //
 //	type pipe struct {
-//		*ghostplay.CanvasSprite
+//		*gp.CanvasSprite
 //		x int
 //	}
 //
-//	func (p *pipe) Update(ctx ghostplay.SceneObjectContext) {
+//	func (p *pipe) Update(ctx gp.SceneObjectContext) {
 //		p.CanvasSprite.Update(ctx)
 //		p.x--
 //	}
 //
-//	func (p *pipe) Render(ctx ghostplay.SceneObjectContext) {
+//	func (p *pipe) Render(ctx gp.SceneObjectContext) {
 //		canv := ctx.Canvas()
-//		px := ghostplay.NewPixel('#', ghostplay.ColorGreen)
-//		canv.DrawLine(ghostplay.Int2{X: p.x}, ghostplay.Int2{X: p.x, Y: canv.Height() - 1}, 0, ghostplay.SolidPixel(px))
+//		px := gp.NewPixel('#', gp.ColorGreen)
+//		canv.DrawLine(gp.Int2{X: p.x}, gp.Int2{X: p.x, Y: canv.Height() - 1}, 0, gp.SolidPixel(px))
 //	}
 //
-//	obj := &pipe{ghostplay.NewCanvasSprite("pipe", nil, nil), 80}
+//	obj := &pipe{gp.NewCanvasSprite("pipe", nil, nil), 80}
 type CanvasSprite struct {
 	BaseSceneObject
 	draw    func(ctx SceneObjectContext) // Can be nil.

@@ -31,7 +31,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
 	"github.com/nivanov/ghostplay/prefabs/images/ani"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
@@ -61,10 +61,10 @@ const (
 )
 
 var (
-	blueBlack = ghostplay.NewColor(0, 0, 15)
-	bgPx      = ghostplay.NewPixelBg(' ', blueBlack, blueBlack)
-	shimmers  = slices.Concat(ghostplay.ColorsX11Oranges, ghostplay.ColorsX11Blues)
-	sceneDim  = ghostplay.MustDim(100, 23)
+	blueBlack = gp.NewColor(0, 0, 15)
+	bgPx      = gp.NewPixelBg(' ', blueBlack, blueBlack)
+	shimmers  = slices.Concat(gp.ColorsX11Oranges, gp.ColorsX11Blues)
+	sceneDim  = gp.MustDim(100, 23)
 )
 
 func main() {
@@ -76,7 +76,7 @@ func main() {
 
 func run() error {
 	// The sound is loaded before the game starts, because that takes longer than a frame.
-	music, err := ghostplay.LoadSound(assets, "sounds/macarena.wav") // https://freesound.org
+	music, err := gp.LoadSound(assets, "sounds/macarena.wav") // https://freesound.org
 	if err != nil {
 		return err
 	}
@@ -85,7 +85,7 @@ func run() error {
 		return err
 	}
 
-	eng, err := ghostplay.NewEngine(ghostplay.NewGameInfo("ASCII Macarena"))
+	eng, err := gp.NewEngine(gp.NewGameInfo("ASCII Macarena"))
 	if err != nil {
 		return err
 	}
@@ -103,31 +103,31 @@ func run() error {
 }
 
 // newDanceScene returns the dance floor.
-func newDanceScene(music *ghostplay.Sound) (*ghostplay.BaseScene, error) {
+func newDanceScene(music *gp.Sound) (*gp.BaseScene, error) {
 	const x, y = 34, 13
 
 	beat := shaders.NewBeatShader(music, shaders.BeatOptions{})
-	title := fonts.BigMoneyNE().WithFullWidth().Render("MACARENA", ghostplay.ColorRed3A).TrimBg().
-		Skin(func(px ghostplay.Pixel, _, _ int) ghostplay.Pixel {
+	title := fonts.BigMoneyNE().WithFullWidth().Render("MACARENA", gp.ColorRed3A).TrimBg().
+		Skin(func(px gp.Pixel, _, _ int) gp.Pixel {
 			return px.WithFg(shimmers[rand.IntN(len(shimmers))])
 		}).Copy()
 
-	objs := []ghostplay.SceneObject{
-		ghostplay.NewCenteredImageSprite(title, ghostplay.CenterHor, ghostplay.SpriteOptions{
+	objs := []gp.SceneObject{
+		gp.NewCenteredImageSprite(title, gp.CenterHor, gp.SpriteOptions{
 			Y:       3,
-			Shaders: []ghostplay.Shader{beat},
+			Shaders: []gp.Shader{beat},
 		}),
 	}
 	for i, d := range []struct {
-		img  *ghostplay.Image
+		img  *gp.Image
 		h, y int // Height of a frame, and position of the top side.
-		key  ghostplay.KeyboardKey
+		key  gp.KeyboardKey
 	}{
-		{ani.Macarena1, 3, y, ghostplay.Key1},
-		{ani.Macarena2, 3, y, ghostplay.Key2},
-		{ani.Macarena3, 4, y - 1, ghostplay.Key3},
-		{ani.Macarena4, 3, y, ghostplay.Key4},
-		{ani.Macarena5, 3, y, ghostplay.Key5},
+		{ani.Macarena1, 3, y, gp.Key1},
+		{ani.Macarena2, 3, y, gp.Key2},
+		{ani.Macarena3, 4, y - 1, gp.Key3},
+		{ani.Macarena4, 3, y, gp.Key4},
+		{ani.Macarena5, 3, y, gp.Key5},
 	} {
 		frames, err := d.img.TrimBg().Split(3, d.h)
 		if err != nil {
@@ -136,48 +136,48 @@ func newDanceScene(music *ghostplay.Sound) (*ghostplay.BaseScene, error) {
 		objs = append(objs, newDancer(fmt.Sprint(i+1), frames, x+7*i, d.y, d.key))
 	}
 
-	start := &starter{ghostplay.NewOffScreenSprite("", nil), music, beat}
+	start := &starter{gp.NewOffScreenSprite("", nil), music, beat}
 	objs = append(objs,
-		ghostplay.NewLabelSprite("[1]    [2]    [3]    [4]    [5]", ghostplay.ColorDarkCyan,
-			ghostplay.LabelOptions{}, ghostplay.SpriteOptions{X: x, Y: 18}),
-		ghostplay.NewKeySprite(
-			ghostplay.SceneObjectContext.ExitGame, ghostplay.KeyLoQ, ghostplay.KeyUpQ, ghostplay.KeyCtrlC,
+		gp.NewLabelSprite("[1]    [2]    [3]    [4]    [5]", gp.ColorDarkCyan,
+			gp.LabelOptions{}, gp.SpriteOptions{X: x, Y: 18}),
+		gp.NewKeySprite(
+			gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC,
 		),
 		start,
 	)
-	return ghostplay.NewScene("danceFloor", sceneDim, bgPx, objs...), nil
+	return gp.NewScene("danceFloor", sceneDim, bgPx, objs...), nil
 }
 
 // dancer is a stick figure that starts and stops dancing when its key is pressed.
 type dancer struct {
-	*ghostplay.AnimationSprite
-	key ghostplay.KeyboardKey
+	*gp.AnimationSprite
+	key gp.KeyboardKey
 }
 
-func newDancer(id string, frames []*ghostplay.Image, x, y int, key ghostplay.KeyboardKey) *dancer {
-	idle := frames[0].Skin(func(px ghostplay.Pixel, _, _ int) ghostplay.Pixel {
-		return px.WithFg(ghostplay.ColorGray5)
+func newDancer(id string, frames []*gp.Image, x, y int, key gp.KeyboardKey) *dancer {
+	idle := frames[0].Skin(func(px gp.Pixel, _, _ int) gp.Pixel {
+		return px.WithFg(gp.ColorGray5)
 	})
-	fadeIn := shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		Duration:  time.Second,
 		BgPx:      bgPx,
 		AutoStart: true,
 	})
 	return &dancer{
-		AnimationSprite: ghostplay.NewAnimationSprite(
-			[]ghostplay.Animation{
-				ghostplay.NewFilmStrip(idleID, frameDur, ghostplay.LoopForward, idle),
-				ghostplay.NewFilmStrip(danceID, frameDur, ghostplay.LoopForward, frames...),
+		AnimationSprite: gp.NewAnimationSprite(
+			[]gp.Animation{
+				gp.NewFilmStrip(idleID, frameDur, gp.LoopForward, idle),
+				gp.NewFilmStrip(danceID, frameDur, gp.LoopForward, frames...),
 			},
 			idleID,
-			ghostplay.SpriteOptions{ID: "spr-" + id, X: x, Y: y, Shaders: []ghostplay.Shader{fadeIn}},
+			gp.SpriteOptions{ID: "spr-" + id, X: x, Y: y, Shaders: []gp.Shader{fadeIn}},
 		),
 		key: key,
 	}
 }
 
 // Update toggles between dancing and idling.
-func (d *dancer) Update(ctx ghostplay.SceneObjectContext) {
+func (d *dancer) Update(ctx gp.SceneObjectContext) {
 	d.AnimationSprite.Update(ctx)
 	if e, ok := ctx.KeyboardEvent(); ok && e.Key == d.key {
 		if d.Animation().ID() == idleID {
@@ -190,12 +190,12 @@ func (d *dancer) Update(ctx ghostplay.SceneObjectContext) {
 
 // starter starts the music and the beat of the title with the scene.
 type starter struct {
-	*ghostplay.OffScreenSprite
-	music *ghostplay.Sound
+	*gp.OffScreenSprite
+	music *gp.Sound
 	beat  *shaders.BeatShader
 }
 
-// OnStart implements [ghostplay.SceneObject].
+// OnStart implements [gp.SceneObject].
 func (s *starter) OnStart() {
 	s.music.Loop(1500 * time.Millisecond)
 	s.beat.Start()

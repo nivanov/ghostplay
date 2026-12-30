@@ -18,7 +18,7 @@
 package main
 
 import (
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/games/palette"
 )
 
@@ -38,14 +38,14 @@ import (
 // ballBoostShader gives the ball random colors on each frame while it has a boost.
 type ballBoostShader struct{ active bool }
 
-func (s *ballBoostShader) Render(ctx ghostplay.SceneObjectContext, objRect ghostplay.Rect, _ bool) {
+func (s *ballBoostShader) Render(ctx gp.SceneObjectContext, objRect gp.Rect, _ bool) {
 	if !s.active {
 		return
 	}
 	c := ctx.Canvas()
 	for x, y := range objRect.Intersect(c.Rect()).Points() {
 		if zpx := c.ZPixel(x, y); zpx.Px.Char != bgPx.Char {
-			c.DrawPixel(zpx.Px.WithFg(ghostplay.Rand(palette.Colors())), x, y, zpx.Z)
+			c.DrawPixel(zpx.Px.WithFg(gp.Rand(palette.Colors())), x, y, zpx.Z)
 		}
 	}
 }

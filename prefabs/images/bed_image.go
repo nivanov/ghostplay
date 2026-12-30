@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,16 +33,16 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Bed is a bed, 27x6. The art is from https://www.asciiart.eu.
-var Bed = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Bed = gp.ImageFromLines(gp.ArtLines(`
       |  ()___
       |()//__/)_________________()
       |||(___)//#/_/#/_/#/_/#()/||
       |||----|#| |#|_|#|_|#|_|| ||
       |||____|_|#|_|#|_|#|_|#||/||
       |||    |#|_|#|_|#|_|#|_||
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	if ch == '#' {
-		return ghostplay.NewPixel(ch, ghostplay.ColorRed1)
+		return gp.NewPixel(ch, gp.ColorRed1)
 	}
-	return ghostplay.NewPixel(ch, ghostplay.ColorBlue)
+	return gp.NewPixel(ch, gp.ColorBlue)
 })

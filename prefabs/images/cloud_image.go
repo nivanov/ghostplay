@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,20 +33,20 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Cloud is a cloud, 30x6. The art is from https://www.asciiart.eu.
-var Cloud = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Cloud = gp.ImageFromLines(gp.ArtLines(`
           |          .-~~~-.             
           |  .- ~ ~-(xxxxxxx)_ _
           | /xxxxxxxxxxxxxxxxxxxxx~ -.
           ||xxxxxxxxxxxxxxxxxxxxxxxxxxx\
           |\xxxxxxxxxxxxxxxxxxxxxxxxx.'
           |   ~- . _____________ . -~    
-        `), func(ch rune, _, _ int) ghostplay.Pixel {
+        `), func(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case 'x':
-		return ghostplay.NewPixel(' ', ghostplay.ColorBlack)
+		return gp.NewPixel(' ', gp.ColorBlack)
 	case ' ':
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+		return gp.NewPixel(ch, gp.ColorWhite)
 	}
 })

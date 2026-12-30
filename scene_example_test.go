@@ -20,7 +20,7 @@ package ghostplay_test
 import (
 	"fmt"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -37,24 +37,24 @@ import (
 */
 
 // hello is a scene object that draws a text in the top left corner.
-type hello struct{ ghostplay.BaseSceneObject }
+type hello struct{ gp.BaseSceneObject }
 
-func (h *hello) Rect() ghostplay.Rect { return ghostplay.NewRect(0, 0, ghostplay.MustDim(5, 1)) }
-func (h *hello) Z() int               { return 0 }
-func (h *hello) Render(ctx ghostplay.SceneObjectContext) {
-	ctx.Canvas().DrawPixels(ghostplay.StyledString("Hello", ghostplay.ColorBlack), 0, 0, 0)
+func (h *hello) Rect() gp.Rect { return gp.NewRect(0, 0, gp.MustDim(5, 1)) }
+func (h *hello) Z() int        { return 0 }
+func (h *hello) Render(ctx gp.SceneObjectContext) {
+	ctx.Canvas().DrawPixels(gp.StyledString("Hello", gp.ColorBlack), 0, 0, 0)
 }
 
 // titleScene is a scene with a lifecycle callback.
-type titleScene struct{ *ghostplay.BaseScene }
+type titleScene struct{ *gp.BaseScene }
 
 func (s titleScene) OnActivate() { fmt.Println("start the music") }
 
 func ExampleScene() {
-	bgPx := ghostplay.NewPixelBg(' ', ghostplay.ColorBlack, ghostplay.ColorWhite)
-	obj := &hello{ghostplay.NewBaseSceneObject("hello")}
+	bgPx := gp.NewPixelBg(' ', gp.ColorBlack, gp.ColorWhite)
+	obj := &hello{gp.NewBaseSceneObject("hello")}
 
-	var sc ghostplay.Scene = titleScene{ghostplay.NewScene("title", ghostplay.Dim{}, bgPx, obj)}
+	var sc gp.Scene = titleScene{gp.NewScene("title", gp.Dim{}, bgPx, obj)}
 	fmt.Println(sc.ID())
 	// Output: title
 }

@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Satellite2 is a satellite, 22x14. The art is from https://www.asciiart.eu.
-var Satellite2 = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Satellite2 = gp.ImageFromLines(gp.ArtLines(`
           |         ooo
           |        / : \
           |       / o0o \
@@ -48,6 +48,6 @@ var Satellite2 = ghostplay.ImageFromLines(ghostplay.ArtLines(`
           ||#####>\_____/<#####|
           | ^^^^^   | |   ^^^^^
           |         o o
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorGreen)
+    `), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorGreen)
 })

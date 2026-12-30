@@ -20,7 +20,7 @@ package circles
 import (
 	"testing"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -39,7 +39,7 @@ import (
 func TestCircles(t *testing.T) {
 	tests := []struct {
 		name string
-		img  *ghostplay.Image
+		img  *gp.Image
 		w, h int
 	}{
 		{"Circle1a", Circle1a, 1, 1},
@@ -54,7 +54,7 @@ func TestCircles(t *testing.T) {
 		{"Circle9", Circle9, 18, 9},
 	}
 	for _, tt := range tests {
-		if got, want := tt.img.Dim(), ghostplay.MustDim(tt.w, tt.h); got != want {
+		if got, want := tt.img.Dim(), gp.MustDim(tt.w, tt.h); got != want {
 			t.Errorf("%s: got dimension %v, want %v", tt.name, got, want)
 		}
 	}

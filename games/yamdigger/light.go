@@ -17,7 +17,7 @@
 
 package main
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -35,7 +35,7 @@ import "github.com/nivanov/ghostplay"
 // rgb is a color or an amount of light. 1 is the full brightness, and light can be more.
 type rgb struct{ r, g, b float32 }
 
-func toRGB(c ghostplay.Color) rgb {
+func toRGB(c gp.Color) rgb {
 	return rgb{float32(c.R) / 255, float32(c.G) / 255, float32(c.B) / 255}
 }
 
@@ -46,19 +46,19 @@ func (a rgb) mix(b rgb, f float32) rgb { return a.scale(1 - f).add(b.scale(f)) }
 
 // color returns the closest color out of 64 steps per channel. The engine only sends characters that
 // have changed to the terminal, so without the steps the slightest flicker would send all of them.
-func (a rgb) color() ghostplay.Color {
+func (a rgb) color() gp.Color {
 	f := func(v float32) uint8 { return uint8(min(max(int(v*63.75+0.5)*4, 0), 255)) }
-	return ghostplay.NewColor(f(a.r), f(a.g), f(a.b))
+	return gp.NewColor(f(a.r), f(a.g), f(a.b))
 }
 
 // gradient returns the color at a position from 0 to 1.
-func gradient(colors []ghostplay.Color, pos float32) ghostplay.Color {
+func gradient(colors []gp.Color, pos float32) gp.Color {
 	f := min(max(pos, 0), 1) * float32(len(colors)-1)
 	i := min(int(f), max(len(colors)-2, 0))
 	if len(colors) == 1 {
 		return colors[0]
 	}
-	return ghostplay.MixColors(colors[i], colors[i+1], f-float32(i))
+	return gp.MixColors(colors[i], colors[i+1], f-float32(i))
 }
 
 // The light of the things in the cave.
@@ -155,7 +155,7 @@ func noise(x, y float32) float32 {
 // read. Lights in front of it make it brighter, but warm ones don't change its color, see [wallLight].
 // glow is how much of the light is added to the wall in the color of the light.
 func caveColor(x, y int, tint, ambient, light rgb, glow float32) rgb {
-	if ghostplay.Uses8BitColors() { // They have no such dark colors.
+	if gp.Uses8BitColors() { // They have no such dark colors.
 		return rgb{}
 	}
 	n := 0.35 + 0.9*noise(float32(x)*0.16, float32(y)*0.34) + 0.35*hash(x/2, y)
@@ -176,22 +176,22 @@ func wallLight(light rgb) rgb {
 }
 
 // caveTints are the colors of the caves. None is close to the orange and red of lava.
-var caveTints = []ghostplay.Color{
-	ghostplay.ColorFromRGB(0x101a34), // Blue.
-	ghostplay.ColorFromRGB(0x340c20), // Bordeaux.
-	ghostplay.ColorFromRGB(0x0c2814), // Green.
-	ghostplay.ColorFromRGB(0x1c1238), // Indigo.
-	ghostplay.ColorFromRGB(0x0a282c), // Teal.
+var caveTints = []gp.Color{
+	gp.ColorFromRGB(0x101a34), // Blue.
+	gp.ColorFromRGB(0x340c20), // Bordeaux.
+	gp.ColorFromRGB(0x0c2814), // Green.
+	gp.ColorFromRGB(0x1c1238), // Indigo.
+	gp.ColorFromRGB(0x0a282c), // Teal.
 }
 
 // caveTint returns the color of the cave in a level. The level is from 1.
 func caveTint(level int) rgb { return toRGB(caveTints[(level-1)%len(caveTints)]) }
 
-var lavaColors = []ghostplay.Color{
-	ghostplay.ColorFromRGB(0x5a0c00),
-	ghostplay.ColorFromRGB(0xb82800),
-	ghostplay.ColorFromRGB(0xe85800),
-	ghostplay.ColorFromRGB(0xffa010),
+var lavaColors = []gp.Color{
+	gp.ColorFromRGB(0x5a0c00),
+	gp.ColorFromRGB(0xb82800),
+	gp.ColorFromRGB(0xe85800),
+	gp.ColorFromRGB(0xffa010),
 }
 
 // lavaLook returns the colors of a character of lava. depth is 0 at the surface and 1 deep down.
@@ -204,14 +204,14 @@ func lavaLook(x, y, tick int, depth float32) (fg, bg rgb) {
 }
 
 // shadedPixel returns px with other colors. The color of a space stays, because nobody sees it.
-func shadedPixel(px ghostplay.Pixel, fg, bg rgb) ghostplay.Pixel {
+func shadedPixel(px gp.Pixel, fg, bg rgb) gp.Pixel {
 	if px.Char != ' ' {
 		px = px.WithFg(fg.color())
 	}
 	return px.WithBg(bg.color())
 }
 
-func bgOf(px ghostplay.Pixel) rgb {
+func bgOf(px gp.Pixel) rgb {
 	bg, _ := px.Bg() // Pixels on a canvas always have one.
 	return toRGB(bg)
 }
@@ -226,8 +226,8 @@ type fieldShader struct {
 	doorFrames int // Frames since the door started to open, or 0.
 }
 
-// Render implements [ghostplay.Shader].
-func (s *fieldShader) Render(ctx ghostplay.SceneObjectContext, _ ghostplay.Rect, _ bool) {
+// Render implements [gp.Shader].
+func (s *fieldShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 	sc := s.scene
 	if !sc.field.IsVisible() {
 		return
@@ -245,7 +245,7 @@ func (s *fieldShader) Render(ctx ghostplay.SceneObjectContext, _ ghostplay.Rect,
 	s.addLights()
 	c, w, tick := ctx.Canvas(), sc.world, sc.fx.tick
 	tint, dim := caveTint(sc.number), 1-0.65*s.dark
-	area := ghostplay.NewRect(sc.fieldX, sc.fieldY, ghostplay.MustDim(fieldW, fieldH))
+	area := gp.NewRect(sc.fieldX, sc.fieldY, gp.MustDim(fieldW, fieldH))
 	for cx, cy := range area.Intersect(c.Rect()).Points() {
 		zpx := c.ZPixel(cx, cy)
 		if zpx.Z == dialogZ {
@@ -388,13 +388,13 @@ func (s *fieldShader) addLights() {
 // waveShader draws the waves of the effects and shakes the picture.
 type waveShader struct {
 	fx  *effects
-	buf []ghostplay.PosPixel
+	buf []gp.PosPixel
 }
 
 const waveWidth = 4 // In columns, to both sides.
 
-// Render implements [ghostplay.Shader].
-func (s *waveShader) Render(ctx ghostplay.SceneObjectContext, _ ghostplay.Rect, _ bool) {
+// Render implements [gp.Shader].
+func (s *waveShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 	fx := s.fx
 	if fx.shake == 0 && len(fx.waves) == 0 {
 		return
@@ -432,7 +432,7 @@ func (s *waveShader) Render(ctx ghostplay.SceneObjectContext, _ ghostplay.Rect, 
 		if light != (rgb{}) {
 			px = shadedPixel(px, toRGB(px.Fg).add(light.scale(0.5)), bgOf(px).add(light.scale(0.5)))
 		}
-		s.buf = append(s.buf, ghostplay.PosPixel{Px: px, X: cx, Y: cy})
+		s.buf = append(s.buf, gp.PosPixel{Px: px, X: cx, Y: cy})
 	}
 	for _, p := range s.buf {
 		if z := c.ZPixel(p.X, p.Y).Z; z < bubbleZ {
@@ -460,8 +460,8 @@ func (s *irisShader) start(x, y float32, frames int, isClosing bool) {
 
 func (s *irisShader) stop() { s.isActive = false }
 
-// Render implements [ghostplay.Shader].
-func (s *irisShader) Render(ctx ghostplay.SceneObjectContext, _ ghostplay.Rect, _ bool) {
+// Render implements [gp.Shader].
+func (s *irisShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 	if !s.isActive {
 		return
 	}

@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // SunGlasses is a pair of sunglasses, 22x8. The art is from https://www.asciiart.eu.
-var SunGlasses = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var SunGlasses = gp.ImageFromLines(gp.ArtLines(`
       |     __         __
       |    /.-'       `+"`"+`-.\
       |   //             \\
@@ -42,6 +42,6 @@ var SunGlasses = ghostplay.ImageFromLines(ghostplay.ArtLines(`
       | ||      )) ((      ||
       |  \\____//   \\____//
       |   `+"`"+`-==-'     `+"`"+`-==-'
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorSandyBrown)
+    `), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorSandyBrown)
 })

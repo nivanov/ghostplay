@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Moon2 is a moon, 58x29. The art is from https://www.asciiart.eu.
-var Moon2 = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Moon2 = gp.ImageFromLines(gp.ArtLines(`
           |                     .--------------.
           |                .---'  o        .    `+"`"+`---.
           |             .-'    .    O  .         .   `+"`"+`-.
@@ -63,6 +63,6 @@ var Moon2 = ghostplay.ImageFromLines(ghostplay.ArtLines(`
           |             `+"`"+`-.          .         .     .-'
           |                `+"`"+`---.        .       .---'
           |                     `+"`"+`--------------'
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorGreen)
+    `), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorGreen)
 })

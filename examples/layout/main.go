@@ -26,7 +26,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
@@ -53,7 +53,7 @@ func main() {
 }
 
 func run() error {
-	layout, err := ghostplay.NewLayoutSprite("layout", `
+	layout, err := gp.NewLayoutSprite("layout", `
 		// This is the main panel centered on the screen.
 		Panel-1 = x: center(), y: center();
 
@@ -74,32 +74,32 @@ func run() error {
 		return err
 	}
 
-	eng, err := ghostplay.NewEngine(ghostplay.NewGameInfo("Layout Example - [Q] to Exit"))
+	eng, err := gp.NewEngine(gp.NewGameInfo("Layout Example - [Q] to Exit"))
 	if err != nil {
 		return err
 	}
 	defer eng.Close()
 
-	dim := ghostplay.MustDim(100, 40)
-	bgPx := ghostplay.NewPixelBg(' ', ghostplay.ColorGray2, ghostplay.ColorBlack)
-	fadeIn := shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+	dim := gp.MustDim(100, 40)
+	bgPx := gp.NewPixelBg(' ', gp.ColorGray2, gp.ColorBlack)
+	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    1500 * time.Millisecond,
 		BgPx:        bgPx,
 		AutoStart:   true,
 	})
-	img := fonts.Ogre().Render("GhostPlay", ghostplay.ColorWhite).TrimBg()
+	img := fonts.Ogre().Render("GhostPlay", gp.ColorWhite).TrimBg()
 	return eng.StartGame(
 		scenes.NewFadeShimmerLogoScene("logo", scenes.FadeShimmerLogoOptions{
 			Dim:       dim,
 			BgPx:      bgPx,
-			Colors:    []ghostplay.Color{ghostplay.ColorSteelBlue1, ghostplay.ColorLime, ghostplay.ColorOrange1},
+			Colors:    []gp.Color{gp.ColorSteelBlue1, gp.ColorLime, gp.ColorOrange1},
 			NextScene: "scene",
 		}),
-		ghostplay.NewScene("scene", dim, bgPx,
-			ghostplay.NewOffScreenSprite("", []ghostplay.Shader{fadeIn}), // Only for the shader.
-			ghostplay.NewKeySprite(
-				ghostplay.SceneObjectContext.ExitGame, ghostplay.KeyLoQ, ghostplay.KeyUpQ, ghostplay.KeyCtrlC,
+		gp.NewScene("scene", dim, bgPx,
+			gp.NewOffScreenSprite("", []gp.Shader{fadeIn}), // Only for the shader.
+			gp.NewKeySprite(
+				gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC,
 			),
 			panel("Panel-1", 60, 30, 0),
 			panel("Panel-2", 15, 5, 1),
@@ -108,22 +108,22 @@ func run() error {
 			panel("Panel-5", 15, 5, 1),
 			panel("Panel-6", 15, 5, 1),
 			panel("Panel-7", 10, 5, 1),
-			ghostplay.NewImageSprite(img, ghostplay.SpriteOptions{ID: "img", Z: 1}),
+			gp.NewImageSprite(img, gp.SpriteOptions{ID: "img", Z: 1}),
 			layout,
 		),
 	)
 }
 
 // panel returns a panel whose title is its ID. Its border gets darker towards the bottom.
-func panel(name string, w, h, z int) *ghostplay.TitlePanelSprite {
-	return ghostplay.NewTitlePanelSprite(ghostplay.MustDim(w, h), ghostplay.TitlePanelOptions{
-		Bg: ghostplay.ColorBlack,
-		Border: ghostplay.NewBorder("-.|'-'|.", func(ch rune) ghostplay.Pixel {
-			return ghostplay.NewPixelBg(ch, ghostplay.ColorGreenYellow, ghostplay.ColorBlack)
+func panel(name string, w, h, z int) *gp.TitlePanelSprite {
+	return gp.NewTitlePanelSprite(gp.MustDim(w, h), gp.TitlePanelOptions{
+		Bg: gp.ColorBlack,
+		Border: gp.NewBorder("-.|'-'|.", func(ch rune) gp.Pixel {
+			return gp.NewPixelBg(ch, gp.ColorGreenYellow, gp.ColorBlack)
 		}),
-		Title: ghostplay.StyledString(name, ghostplay.ColorDarkOrange3),
-		BorderSkin: func(px ghostplay.Pixel, _, y int) ghostplay.Pixel {
+		Title: gp.StyledString(name, gp.ColorDarkOrange3),
+		BorderSkin: func(px gp.Pixel, _, y int) gp.Pixel {
 			return px.WithDarkerFg(0.8 - float32(min(y, 6))/20)
 		},
-	}, ghostplay.SpriteOptions{ID: name, Z: z})
+	}, gp.SpriteOptions{ID: name, Z: z})
 }

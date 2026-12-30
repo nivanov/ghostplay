@@ -21,7 +21,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -37,13 +37,13 @@ import (
                         All rights reserved.
 */
 
-var randomFadePx = ghostplay.NewPixelBg('~', ghostplay.NewColor(200, 100, 0), ghostplay.NewColor(0, 40, 80)).WithTag(7)
+var randomFadePx = gp.NewPixelBg('~', gp.NewColor(200, 100, 0), gp.NewColor(0, 40, 80)).WithTag(7)
 
 // randomFadeIn returns options for 4 frames on which all characters are random.
 func randomFadeIn(keyFrame int) RandomFadeInOptions {
 	return RandomFadeInOptions{
-		DurationShaderOptions: ghostplay.DurationShaderOptions{
-			Duration:  4 * ghostplay.FrameTime,
+		DurationShaderOptions: gp.DurationShaderOptions{
+			Duration:  4 * gp.FrameTime,
 			BgPx:      bgPx,
 			AutoStart: true,
 			Balance:   func(_, _ int) float32 { return 0 },
@@ -54,14 +54,14 @@ func randomFadeIn(keyFrame int) RandomFadeInOptions {
 
 // drawLarge draws a 40x20 canvas filled with px, so that two random sets of characters are
 // practically never the same.
-func (c *testContext) drawLarge(px ghostplay.Pixel) {
+func (c *testContext) drawLarge(px gp.Pixel) {
 	c.draw(px)
-	c.canvas = ghostplay.NewCanvas(ghostplay.MustDim(40, 20), bgPx)
-	c.canvas.FillRect(c.canvas.Rect(), 1, ghostplay.SolidPixel(px))
+	c.canvas = gp.NewCanvas(gp.MustDim(40, 20), bgPx)
+	c.canvas.FillRect(c.canvas.Rect(), 1, gp.SolidPixel(px))
 	c.camera = c.canvas.Rect()
 }
 
-func runes(c *ghostplay.Canvas, r ghostplay.Rect) []rune {
+func runes(c *gp.Canvas, r gp.Rect) []rune {
 	var chs []rune
 	for x, y := range r.Points() {
 		chs = append(chs, c.ZPixel(x, y).Px.Char)
@@ -73,17 +73,17 @@ func TestRandomFadeInShaderPixels(t *testing.T) {
 	finished := 0
 	opts := randomFadeIn(1)
 	opts.Balance = nil
-	opts.OnFinish = func(ghostplay.SceneObjectContext) { finished++ }
+	opts.OnFinish = func(gp.SceneObjectContext) { finished++ }
 	sh := NewRandomFadeInShader(opts)
 	want := []struct {
-		fg, bg ghostplay.Color
+		fg, bg gp.Color
 		real   int // Percentage of real characters.
 	}{
-		{ghostplay.NewColor(0, 100, 200), ghostplay.NewColor(80, 0, 0), 0},
-		{ghostplay.NewColor(50, 100, 150), ghostplay.NewColor(60, 10, 20), 25},
-		{ghostplay.NewColor(100, 100, 100), ghostplay.NewColor(40, 20, 40), 50},
-		{ghostplay.NewColor(150, 100, 50), ghostplay.NewColor(20, 30, 60), 75},
-		{randomFadePx.Fg, ghostplay.NewColor(0, 40, 80), 100}, // Finished.
+		{gp.NewColor(0, 100, 200), gp.NewColor(80, 0, 0), 0},
+		{gp.NewColor(50, 100, 150), gp.NewColor(60, 10, 20), 25},
+		{gp.NewColor(100, 100, 100), gp.NewColor(40, 20, 40), 50},
+		{gp.NewColor(150, 100, 50), gp.NewColor(20, 30, 60), 75},
+		{randomFadePx.Fg, gp.NewColor(0, 40, 80), 100}, // Finished.
 	}
 	ctx := &testContext{}
 	for i, want := range want {
@@ -98,7 +98,7 @@ func TestRandomFadeInShaderPixels(t *testing.T) {
 			} else if !slices.Contains(fadeInChars, ch) {
 				t.Fatalf("frame %d: unexpected character %q", i, ch)
 			}
-			if px := ghostplay.NewPixelBg(ch, want.fg, want.bg).WithTag(7); zpx != (ghostplay.ZPixel{Px: px, Z: 1}) {
+			if px := gp.NewPixelBg(ch, want.fg, want.bg).WithTag(7); zpx != (gp.ZPixel{Px: px, Z: 1}) {
 				t.Fatalf("frame %d: got %v, want %v", i, zpx, px)
 			}
 		}
@@ -114,14 +114,14 @@ func TestRandomFadeInShaderPixels(t *testing.T) {
 
 func TestRandomFadeInShaderKeyFrame(t *testing.T) {
 	opts := randomFadeIn(3)
-	opts.Duration = 100 * ghostplay.FrameTime
+	opts.Duration = 100 * gp.FrameTime
 	sh := NewRandomFadeInShader(opts)
 	ctx := &testContext{}
 	var prev []rune
 	for frame := 1; frame <= 7; frame++ {
 		// The object moves. The characters move with it.
 		ctx.drawLarge(randomFadePx)
-		r := ghostplay.NewRect(frame, 0, ghostplay.MustDim(20, 20))
+		r := gp.NewRect(frame, 0, gp.MustDim(20, 20))
 		sh.Render(ctx, r, true)
 		got := runes(ctx.canvas, r)
 		if same, want := slices.Equal(got, prev), frame != 1 && frame%3 != 0; same != want {
@@ -133,7 +133,7 @@ func TestRandomFadeInShaderKeyFrame(t *testing.T) {
 	// A restart needs new characters, also between key frames.
 	sh.Start()
 	ctx.drawLarge(randomFadePx) // Frame 8.
-	r := ghostplay.NewRect(0, 0, ghostplay.MustDim(20, 20))
+	r := gp.NewRect(0, 0, gp.MustDim(20, 20))
 	sh.Render(ctx, r, true)
 	if slices.Equal(runes(ctx.canvas, r), prev) {
 		t.Error("Start should pick new characters")
@@ -142,7 +142,7 @@ func TestRandomFadeInShaderKeyFrame(t *testing.T) {
 	// A new size, partly outside of the canvas.
 	ctx.frame = 9
 	ctx.drawLarge(randomFadePx) // Frame 10.
-	sh.Render(ctx, ghostplay.NewRect(-5, -5, ghostplay.MustDim(100, 100)), true)
+	sh.Render(ctx, gp.NewRect(-5, -5, gp.MustDim(100, 100)), true)
 	if slices.Contains(runes(ctx.canvas, ctx.canvas.Rect()), '~') {
 		t.Error("all characters should be random")
 	}
@@ -152,22 +152,22 @@ func TestRandomFadeInShaderArea(t *testing.T) {
 	sp := randomFadePx.WithChar(' ')
 	tests := []struct {
 		name     string
-		px       ghostplay.Pixel
+		px       gp.Pixel
 		set      func(o *RandomFadeInOptions)
-		rect     ghostplay.Rect
+		rect     gp.Rect
 		inCamera bool
 		random   bool // Whether the character at 0,0 is random.
 		faded    bool // Whether the colors at 0,0 are those of the background.
 	}{
-		{"object", randomFadePx, nil, ghostplay.NewRect(0, 0, ghostplay.MustDim(4, 2)), true, true, true},
-		{"outside camera", randomFadePx, nil, ghostplay.NewRect(0, 0, ghostplay.MustDim(4, 2)), false, false, false},
-		{"camera frame", randomFadePx, func(o *RandomFadeInOptions) { o.EntireFrame = true }, ghostplay.Rect{}, false, true, true},
-		{"space", sp, nil, ghostplay.NewRect(0, 0, ghostplay.MustDim(4, 2)), true, true, true},
-		{"skip spaces", sp, func(o *RandomFadeInOptions) { o.SkipSpaces = true }, ghostplay.NewRect(0, 0, ghostplay.MustDim(4, 2)), true, false, true},
+		{"object", randomFadePx, nil, gp.NewRect(0, 0, gp.MustDim(4, 2)), true, true, true},
+		{"outside camera", randomFadePx, nil, gp.NewRect(0, 0, gp.MustDim(4, 2)), false, false, false},
+		{"camera frame", randomFadePx, func(o *RandomFadeInOptions) { o.EntireFrame = true }, gp.Rect{}, false, true, true},
+		{"space", sp, nil, gp.NewRect(0, 0, gp.MustDim(4, 2)), true, true, true},
+		{"skip spaces", sp, func(o *RandomFadeInOptions) { o.SkipSpaces = true }, gp.NewRect(0, 0, gp.MustDim(4, 2)), true, false, true},
 		{"skip", randomFadePx, func(o *RandomFadeInOptions) {
-			o.Skip = func(_ ghostplay.ZPixel, x, y int) bool { return x == 0 && y == 0 }
-		}, ghostplay.NewRect(0, 0, ghostplay.MustDim(4, 2)), true, false, false},
-		{"final color", randomFadePx.WithFg(bgPx.Fg), nil, ghostplay.NewRect(0, 0, ghostplay.MustDim(4, 2)), true, false, true},
+			o.Skip = func(_ gp.ZPixel, x, y int) bool { return x == 0 && y == 0 }
+		}, gp.NewRect(0, 0, gp.MustDim(4, 2)), true, false, false},
+		{"final color", randomFadePx.WithFg(bgPx.Fg), nil, gp.NewRect(0, 0, gp.MustDim(4, 2)), true, false, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

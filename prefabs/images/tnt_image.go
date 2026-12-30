@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,21 +33,21 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Tnt is a bundle of TNT, 32x3. The art is from https://www.asciiart.eu.
-var Tnt = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Tnt = gp.ImageFromLines(gp.ArtLines(`
       | ___________________    . , ; .
       |(___________________|~~~~~X.;' .
       |                      ' `+"`"+`" ' `+"`"+`
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
+    `), func(ch rune, _, _ int) gp.Pixel {
 	switch ch {
 	case '_':
-		return ghostplay.NewPixel(ch, ghostplay.ColorRed)
+		return gp.NewPixel(ch, gp.ColorRed)
 	case '(':
-		return ghostplay.NewPixel(ch, ghostplay.ColorRed)
+		return gp.NewPixel(ch, gp.ColorRed)
 	case '|':
-		return ghostplay.NewPixel(ch, ghostplay.ColorRed)
+		return gp.NewPixel(ch, gp.ColorRed)
 	case '~':
-		return ghostplay.NewPixel(ch, ghostplay.ColorGrey)
+		return gp.NewPixel(ch, gp.ColorGrey)
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorYellow)
+		return gp.NewPixel(ch, gp.ColorYellow)
 	}
 })

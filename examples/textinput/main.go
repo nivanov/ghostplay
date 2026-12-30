@@ -29,7 +29,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -47,16 +47,16 @@ import (
 */
 
 var (
-	darkerBg = ghostplay.ColorWhite.Darker(0.3)
-	bgPx     = ghostplay.NewPixelBg('.', ghostplay.ColorGray2, ghostplay.ColorGray1)
+	darkerBg = gp.ColorWhite.Darker(0.3)
+	bgPx     = gp.NewPixelBg('.', gp.ColorGray2, gp.ColorGray1)
 )
 
 // input is a text input that exits the game on Ctrl-C. Other objects don't get keys while it has
 // the focus.
-type input struct{ *ghostplay.TextInputSprite }
+type input struct{ *gp.TextInputSprite }
 
-func (in input) Update(ctx ghostplay.SceneObjectContext) {
-	if ctx.IsKeyPressed(ghostplay.KeyCtrlC) {
+func (in input) Update(ctx gp.SceneObjectContext) {
+	if ctx.IsKeyPressed(gp.KeyCtrlC) {
 		ctx.ExitGame()
 		return
 	}
@@ -71,7 +71,7 @@ func main() {
 }
 
 func run() error {
-	layout, err := ghostplay.NewLayoutSprite("layout", `
+	layout, err := gp.NewLayoutSprite("layout", `
 		// Centered dialog panel.
 		panel = x: center(), y: center();
 
@@ -87,78 +87,78 @@ func run() error {
 		return err
 	}
 
-	dim := ghostplay.MustDim(100, 40)
-	eng, err := ghostplay.NewEngine(ghostplay.NewGameInfo("Text Input Example"))
+	dim := gp.MustDim(100, 40)
+	eng, err := gp.NewEngine(gp.NewGameInfo("Text Input Example"))
 	if err != nil {
 		return err
 	}
 	defer eng.Close()
 
-	fadeIn := shaders.NewFadeInShader(ghostplay.DurationShaderOptions{
+	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    1500 * time.Millisecond,
 		BgPx:        bgPx,
 		AutoStart:   true,
 	})
-	return eng.StartGame(ghostplay.NewScene("scene", dim, bgPx,
-		ghostplay.NewOffScreenSprite("", []ghostplay.Shader{fadeIn}), // Only for the shader.
+	return eng.StartGame(gp.NewScene("scene", dim, bgPx,
+		gp.NewOffScreenSprite("", []gp.Shader{fadeIn}), // Only for the shader.
 		label("usrLbl", "Username:"),
 		label("pwdLbl", "Password:"),
 		textInput("usrTin", "pwdTin", false),
 		textInput("pwdTin", "usrTin", true),
 		panel(),
 		// The username field has the focus at the beginning.
-		ghostplay.NewSingletonSprite(func(ctx ghostplay.SceneObjectContext) {
+		gp.NewSingletonSprite(func(ctx gp.SceneObjectContext) {
 			ctx.AcquireFocus("usrTin")
-		}, ghostplay.SingletonOptions{}),
+		}, gp.SingletonOptions{}),
 		layout,
 	))
 }
 
-func label(id, text string) *ghostplay.LabelSprite {
-	return ghostplay.NewLabelSprite(
-		text, ghostplay.ColorLightSteelBlue, ghostplay.LabelOptions{}, ghostplay.SpriteOptions{ID: id, Z: 1},
+func label(id, text string) *gp.LabelSprite {
+	return gp.NewLabelSprite(
+		text, gp.ColorLightSteelBlue, gp.LabelOptions{}, gp.SpriteOptions{ID: id, Z: 1},
 	)
 }
 
 func textInput(id, next string, password bool) input {
-	return input{ghostplay.NewTextInputSprite(15, 20, skin(true, password), skin(false, password),
-		ghostplay.TextInputOptions{
+	return input{gp.NewTextInputSprite(15, 20, skin(true, password), skin(false, password),
+		gp.TextInputOptions{
 			Next:       next,
-			SubmitKeys: []ghostplay.KeyboardKey{ghostplay.KeyEnter, ghostplay.KeyTab},
+			SubmitKeys: []gp.KeyboardKey{gp.KeyEnter, gp.KeyTab},
 		},
-		ghostplay.SpriteOptions{ID: id, Z: 1},
+		gp.SpriteOptions{ID: id, Z: 1},
 	)}
 }
 
 // skin returns the look of an active or inactive field.
-func skin(active, password bool) ghostplay.TextInputSkin {
-	return func(ch rune, _ int, isCursor bool) ghostplay.Pixel {
+func skin(active, password bool) gp.TextInputSkin {
+	return func(ch rune, _ int, isCursor bool) gp.Pixel {
 		if password && !unicode.IsSpace(ch) {
 			ch = '*'
 		}
 		switch {
 		case !active:
-			return ghostplay.NewPixelBg(ch, ghostplay.ColorBlack, darkerBg)
+			return gp.NewPixelBg(ch, gp.ColorBlack, darkerBg)
 		case isCursor:
-			return ghostplay.NewPixelBg(ch, ghostplay.ColorWhite, ghostplay.ColorSlateBlue3)
+			return gp.NewPixelBg(ch, gp.ColorWhite, gp.ColorSlateBlue3)
 		}
-		return ghostplay.NewPixelBg(ch, ghostplay.ColorBlack, ghostplay.ColorWhite)
+		return gp.NewPixelBg(ch, gp.ColorBlack, gp.ColorWhite)
 	}
 }
 
-func panel() *ghostplay.TitlePanelSprite {
-	border := ghostplay.ColorGreenYellow
-	return ghostplay.NewTitlePanelSprite(ghostplay.MustDim(23, 9), ghostplay.TitlePanelOptions{
-		Bg: ghostplay.ColorBlack,
-		Border: ghostplay.NewBorder("-.|'-'|.", func(ch rune) ghostplay.Pixel {
-			return ghostplay.NewPixelBg(ch, border, ghostplay.ColorBlack)
+func panel() *gp.TitlePanelSprite {
+	border := gp.ColorGreenYellow
+	return gp.NewTitlePanelSprite(gp.MustDim(23, 9), gp.TitlePanelOptions{
+		Bg: gp.ColorBlack,
+		Border: gp.NewBorder("-.|'-'|.", func(ch rune) gp.Pixel {
+			return gp.NewPixelBg(ch, border, gp.ColorBlack)
 		}),
 		Title: slices.Concat(
-			ghostplay.StyledString("< ", border),
-			ghostplay.StyledString("Login", ghostplay.ColorDarkOrange3),
-			ghostplay.StyledString(" >", border),
+			gp.StyledString("< ", border),
+			gp.StyledString("Login", gp.ColorDarkOrange3),
+			gp.StyledString(" >", border),
 		),
-		BorderSkin: func(px ghostplay.Pixel, _, _ int) ghostplay.Pixel { return px.WithDarkerFg(0.5) },
-	}, ghostplay.SpriteOptions{ID: "panel", Z: -1})
+		BorderSkin: func(px gp.Pixel, _, _ int) gp.Pixel { return px.WithDarkerFg(0.5) },
+	}, gp.SpriteOptions{ID: "panel", Z: -1})
 }

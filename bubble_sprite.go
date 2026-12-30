@@ -57,11 +57,11 @@ type BubbleOptions struct {
 // BubbleSprite is an [ImageSprite] that moves and fades out, usually a speech bubble or the points
 // that the player has just won. Add it with [SceneObjectContext.AddObject] when it is needed:
 //
-//	ctx.AddObject(ghostplay.NewBubbleSprite(img, ghostplay.BubbleOptions{
-//		DY:       func(ghostplay.SceneObjectContext) float32 { return -0.3 },
+//	ctx.AddObject(gp.NewBubbleSprite(img, gp.BubbleOptions{
+//		DY:       func(gp.SceneObjectContext) float32 { return -0.3 },
 //		BgPx:     bgPx,
 //		Duration: time.Second,
-//	}, ghostplay.SpriteOptions{X: x, Y: y}))
+//	}, gp.SpriteOptions{X: x, Y: y}))
 //
 // If you embed it and define Update, call the one of BubbleSprite there.
 type BubbleSprite struct {

@@ -16,14 +16,14 @@
  */
 
 // Package ani has ready-made images with the frames of animations. Use
-// [ghostplay.Image.Split] with the size of a frame to get the frames.
+// [gp.Image.Split] with the size of a frame to get the frames.
 package ani
 
 import (
 	"slices"
 	"strings"
 
-	"github.com/nivanov/ghostplay"
+	gp "github.com/nivanov/ghostplay"
 )
 
 /*
@@ -41,7 +41,7 @@ import (
 
 // Somersault is a stick figure doing a somersault. It has 9 frames of 6x3 below each
 // other. The art is from https://www.asciiart.eu/art-and-design/borders.
-var Somersault = ghostplay.ImageFromLines(slices.DeleteFunc(ghostplay.ArtLines(`
+var Somersault = gp.ImageFromLines(slices.DeleteFunc(gp.ArtLines(`
           |   o
           |  /|\
           |  / \
@@ -80,11 +80,11 @@ var Somersault = ghostplay.ImageFromLines(slices.DeleteFunc(ghostplay.ArtLines(`
           |------
     `), func(line string) bool {
 	return strings.HasSuffix(line, "------")
-}), func(ch rune, _, _ int) ghostplay.Pixel {
+}), func(ch rune, _, _ int) gp.Pixel {
 	switch {
 	case ch == ' ':
-		return ghostplay.XRayPixel
+		return gp.XRayPixel
 	default:
-		return ghostplay.NewPixel(ch, ghostplay.ColorWhite)
+		return gp.NewPixel(ch, gp.ColorWhite)
 	}
 })

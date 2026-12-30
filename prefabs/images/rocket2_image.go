@@ -17,7 +17,7 @@
 
 package images
 
-import "github.com/nivanov/ghostplay"
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -33,7 +33,7 @@ import "github.com/nivanov/ghostplay"
 */
 
 // Rocket2 is a rocket, 24x21. The art is from https://www.asciiart.eu.
-var Rocket2 = ghostplay.ImageFromLines(ghostplay.ArtLines(`
+var Rocket2 = gp.ImageFromLines(gp.ArtLines(`
           |           /\
           |          /  \
           |         /^^^^\
@@ -55,6 +55,6 @@ var Rocket2 = ghostplay.ImageFromLines(ghostplay.ArtLines(`
           |       /--------\
           |      /_|######|_\
           |        ^^^^^^^^
-    `), func(ch rune, _, _ int) ghostplay.Pixel {
-	return ghostplay.NewPixel(ch, ghostplay.ColorGreen)
+    `), func(ch rune, _, _ int) gp.Pixel {
+	return gp.NewPixel(ch, gp.ColorGreen)
 })
