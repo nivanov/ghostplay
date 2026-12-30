@@ -45,6 +45,8 @@ const (
 	mapW      = 40
 	mapH      = 22
 	mapSize   = mapW * mapH
+
+	maxNumber = 10_000 // In objects and moves. Without it, a broken file could take forever.
 )
 
 // caveSet is all caves of a file, in the order in which they are played.
@@ -379,6 +381,11 @@ func (c *cave) addObject(name, value string) error {
 	if err != nil {
 		return err
 	}
+	for _, n := range nums {
+		if abs(n) > maxNumber {
+			return fmt.Errorf("%d is too large", n)
+		}
+	}
 	o := object{kind: k.kind}
 	copy(o.args[:], nums)
 	if err := setElement(&o.el, words[k.nums]); err != nil {
@@ -456,7 +463,7 @@ func parseMoves(s string) ([]action, error) {
 		n := 1
 		if len(letters) < len(word) {
 			var err error
-			if n, err = strconv.Atoi(word[len(letters):]); err != nil {
+			if n, err = strconv.Atoi(word[len(letters):]); err != nil || n > maxNumber {
 				return nil, fmt.Errorf("invalid move %q", word)
 			}
 		}

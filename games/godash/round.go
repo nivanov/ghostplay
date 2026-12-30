@@ -20,6 +20,7 @@ package main
 import (
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 /*
@@ -134,11 +135,12 @@ func (set *caveSet) starts() []int {
 	return starts
 }
 
-// find returns the index of a cave with a label, or an error if a game can't start there.
+// find returns the index of a cave with a label, or an error if a game can't start there. Without a label it
+// is the first one.
 func (set *caveSet) find(label string) (int, error) {
 	starts := set.starts()
 	for _, i := range starts {
-		if set.label(i) == label {
+		if label == "" || strings.EqualFold(set.label(i), label) {
 			return i, nil
 		}
 	}

@@ -49,6 +49,7 @@ func TestChooseStart(t *testing.T) {
 	}
 	good := write("good.bd", "[BDCFF]\n[cave]\nName=Mine\nIntermission=true\n[objects]\nPoint=1 1 INBOX\nPoint=2 2 OUTBOX\n[/objects]\n[/cave]\n"+
 		"[cave]\n[objects]\nPoint=1 1 INBOX\nPoint=2 2 OUTBOX\n[/objects]\n[/cave]\n[/BDCFF]\n")
+	short := write("short.bd", "[cave]\nIntermission=true\n[objects]\nPoint=1 1 INBOX\nPoint=2 2 OUTBOX\n[/objects]\n[/cave]\n")
 	bad := write("bad.bd", "[BDCFF]\n[cave]\n[objects]\nPoint=1 1 BOMB\n[/objects]\n[/cave]\n[/BDCFF]\n")
 
 	for _, tt := range []struct {
@@ -59,7 +60,10 @@ func TestChooseStart(t *testing.T) {
 	}{
 		{"", "A", 1, 2, "A"},
 		{"", "p", 5, 2, "P"},
+		{"", "", 1, 2, "A"},
 		{good, "A", 2, 1, "A"},
+		{short, "", 1, 1, "i1"},
+		{short, "i1", 1, 1, "i1"},
 		{filepath.Join("testdata", expert1File), "C", 1, 1, "C"},
 	} {
 		c, err := chooseStart(tt.file, tt.cave, tt.level)

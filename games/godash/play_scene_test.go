@@ -242,6 +242,47 @@ func TestSceneLeave(t *testing.T) {
 	}
 }
 
+// TestSceneLeaveDuringBirth leaves in each frame around the birth. It costs no life, because the player can
+// continue.
+func TestSceneLeaveDuringBirth(t *testing.T) {
+	for frames := startTime; ; frames += 3 {
+		g := newTestGame(t, 0, 0, 0)
+		s := g.newScene()
+		c := newPlayContext(80, 24, s)
+		c.wait(frames)
+		isBorn := s.world.hasPlayer()
+		c.frame(gp.KeySpace)
+		c.playOn(t)
+		if g.scene != s || g.round.lives != startLives {
+			t.Errorf("after %d frames: can continue = %t, lives = %d", frames, g.scene == s, g.round.lives)
+		}
+		if isBorn {
+			return
+		}
+	}
+}
+
+// TestSceneIgnoresKeysWhileLeaving checks that nothing can happen to the player during the fade, and that a
+// run doesn't go on after it.
+func TestSceneIgnoresKeysWhileLeaving(t *testing.T) {
+	g := newTestGame(t, 0, 0, 0)
+	s := g.newScene()
+	c := newPlayContext(80, 24, s)
+	startCave(t, s, c)
+	c.frame(gp.KeyTab)
+	c.frame(gp.KeyRight)
+	c.frame(gp.KeySpace)
+	c.frame(gp.KeyLoR)
+	c.frame(gp.KeyLoP)
+	c.playOn(t)
+	if g.scene != s || !s.world.hasPlayer() || s.paused {
+		t.Errorf("can continue = %t, player = %t, paused = %t", g.scene == s, s.world.hasPlayer(), s.paused)
+	}
+	if g.keys.run.dir != dirNone || !g.keys.isRun {
+		t.Errorf("run = %v, run mode = %t", g.keys.run, g.keys.isRun)
+	}
+}
+
 func TestSceneLeaveAfterWin(t *testing.T) {
 	g := newTestGame(t, 0, 0, 1)
 	s := g.newScene()

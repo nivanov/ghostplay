@@ -340,6 +340,7 @@ func (s *playScene) leave() {
 		return
 	}
 	s.isLeaving = true
+	s.game.keys.stop()
 	s.game.snd.stop(fadeTime)
 	switch s.phase { // The try is over, so what would come later has to happen now.
 	case phaseTimeout:
@@ -353,7 +354,7 @@ func (s *playScene) leave() {
 		if s.world.state == stateWon {
 			s.game.round.add(s.world.timeBonus())
 			s.game.round.next()
-		} else if s.world.state == stateAlive && s.world.cells[s.world.player] != elPlayer {
+		} else if s.world.isPlayerGone() {
 			s.game.round.fail()
 		}
 	}
@@ -383,6 +384,9 @@ func (s *playScene) press(ctx gp.SceneObjectContext, key gp.KeyboardKey) {
 		return
 	case gp.KeySpace:
 		s.leave()
+		return
+	}
+	if s.isLeaving { // It is already decided whether the player can continue.
 		return
 	}
 	s.isWaiting = false

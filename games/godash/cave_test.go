@@ -187,6 +187,8 @@ func TestParseErrors(t *testing.T) {
 		{"no end", "[cave]\nName=x\n", "test.bd:2: [cave] has no end"},
 		{"cave in cave", "[cave]\n[cave]\n", "test.bd:2: [cave] inside of another one"},
 		{"bad move", caveText("[replay]\nMovements=u z\n[/replay]", ""), "test.bd:6: invalid move \"z\""},
+		{"huge number", caveText("", "Raster=1 1 2000000000 2000000000 1 1 WALL"), "test.bd:9: 2000000000 is too large"},
+		{"huge move", caveText("[replay]\nMovements=u2000000000\n[/replay]", ""), "test.bd:6: invalid move \"u2000000000\""},
 		{"replay level", caveText("[replay]\nLevel=6\n[/replay]", ""), "test.bd:6: the level must be"},
 		{"empty", "", "test.bd: no caves"},
 	} {

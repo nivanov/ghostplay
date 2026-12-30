@@ -120,7 +120,7 @@ func TestStarts(t *testing.T) {
 	if i, err := set.find("E"); err != nil || i != 5 {
 		t.Errorf("cave E is %d, %v", i, err)
 	}
-	for _, label := range []string{"Q", "i1", ""} {
+	for _, label := range []string{"Q", "i1"} {
 		if _, err := set.find(label); err == nil || !strings.Contains(err.Error(), "the last is P") {
 			t.Errorf("find(%q): error = %v", label, err)
 		}

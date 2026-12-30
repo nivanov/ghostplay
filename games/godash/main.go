@@ -38,7 +38,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/games/palette"
@@ -67,7 +66,7 @@ func main() {
 
 func run() error {
 	file := flag.String("caves", "", "a cave `file` in the BDCFF format to play")
-	cave := flag.String("cave", "A", "the `letter` of the first cave")
+	cave := flag.String("cave", "", "the `letter` of the first cave, such as C")
 	level := flag.Int("level", 1, "the first level, from 1 to 5")
 	flag.Parse()
 	first, err := chooseStart(*file, *cave, *level)
@@ -112,7 +111,7 @@ func chooseStart(file, cave string, level int) (choice, error) {
 	if err != nil {
 		return choice{}, err
 	}
-	index, err := sets[0].find(strings.ToUpper(cave))
+	index, err := sets[0].find(cave)
 	if err != nil {
 		return choice{}, fmt.Errorf("-cave: %w", err)
 	}
