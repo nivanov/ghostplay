@@ -8,19 +8,63 @@
 [![No cgo](https://img.shields.io/badge/cgo-not%20needed-b79cff?style=flat-square)](#requirements)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-ff7ac6?style=flat-square)](LICENSE)
 
-[Play](#play-the-games) · [Examples](#explore-the-examples) · [Your first game](#write-your-first-game) · [What's in the engine](#whats-in-the-engine)
+[Yam Digger](#yam-digger-a-complete-game) · [More games](#play-more-games) · [Examples](#explore-the-examples) · [Your first game](#write-your-first-game) · [What's in the engine](#whats-in-the-engine)
 
 </div>
 
 Everything on this page was recorded from a running GhostPlay program, including the banner. Each picture is a grid of colored characters that the engine draws 30 times per second.
 
-## Play the games
+## Yam Digger: a complete game
+
+<img src="docs/media/yamdigger.webp" width="100%" alt="The Yam Digger title explodes, a cave with lakes of lava opens, and the player climbs, takes yams and shoots bricks while two guards follow">
+
+Take all the yams, shoot your way through brick walls, stay out of the lava, and get to the exit before two guards get to you. Yam Digger has 18 levels, music and sound effects, a menu, a pause screen, scores and lives. You can build it for macOS, Linux and Windows with one command.
 
 ```sh
 git clone https://github.com/nivanov/ghostplay.git
 cd ghostplay
-go run ./games/bird
+go run ./games/yamdigger
 ```
+
+Make the terminal at least 100x34 first, and turn the sound up.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/media/yamdigger-bricks.webp" alt="The player shoots bricks, which break into pieces and light up the cave"></td>
+<td width="50%"><img src="docs/media/yamdigger-exit.webp" alt="The player takes the last yam, the exit opens with a green glow, and the next level appears"></td>
+</tr>
+<tr>
+<td align="center">Bricks break into pieces, and each shot lights up the cave</td>
+<td align="center">The last yam opens the exit to the next level</td>
+</tr>
+</table>
+
+### How it's made
+
+Read the code in [`games/yamdigger`](games/yamdigger) to see how to do these things in your own game:
+
+| | |
+| --- | --- |
+| **Light** | The player, guards, yams, shots, door and lava all light the cave around them, in 24-bit color. It is a custom shader in [`light.go`](games/yamdigger/light.go) |
+| **Effects** | Embers, sparks, flying bricks, shock waves and screen shake, in [`effects.go`](games/yamdigger/effects.go) and [`light.go`](games/yamdigger/light.go) |
+| **Lava** | It has waves, and flows out when you shoot the bricks that hold it. The rules are in [`lava.go`](games/yamdigger/lava.go) |
+| **Guards** | They chase the player and can carry yams away, in [`guard.go`](games/yamdigger/guard.go) |
+| **Sound** | A title theme, a music loop and 11 other sounds, in [`audio.go`](games/yamdigger/audio.go) |
+| **Levels** | 3 warm-up maps, from easy to harder, and 15 maps from LAND, a game from 1986. They are plain text files in [`levels`](games/yamdigger/levels) |
+
+`-level 4` starts at the first LAND map. To play your own `.map` files, use `-levels <folder>`.
+
+### Package it for players
+
+```sh
+./games/yamdigger/packaging/package.sh 1.0.0
+```
+
+This builds six archives of about 9 MB each: macOS, Linux and Windows, for both Intel/AMD and ARM processors. Each one has a single executable with all maps and sounds inside, instructions for the player, and the licenses. Players don't need Go, and you don't need a C compiler.
+
+The [packaging guide](games/yamdigger/packaging/README.md) also explains how to publish the archives on GitHub, how to sign the macOS version, and how to use the script for your own game.
+
+## Play more games
 
 <table>
 <tr>
@@ -41,21 +85,17 @@ go run ./games/bird
 </tr>
 </table>
 
-There is also Yam Digger, which has no picture yet: `go run ./games/yamdigger`. All five games have sound, so turn it up.
+All of them have sound too. These are the goals and keys of all five games:
 
 | Game | Goal | Keys | Terminal size |
 | --- | --- | --- | --- |
+| Yam Digger | Take all yams in 18 levels, shoot holes in brick walls and run from two guards | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> run and climb, <kbd>Z</kbd> <kbd>X</kbd> shoot left and right, <kbd>C</kbd> stop, <kbd>N</kbd> skip the level and lose points, <kbd>P</kbd> pause, <kbd>Space</kbd> menu to continue or start a new game | 100x34 |
 | Bird | Fly between the pipes | <kbd>Space</kbd> start and flap, <kbd>Enter</kbd> try again | 120x40 |
 | Snake | Eat 100 yams without biting yourself or the border | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> turn | 80x24 |
 | Pong | Get 10 points before the computer does | <kbd>Enter</kbd> start, <kbd>Space</kbd> serve, <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd> move | 80x24, or 80x37 to see the whole title screen |
 | Macarena | Get everybody dancing | <kbd>1</kbd> to <kbd>5</kbd> start and stop a dancer | 100x23 |
-| Yam Digger | Take all yams in 18 levels, shoot holes in brick walls and run from two guards | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> run and climb, <kbd>Z</kbd> <kbd>X</kbd> shoot left and right, <kbd>C</kbd> stop, <kbd>N</kbd> skip the level and lose points, <kbd>P</kbd> pause, <kbd>Space</kbd> menu to continue or start a new game | 100x34 |
 
 <kbd>Q</kbd> quits every game. In Bird, Snake, Pong and Yam Digger, <kbd>Ctrl</kbd>+<kbd>A</kbd> turns the sound on and off.
-
-Yam Digger starts with 3 warm-up maps, from easy to harder. The other 15 are from LAND, a game from 1986. `-level 4` starts at the first of those. With `-levels <folder>` it plays the `.map` files of a folder instead.
-
-To give a game to people who don't have Go, see [how to package a game](games/yamdigger/packaging/README.md) for macOS, Linux and Windows. Yam Digger is the example there.
 
 > [!TIP]
 > Press <kbd>Ctrl</kbd>+<kbd>Q</kbd> in any game or example to see the frame rate, and <kbd>F12</kbd> to save the screen as a [REXPaint](https://www.gridsagegames.com/rexpaint/) `.xp` file.
@@ -213,7 +253,7 @@ How the parts fit together:
 - A scene has **scene objects**. On each frame the engine calls `Update` on every object, and then `Render`. Most objects are ready-made sprites, and you embed one to add your own behavior, like `ghost` above.
 - **Shaders** run after an object is drawn and change the characters on the screen. Attach one to a sprite, or to an off-screen sprite to change the whole frame.
 
-When you want to see a whole game, read [`games/snake`](games/snake). To browse the API, run `go doc -all github.com/nivanov/ghostplay | less`.
+When you want to see a whole game, start with [`games/snake`](games/snake), which is small, and then read [`games/yamdigger`](games/yamdigger). To browse the API, run `go doc -all github.com/nivanov/ghostplay | less`.
 
 ## What's in the engine
 
