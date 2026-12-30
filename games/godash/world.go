@@ -280,6 +280,15 @@ func (w *world) tick(in action) []event {
 		w.cells[i] &^= scanned
 	}
 
+	w.finishScan()
+	w.updateSpeed()
+	w.finishAmoeba()
+	w.updateTimes()
+	return w.events
+}
+
+// finishScan removes all marks, starts the explosions and finds the player.
+func (w *world) finishScan() {
 	for i, e := range w.cells {
 		e &^= scanned
 		if e == elExplosion1 || e == elDiamondBirth1 {
@@ -290,10 +299,6 @@ func (w *world) tick(in action) []event {
 			w.player = i
 		}
 	}
-	w.updateSpeed()
-	w.finishAmoeba()
-	w.updateTimes()
-	return w.events
 }
 
 // tickTime returns how long the last tick takes.

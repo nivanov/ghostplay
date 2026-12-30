@@ -70,22 +70,6 @@ func playReplay(c *cave, r *replay) (w *world, rest int) {
 	return w, 0
 }
 
-// letters returns names such as "A" and "i1" for the caves, in order.
-func letters(set *caveSet) []string {
-	var names []string
-	caves, intermissions := 0, 0
-	for _, c := range set.caves {
-		if c.isIntermission {
-			intermissions++
-			names = append(names, fmt.Sprintf("i%d", intermissions))
-		} else {
-			names = append(names, string(rune('A'+caves)))
-			caves++
-		}
-	}
-	return names
-}
-
 // TestReplays plays 203 recorded games with the rules of the original. This is the most important test of
 // the rules: a single different move of any element changes the result of most of them.
 func TestReplays(t *testing.T) {
@@ -115,13 +99,12 @@ func TestReplays(t *testing.T) {
 		{expert2File, 97, 97, 94},
 	} {
 		set := loadTestCaves(t, f.file)
-		names := letters(set)
 		replays, wins, sameScore, seen := 0, 0, 0, map[string]bool{}
 		for i, c := range set.caves {
 			for j := range c.replays {
 				r := &c.replays[j]
 				replays++
-				name := fmt.Sprintf("%s%d", names[i], r.level+1)
+				name := fmt.Sprintf("%s%d", set.label(i), r.level+1)
 				t.Run(strings.TrimSuffix(f.file, ".bd")+"/"+name, func(t *testing.T) {
 					w, rest := playReplay(c, r)
 					if w.state == stateWon {
@@ -166,7 +149,6 @@ func TestChecksums(t *testing.T) {
 	}{{exampleFile, 12}, {expert1File, 94}, {expert2File, 97}} {
 		n := 0
 		set := loadTestCaves(t, f.file)
-		names := letters(set)
 		for i, c := range set.caves {
 			for _, r := range c.replays {
 				if !r.hasChecksum {
@@ -174,7 +156,7 @@ func TestChecksums(t *testing.T) {
 				}
 				m, _ := c.build(r.level)
 				if got := m.checksum(); got != r.checksum {
-					t.Errorf("%s: %s%d: checksum = %d, want %d", f.file, names[i], r.level+1, got, r.checksum)
+					t.Errorf("%s: %s%d: checksum = %d, want %d", f.file, set.label(i), r.level+1, got, r.checksum)
 					continue
 				}
 				n++

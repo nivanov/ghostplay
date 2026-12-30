@@ -17,6 +17,8 @@
 
 package main
 
+import "slices"
+
 /*
    ______________              ___________________
    __  ____/__  /________________  /___  __ \__  /_____ _____  __
@@ -83,4 +85,28 @@ func (w *world) takeDiamond(i int) {
 	if w.collected == w.needed {
 		w.openExit()
 	}
+}
+
+// hasPushed reports whether the player pushed a boulder in the last tick.
+func (w *world) hasPushed() bool {
+	return slices.ContainsFunc(w.events, func(e event) bool { return e.kind == evPush })
+}
+
+// giveUp lets the player explode, if there is one.
+func (w *world) giveUp() []event {
+	w.events = w.events[:0]
+	if w.state == stateAlive && w.cells[w.player] == elPlayer {
+		w.explode(w.player)
+		w.finishScan()
+	}
+	return w.events
+}
+
+// hasPlayer reports whether the player is on the map.
+func (w *world) hasPlayer() bool { return w.cells[w.player] == elPlayer }
+
+// isPlayerGone reports whether the player was born and isn't on the map anymore.
+func (w *world) isPlayerGone() bool {
+	e := w.cells[w.player]
+	return w.state >= stateAlive && e != elPlayer && e != elInbox && !e.isBirth()
 }

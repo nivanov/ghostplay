@@ -209,7 +209,7 @@ func TestEmbeddedCaves(t *testing.T) {
 	}
 	want := "A B C D i1 E F G H i2 I J K L i3 M N O P i4"
 	for _, set := range sets {
-		if got := strings.Join(letters(set), " "); got != want {
+		if got := strings.Join(labels(set), " "); got != want {
 			t.Errorf("%s: caves %s, want %s", set.name, got, want)
 		}
 		for _, c := range set.caves {
@@ -242,8 +242,8 @@ func TestOriginalCavesCanBeWon(t *testing.T) {
 		t.Fatal(err)
 	}
 	example, expert := loadTestCaves(t, exampleFile), loadTestCaves(t, expert1File)
-	names := letters(sets[0])
-	find := func(set *caveSet, name string) *cave { return set.caves[slices.Index(letters(set), name)] }
+	names := labels(sets[0])
+	find := func(set *caveSet, name string) *cave { return set.caves[slices.Index(labels(set), name)] }
 	for _, tt := range []struct {
 		from  *caveSet
 		caves string

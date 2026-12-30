@@ -49,8 +49,9 @@ const (
 
 // caveSet is all caves of a file, in the order in which they are played.
 type caveSet struct {
-	name  string
-	caves []*cave
+	name    string
+	caves   []*cave
+	schemes []string // The colors of the caves if they aren't those of the file, see atariSchemes.
 }
 
 // scheduling is how the length of a tick is calculated.
@@ -255,6 +256,7 @@ func embeddedCaves() ([]*caveSet, error) {
 			return nil, err
 		}
 		set.name = fmt.Sprintf("Game %d", i+1)
+		set.schemes = atariSchemes[i]
 		sets = append(sets, set)
 	}
 	return sets, nil
