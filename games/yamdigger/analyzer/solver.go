@@ -55,7 +55,7 @@ const (
 	waitForYam      = 1000 // Ticks to wait for a guard that has the last yams.
 	minutePart      = 32   // Ticks that count as the same time while waiting.
 	longWait        = 48   // Ticks.
-	costClosing     = 450  // More if the player has to wait until a hole closes.
+	costClosing     = 360  // More if the player has to wait until a hole closes.
 	maxOpened       = 3    // Openings one after the other before the way to a yam.
 	maxOpenings     = 24   // Openings that are tried from a position.
 	greedFactor     = 1.3  // How much the search prefers moves in the direction of the target.
@@ -441,9 +441,12 @@ func (w *walker) push(g Game, v *View, last *press) {
 	grid := hashGrid(&v.Grid)
 	place := uint64(v.Player.id())
 	guards := uint64(v.Guards[0].id())<<16 | uint64(v.Guards[1].id())<<32
-	bullet := uint64(0)
-	if !v.CanShoot {
-		bullet = 1 << 48
+	reload := uint64(0)
+	if !v.CanShootLeft {
+		reload |= 1 << 48
+	}
+	if !v.CanShootRight {
+		reload |= 1 << 49
 	}
 	holes := hashHoles(v.Holes)
 	visit := [2]uint64{place, grid ^ holes}
@@ -465,7 +468,7 @@ func (w *walker) push(g Game, v *View, last *press) {
 			expected = min(expected, w.solver.plan.places[place].touch(w.goal.target)+costClosing, noWay)
 		}
 	}
-	state := [3]uint64{place | bullet, grid ^ holes, guards}
+	state := [3]uint64{place | reload, grid ^ holes, guards}
 	if w.seen[state] || w.visits[visit] == limit || expected == noWay {
 		w.free = append(w.free, g)
 		return
@@ -520,13 +523,11 @@ func (w *walker) keys(v *View) []Key {
 	keys := make([]Key, 0, 7)
 	keys = append(keys, KeyStop)
 	g, x, y := &v.Grid, v.Player.X, v.Player.Y
-	if v.CanShoot {
-		if hitsBrick(g, x, y, -1) {
-			keys = append(keys, KeyShootLeft)
-		}
-		if hitsBrick(g, x+1, y, 1) {
-			keys = append(keys, KeyShootRight)
-		}
+	if v.CanShootLeft && hitsBrick(g, x, y, -1) {
+		keys = append(keys, KeyShootLeft)
+	}
+	if v.CanShootRight && hitsBrick(g, x+1, y, 1) {
+		keys = append(keys, KeyShootRight)
 	}
 	l, r, belowL, belowR := g[x][y], g[x+1][y], g[x][y+1], g[x+1][y+1]
 	if !l.isLadder() && !r.isLadder() && !belowL.holds() && !belowR.holds() {

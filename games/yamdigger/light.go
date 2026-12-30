@@ -378,9 +378,11 @@ func (s *fieldShader) addLights() {
 	if p := &w.player; !sc.field.hidePlayer {
 		m.add(float32(p.px)+2, float32(p.py)+1, 24, lampLight)
 	}
-	if b := w.bullet; b.dir != dirNone {
-		cx, cy := center(b.x, b.y)
-		m.add(cx, cy, 9, shotLight.scale(0.6))
+	for _, b := range w.bullets {
+		if b.dir != dirNone {
+			cx, cy := center(b.x, b.y)
+			m.add(cx, cy, 9, shotLight.scale(0.6))
+		}
 	}
 	sc.fx.addFlashes(m)
 }

@@ -44,11 +44,12 @@ var (
 	ladderRPx  = gp.NewPixel(' ', gp.ColorFromRGB(0xa0a0a0)) // The right rail, away from the light.
 	lavaPx     = gp.NewPixelBg(' ', gp.ColorFromRGB(0xffe600), gp.ColorFromRGB(0xd83c00))
 	yamPx      = gp.NewPixel(' ', gp.ColorFromRGB(0xffff40))
+	yamCountPx = gp.NewPixel(' ', gp.ColorFromRGB(0x60b0ff)) // The number of yams on the status line.
 	openDoorPx = gp.NewPixel(' ', gp.ColorFromRGB(0x40ff60))
 	playerPx   = gp.NewPixel(' ', gp.ColorFromRGB(0xffffff))
 	guardPx    = gp.NewPixel(' ', gp.ColorFromRGB(0xff80ff))
 	thiefPx    = gp.NewPixel(' ', gp.ColorFromRGB(0x9070ff)) // A guard with a yam.
-	bulletPx   = gp.NewPixel('-', gp.ColorFromRGB(0xffffff))
+	bulletPx   = gp.NewPixel('-', gp.ColorFromRGB(0xff2020)) // The red tip. The trail behind it is made of particles.
 )
 
 // The colors of particles, from the first to the last one in their life.

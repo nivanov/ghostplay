@@ -58,7 +58,7 @@ func (s *playScene) showEffects(e event) {
 		}
 	case evShot:
 		vx := float32(0.7)
-		if s.world.bullet.dir == dirLeft {
+		if int(e.x) == s.world.player.x() { // The bullet starts in the left cell of the player.
 			vx = -vx
 		}
 		fx.flash(x, y-1, 16, shotLight, 6)
@@ -191,9 +191,12 @@ func (s *playScene) animate() {
 			fx.sparkle(x+random(-2, 2), y-random(0, 1), goldColors, emberZ)
 		}
 	}
-	if b := w.bullet; b.dir != dirNone {
+	for _, b := range w.bullets {
+		if b.dir == dirNone {
+			continue
+		}
 		fx.add(particle{
-			x: float32(b.x*cellW) + random(0, cellW), y: float32(b.y * cellH), life: 7, chars: "=-.", colors: shotColors, z: fxZ, hit: hitEnd,
+			x: float32(b.x*cellW) + random(0, cellW), y: float32(b.y * cellH), life: 7, chars: "=-.", colors: shotColors, z: trailZ, hit: hitEnd,
 		})
 	}
 	p := &w.player

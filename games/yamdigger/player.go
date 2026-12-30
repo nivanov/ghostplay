@@ -36,11 +36,15 @@ type player struct {
 	want direction // The last direction key. If the player can't go there, it stands still.
 	aim  direction // Where the player shoots or will shoot in the next cell, or dirNone.
 	shot int       // Ticks since the start of the shot, or 0.
+
+	lastShot direction // The direction of the last shot, or dirNone.
+	readyAt  int       // The first tick in which the player can shoot in that direction again.
 }
 
 const (
-	shotTicks       = 4 // How long the player stands still for a shot.
-	shotBulletTicks = 2 // When the bullet appears.
+	shotTicks       = 4  // How long the player stands still for a shot.
+	shotBulletTicks = 2  // When the bullet appears.
+	reloadTicks     = 27 // Time between two shots in a row in the same direction: 1.5 seconds at normal speed.
 )
 
 func (p *player) pose() pose {
@@ -57,9 +61,12 @@ func (p *player) stop() { p.want = dirNone }
 func (w *world) movePlayer(in action) {
 	p := &w.player
 	if 0 < p.shot && p.shot < shotTicks {
-		w.control(in)
 		if p.shot++; p.shot == shotBulletTicks {
 			w.fire()
+		}
+		aim := p.aim
+		if w.control(in); p.aim != aim { // A shot to the other side doesn't wait for the end of this one.
+			w.startShot()
 		}
 		return
 	}
@@ -76,13 +83,28 @@ func (w *world) movePlayer(in action) {
 		switch {
 		case !p.isAligned():
 		case p.aim != dirNone: // Also over a gap.
-			p.shot = 1
-			p.dir, p.last = dirNone, p.aim
+			w.startShot()
 		default:
 			w.startMove()
 		}
 	}
 	p.step()
+	if p.isAligned() && (p.dir == dirLeft || p.dir == dirRight) && p.want == p.dir && w.isAtLadder(p.x(), p.y()) {
+		p.stop() // The same key again goes on past the ladder.
+	}
+}
+
+// startShot starts the shot in the direction of p.aim.
+func (w *world) startShot() {
+	p := &w.player
+	p.shot = 1
+	p.dir, p.last = dirNone, p.aim
+	p.lastShot, p.readyAt = p.aim, w.ticks+reloadTicks
+}
+
+// canShoot reports whether a shot can start. Only a second shot in the same direction has to wait.
+func (w *world) canShoot(d direction) bool {
+	return d != w.player.lastShot || w.ticks >= w.player.readyAt
 }
 
 // fire adds the bullet in the player's cell on the side of the shot.
@@ -92,9 +114,14 @@ func (w *world) fire() {
 	if p.aim == dirRight {
 		x++
 	}
-	// The bullet doesn't move in this tick.
-	w.bullet = bullet{x: x, y: p.y(), dir: p.aim, wait: bulletTicks + 1}
-	w.addEvent(evShot, x, p.y())
+	for i := range w.bullets {
+		if b := &w.bullets[i]; b.dir == dirNone {
+			// The bullet doesn't move in this tick.
+			*b = bullet{x: x, y: p.y(), dir: p.aim, wait: bulletTicks + 1}
+			w.addEvent(evShot, x, p.y())
+			return
+		}
+	}
 }
 
 // control handles a key.
@@ -118,9 +145,10 @@ func (w *world) control(in action) {
 	}
 }
 
-// shoot handles a shooting key. The shot starts in the next cell if the player is between two.
+// shoot handles a shooting key. The shot starts in the next cell if the player is between two. The key is
+// ignored if the last shot was in the same direction and less than reloadTicks ago.
 func (w *world) shoot(d direction) {
-	if p := &w.player; p.shot == 0 && w.bullet.dir == dirNone {
+	if p := &w.player; w.canShoot(d) {
 		p.stop()
 		p.aim = d
 	}

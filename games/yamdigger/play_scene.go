@@ -545,7 +545,7 @@ func (s *playScene) drawHUD(ctx gp.SceneObjectContext) {
 	}
 	drawLine(0,
 		part{"Score ", fmt.Sprintf("%06d", s.round.score), pop(playerPx, yamPx.Fg, s.scorePop)},
-		part{"Yams ", fmt.Sprintf("%2d/%d", s.world.yamsGone(), s.world.yamsForDoor()), pop(playerPx, yamPx.Fg, s.scorePop)},
+		part{"Yams ", fmt.Sprintf("%2d/%d", s.world.yamsGone(), s.world.yamsForDoor()), pop(yamCountPx, playerPx.Fg, s.scorePop)},
 		part{"Lives ", fmt.Sprintf("%3d", s.round.lives), pop(playerPx, lostColor, s.livesPop)},
 		part{"Level ", fmt.Sprintf("%2d/%d", s.number, len(s.levels)), playerPx.Fg},
 		part{"Speed ", fmt.Sprintf("%d/%d", s.speed+1, len(speeds)), playerPx.Fg},

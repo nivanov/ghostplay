@@ -96,10 +96,11 @@ func (e event) points() int {
 }
 
 const (
-	holeTicks    = 450 // How long a hole is open.
+	holeTicks    = 360 // How long a hole is open.
 	closingTicks = 36  // For this long at the end it is drawn as closing.
-	maxHoles     = 128 // The player can't shoot more in holeTicks.
+	maxHoles     = 512 // More than one for each tick of holeTicks and of the longest flight of a bullet.
 	bulletTicks  = 2   // Time for a cell.
+	maxBullets   = 100 // More than the ticks of the longest flight. There is at most one shot in a tick.
 	lavaTicks    = 4   // Time between two moves of the lava.
 )
 
@@ -120,7 +121,7 @@ func (h hole) closing() (int, bool) { return closingTicks - int(h.left), h.left 
 // bullet flies through everything except walls.
 type bullet struct {
 	x, y int
-	dir  direction // dirLeft or dirRight, or dirNone if there is no bullet.
+	dir  direction // dirLeft or dirRight, or dirNone if this bullet isn't used.
 	wait int       // Ticks until the next move.
 }
 
@@ -140,7 +141,7 @@ type world struct {
 	doorOpen bool
 	player   player
 	guards   [len(guardStartX)]guard
-	bullet   bullet
+	bullets  [maxBullets]bullet
 	holes    [maxHoles]hole
 	numHoles int
 
@@ -248,7 +249,7 @@ func (w *world) tick(in action) []event {
 	if w.state == stateWon {
 		return w.events
 	}
-	w.moveBullet()
+	w.moveBullets()
 	w.moveGuards()
 	if w.ticks%lavaTicks == 0 {
 		w.moveLava()
@@ -294,13 +295,18 @@ func (w *world) checkDoor() {
 	}
 }
 
+// moveBullets moves all bullets.
+func (w *world) moveBullets() {
+	for i := range w.bullets {
+		if b := &w.bullets[i]; b.dir != dirNone {
+			w.moveBullet(b)
+		}
+	}
+}
+
 // moveBullet moves the bullet by one cell when it is time. It ends at a wall, and a brick becomes a
 // hole.
-func (w *world) moveBullet() {
-	b := &w.bullet
-	if b.dir == dirNone {
-		return
-	}
+func (w *world) moveBullet(b *bullet) {
 	if b.wait--; b.wait > 0 {
 		return
 	}

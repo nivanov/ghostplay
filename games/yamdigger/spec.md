@@ -18,10 +18,12 @@ Decided by the user on 2026-12-29:
 | Other rules | From the 1983 game where the maps allow it: score, 5 lives. |
 | Guard speed | 1/3 of the player's speed, as in LAND. Changed after the first play test: before, it was 1/2, from the 1983 game. |
 | Terminal | 112x34 is acceptable. The field needs only 100x34, so that is the minimum. |
-| Movement keys | The player keeps running until another key is pressed. No key releases, no engine change for them. |
+| Movement keys | The player keeps running until another key is pressed or a ladder is reached. No key releases, no engine change for them. |
 | Blocked direction | A key for a direction that isn't possible stops the player at the next cell. Changed after the first play test: before, the player kept running and turned at the first chance. |
 | Sounds | Effects are generated with a script. Title music, win and game over are copied from the other games. The music of the levels is `gameplay_loop.wav`. |
 | Letting go of a ladder | The player can drop from the lower end of a ladder with Down. Added after the first play test: the rule of LAND was missing. The guards don't do it. |
+| Shooting | The player can shoot while bullets are flying: to the other side always at once, so left and right can alternate without a delay. A second shot in a row in the same direction has to wait 1.5 seconds. Before, only one bullet could fly at a time. |
+| Holes | Open for 20 seconds. Before, it was 25 seconds, and the user made it 20% shorter. |
 | Proof of the levels | A recorded win with the real rules and guards for each of the 15 maps. |
 | Run | All 5 milestones without a stop. The user plays the game at the end. |
 | Git | Local branch `yamdigger`, one commit per milestone, no push. |
@@ -34,7 +36,7 @@ Decided by the user on 2026-12-29:
 The user wasn't asked about these. They can be changed after the first play test.
 
 - The LAND maps have no bars, hidden ladders or trap bricks, so the game doesn't have them either.
-- A hole stays open for 25 seconds, as in LAND (19 to 28 seconds). With the 8 seconds of the 1983 game, the player couldn't get far through the thick brick walls in these maps.
+- A hole stays open for much longer than in the 1983 game. In LAND it is 19 to 28 seconds. With the 8 seconds of the 1983 game, the player couldn't get far through the thick brick walls in these maps.
 - Guards aren't held in holes, and nobody can stand on a guard's head. Both rules need holes in the floor that are 1 tile deep.
 - The player stops after a fall, as in LAND, so that nobody runs into lava after landing.
 
@@ -99,18 +101,21 @@ These rules are the same for the player and the guards. "Both cells" are the two
 For the player:
 
 - The last direction key is kept. If that direction is possible, the player goes there. If it isn't, the player stops at the next aligned position and stands still. The request is kept, so the player goes there if it becomes possible, for example when the door opens.
+- A player who runs left or right stops in the middle of each ladder, also on top of one. The same key again goes on past it. If Up or Down was pressed on the way, the player climbs without a stop.
 - C, a shot, a fall and a new level delete the direction. Keys are ignored during a fall.
 
 ### Shooting
 
-- The player can shoot left or right while standing, running or on a ladder, but not during a fall and not while a bullet is flying.
+- The player can shoot left or right while standing, running or on a ladder, but not during a fall. Any number of bullets can fly at the same time.
 - The player first gets to an aligned position, then stops for 4 ticks and doesn't fall during that time. The bullet appears after 2 of them, in the player's cell on that side.
+- A shot to the other side doesn't wait: it can start in any of the 4 ticks, and the player then stops for 4 ticks again. The first bullet still appears.
+- Between the starts of two shots in a row in the same direction there are at least 27 ticks, 1.5 seconds at normal speed. This is also so if the bullet has already hit. After a shot to the other side there is no delay, so the player can shoot left and right in every tick. A key that comes earlier is ignored and doesn't stop the player.
 - The bullet flies 1 cell every 2 ticks. It passes everything except solid cells and bricks, so it is harmless for guards. It ends at the first solid cell or brick, and a brick becomes a hole.
 - A shot removes 1 cell. An actor is 2 cells wide, but can walk into a hole that is 1 cell wide, because only the next cell is checked.
 
 ### Holes
 
-- A hole is open for 450 ticks, 25 seconds at normal speed. For the last 36 ticks it is drawn as closing, but is still open.
+- A hole is open for 360 ticks, 20 seconds at normal speed. For the last 36 ticks it is drawn as closing, but is still open.
 - Then the cell is a brick again. The player dies if one of their cells touches it. A guard that touches it is killed and reborn.
 - If lava has flowed into a hole, the brick doesn't come back.
 
@@ -188,7 +193,7 @@ A test searches for a win on each of these maps with the real rules and guards.
 
 ## Controls
 
-Terminals report key presses but no key releases, and the engine passes on only the last key of each frame. So the player keeps moving until another key is pressed or the way is blocked.
+Terminals report key presses but no key releases, and the engine passes on only the last key of each frame. So the player keeps moving until another key is pressed, the way is blocked, or a run gets to a ladder.
 
 | Key | Action |
 | --- | --- |
@@ -211,7 +216,7 @@ The engine uses Ctrl-Q and F12. A key that is pressed between two ticks is kept 
 ### Size and movement
 
 - Field: 50 x 2 = 100 columns, 16 x 2 = 32 rows.
-- Below it: 1 row for a line and 1 row for the score, yams, lives, level and speed. This status line is centered under the field.
+- Below it: 1 row for a line and 1 row for the score, yams, lives, level and speed. This status line is centered under the field. The number of yams is light blue, the other numbers are white.
 - `GameInfo.MinDim` is 100x34. In a larger terminal the field is centered.
 - Positions are already in characters, so the renderer doesn't round. An actor uses animation frame A if `px/2 + py/2` is even and frame B if it is odd. An actor that stands still doesn't animate.
 
@@ -239,7 +244,7 @@ The 4 lava phases are `~^`, `^~`, `~~` and `^^` in the upper row, and the next p
 | Player | white | none |
 | Guard | light magenta | none |
 | Guard with a yam | violet, also its light | none |
-| Bullet | bright white | none |
+| Bullet | bright red, with a white and yellow trail | none |
 
 Use fixed colors. `games/palette` picks random colors at each start, and the player must always recognize a brick. Only the GhostPlay logo scene uses `games/palette`.
 

@@ -44,6 +44,7 @@ const (
 	emberZ = iota + 1 // Particles behind the actors.
 	guardZ
 	playerZ
+	trailZ // The trail of a bullet, behind its red tip.
 	bulletZ
 	fxZ // Particles in front of the actors.
 	bubbleZ
@@ -97,7 +98,10 @@ func (s *fieldSprite) Render(ctx gp.SceneObjectContext) {
 	if p := &w.player; !s.hidePlayer {
 		drawArt(c, actorArt(&p.actor, p.pose()), playerPx, x0+p.px, y0+p.py, playerZ)
 	}
-	if b := w.bullet; b.dir != dirNone {
+	for _, b := range w.bullets {
+		if b.dir == dirNone {
+			continue
+		}
 		x := x0 + b.x*cellW
 		if b.dir == dirRight { // The front half of the cell.
 			x++

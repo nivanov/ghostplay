@@ -206,6 +206,12 @@ func (w *world) canGoDown(x, y int) bool {
 	return w.cells[x][y+1].is(isLadder) && w.cells[x+1][y+1].is(isLadder)
 }
 
+// isAtLadder reports whether an actor is exactly on a ladder or on top of one.
+func (w *world) isAtLadder(x, y int) bool {
+	return w.cells[x][y] == cellLadderL && w.cells[x+1][y] == cellLadderR ||
+		w.cells[x][y+1] == cellLadderL && w.cells[x+1][y+1] == cellLadderR
+}
+
 // canDrop reports whether an actor can let go of the lower end of a ladder.
 func (w *world) canDrop(x, y int) bool {
 	return w.isOnLadder(x, y) && !w.cells[x][y+1].is(holdsActor) && !w.cells[x+1][y+1].is(holdsActor)

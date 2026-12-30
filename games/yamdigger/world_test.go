@@ -290,6 +290,35 @@ func TestLadder(t *testing.T) {
 	wantAt(t, w, 3, 14)
 }
 
+func TestRunStopsAtLadder(t *testing.T) {
+	bottom := []string{"          ", "    []    ", "    []    "}
+	top := []string{"          ", "^^^^[]^^^^", "    []    "}
+	for _, tt := range []struct {
+		name  string
+		rows  []string
+		x, y  int // At the start.
+		in    action
+		pastX int // Where the same key leads after the stop.
+	}{
+		{"to the right", bottom, 1, 14, actRight, 9},
+		{"to the left", bottom, 9, 14, actLeft, 1},
+		{"to the right on top", top, 1, 12, actRight, 9},
+		{"to the left on top", top, 9, 12, actLeft, 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			w := newTestWorld(t, tt.rows...)
+			w.player.actor = newActor(tt.x, tt.y)
+			play(w, tt.in, 30)
+			wantAt(t, w, 5, tt.y)
+			if w.player.pose() != poseStand {
+				t.Errorf("pose = %v, want stand", w.player.pose())
+			}
+			play(w, tt.in, 30)
+			wantAt(t, w, tt.pastX, tt.y)
+		})
+	}
+}
+
 func TestLadderEnds(t *testing.T) {
 	w := newTestWorld(t,
 		"%   ",

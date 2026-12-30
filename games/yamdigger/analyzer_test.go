@@ -103,7 +103,7 @@ func (g *analyzedGame) Look(v *analyzer.View) {
 	v.Status = g.Status()
 	v.YamsLeft = max(w.yamsForDoor()-w.yamsGone(), 0)
 	v.Player = analyzer.Point{X: p.x(), Y: p.y()}
-	v.CanShoot = w.bullet.dir == dirNone
+	v.CanShootLeft, v.CanShootRight = w.canShoot(dirLeft), w.canShoot(dirRight)
 	v.WantsMove = analyzerWants[p.want]
 	v.Holes = v.Holes[:0]
 	for _, h := range w.openHoles() {

@@ -47,7 +47,8 @@ const (
 	costDig  = 6   // More for a step into a brick.
 	costLava = 60  // More for a place in lava, which has to flow away first.
 	costShot = 4   // For a shot, without the flight of the bullet.
-	holeTime = 400 // The player has to get to a hole in this time before it closes.
+	costLoad = 27  // Between two shots in the same direction.
+	holeTime = 320 // The player has to get to a hole in this time before it closes.
 	maxCost  = 4000
 	noWay    = maxCost
 )
@@ -126,7 +127,7 @@ func (s *shaft) findShootPlaces(g *Grid) {
 			}
 		}
 		for x > 0 && x < Width-2 && g[x][s.row] != Solid && g[x+1][s.row] != Solid {
-			cost := bricks * (costShot + 2*abs(near-x))
+			cost := (bricks-1)*costLoad + costShot + 2*abs(near-x)
 			s.shootFrom = append(s.shootFrom, shootPlace{cellID(x, s.row), cost})
 			// From the next place, the player also has to shoot a brick that was in this one.
 			c := x

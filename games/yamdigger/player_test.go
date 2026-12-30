@@ -20,6 +20,7 @@ package main
 import (
 	"math/rand/v2"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -58,7 +59,7 @@ func TestShotTiming(t *testing.T) {
 			in = actShootRight
 		}
 		events := slices.Clone(w.tick(in))
-		if got := (step{w.player.pose(), w.bullet.x, row(w, 14, 6)}); got != want {
+		if got := (step{w.player.pose(), w.bullets[0].x, row(w, 14, 6)}); got != want {
 			t.Fatalf("tick %d: %+v, want %+v", i+1, got, want)
 		}
 		var wantEvents []event
@@ -84,6 +85,7 @@ func TestShootLeft(t *testing.T) {
 	if got := row(w, 14, 4); got != "%o  " {
 		t.Errorf("row = %q", got)
 	}
+	play(w, actNone, reloadTicks-4)
 	play(w, actShootLeft, 6) // The next shot goes through the hole.
 	if got := row(w, 14, 4); got != "oo  " {
 		t.Errorf("row = %q", got)
@@ -101,8 +103,8 @@ func TestBulletPassesEverythingButWalls(t *testing.T) {
 	}
 	w = newTestWorld(t, "PP #%")
 	play(w, actShootRight, 20)
-	if got := row(w, 14, 5); got != "   #%" || w.bullet.dir != dirNone {
-		t.Errorf("row = %q, bullet = %+v", got, w.bullet)
+	if got := row(w, 14, 5); got != "   #%" || numBullets(w) != 0 {
+		t.Errorf("row = %q, bullets = %+v", got, w.bullets)
 	}
 }
 
@@ -145,7 +147,7 @@ func TestShootOverGap(t *testing.T) {
 	if !w.player.falling {
 		t.Error("the player should fall after the shot")
 	}
-	if w.bullet.dir = dirNone; len(play(w, actShootRight, 1)) != 0 || w.player.aim != dirNone {
+	if len(play(w, actShootLeft, 1)) != 0 || w.player.aim != dirNone {
 		t.Error("the player can't shoot during a fall")
 	}
 }
@@ -164,17 +166,91 @@ func TestShootOnLadder(t *testing.T) {
 	}
 }
 
-func TestOneBulletAtATime(t *testing.T) {
-	w := newTestWorld(t, "%PP                %")
+func numBullets(w *world) int {
+	n := 0
+	for _, b := range w.bullets {
+		if b.dir != dirNone {
+			n++
+		}
+	}
+	return n
+}
+
+// A shot to the other side starts in the tick of the key, also in each tick of the first shot, and the
+// first bullet is never lost.
+func TestShootOtherSideAtOnce(t *testing.T) {
+	for wait := 1; wait <= shotTicks+2; wait++ {
+		for _, keys := range [][2]action{{actShootRight, actShootLeft}, {actShootLeft, actShootRight}} {
+			w := newTestWorld(t, "%    PP    %")
+			w.player.actor = newActor(6, 14)
+			kinds := play(w, keys[0], wait)
+			kinds = append(kinds, play(w, keys[1], 1)...)
+			if w.player.shot != 1 || w.player.pose() != poseShoot || w.player.last != w.player.aim {
+				t.Errorf("wait %d: player = %+v, want a new shot", wait, w.player)
+			}
+			kinds = append(kinds, play(w, actNone, 1)...)
+			if numBullets(w) != 2 {
+				t.Errorf("wait %d: bullets = %+v, want 2", wait, w.bullets)
+			}
+			kinds = append(kinds, play(w, actNone, 20)...)
+			if want := []eventKind{evShot, evShot, evBrickHit, evBrickHit}; !slices.Equal(kinds, want) {
+				t.Errorf("wait %d: events = %v, want %v", wait, kinds, want)
+			}
+			if got := row(w, 14, 12); got != "o          o" {
+				t.Errorf("wait %d: row = %q", wait, got)
+			}
+		}
+	}
+}
+
+// The delay is the same if the bullet is still flying and if it has already hit.
+func TestReload(t *testing.T) {
+	for name, row := range map[string]string{"flying": "PP" + strings.Repeat(" ", 40) + "%", "hit": "PP%%"} {
+		t.Run(name, func(t *testing.T) {
+			w := newTestWorld(t, row)
+			play(w, actShootRight, reloadTicks-1)
+			if play(w, actShootRight, 1); w.player.aim != dirNone { // 1 tick too early.
+				t.Fatal("the player shoots too early")
+			}
+			if play(w, actShootRight, 1); w.player.aim != dirRight || w.player.shot != 1 {
+				t.Errorf("player = %+v, want a shot", w.player)
+			}
+		})
+	}
+}
+
+// A key that comes too early doesn't stop the player.
+func TestEarlyShotIsIgnored(t *testing.T) {
+	w := newTestWorld(t, "PP                %")
 	play(w, actShootRight, 6)
 	play(w, actRight, 1)
-	play(w, actShootLeft, 1) // It is ignored and doesn't stop the player.
+	play(w, actShootRight, 1)
 	if w.player.aim != dirNone || w.player.dir != dirRight {
 		t.Errorf("player = %+v", w.player)
 	}
-	kinds := play(w, actNone, 60)
-	if !slices.Equal(kinds, []eventKind{evBrickHit}) || row(w, 14, 1) != "%" {
+	if kinds := play(w, actNone, 60); !slices.Equal(kinds, []eventKind{evBrickHit}) {
 		t.Errorf("events = %v", kinds)
+	}
+}
+
+// The player can shoot left and right in every tick. In the widest row there is a place for each bullet.
+func TestAlternatingShots(t *testing.T) {
+	const n = 40 * reloadTicks
+	w := newTestWorld(t, strings.Repeat(" ", mapW-2))
+	for _, x := range []int{1, mapW / 2, mapW - 3} {
+		w.player.actor = newActor(x, 14)
+		shots, most := 0, 0
+		for i := range n {
+			for _, k := range play(w, actShootLeft+action(i%2), 1) {
+				if k == evShot {
+					shots++
+				}
+			}
+			most = max(most, numBullets(w))
+		}
+		if shots < n-1 || most >= maxBullets {
+			t.Errorf("column %d: %d shots in %d ticks, up to %d bullets", x, shots, n, most)
+		}
 	}
 }
 

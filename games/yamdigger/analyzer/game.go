@@ -97,13 +97,13 @@ type Status struct {
 // View is what the player sees.
 type View struct {
 	Status
-	Grid      Grid
-	YamsLeft  int // Yams that still have to go until the door opens.
-	Player    Point
-	CanShoot  bool // Whether no bullet is flying.
-	WantsMove Key  // The direction key that is still active, or KeyNone.
-	Guards    [2]Point
-	Holes     []Hole // In any order.
+	Grid                        Grid
+	YamsLeft                    int // Yams that still have to go until the door opens.
+	Player                      Point
+	CanShootLeft, CanShootRight bool // Whether a shot in the direction can start.
+	WantsMove                   Key  // The direction key that is still active, or KeyNone.
+	Guards                      [2]Point
+	Holes                       []Hole // In any order.
 }
 
 // Hole is a brick that was shot.
