@@ -64,6 +64,8 @@ This builds six archives of about 9 MB each: macOS, Linux and Windows, for both 
 
 The [packaging guide](games/yamdigger/packaging/README.md) also explains how to publish the archives on GitHub, how to sign the macOS version, and how to use the script for your own game.
 
+GoDash has the same script in [`games/godash/packaging`](games/godash/packaging).
+
 ## Play more games
 
 <table>

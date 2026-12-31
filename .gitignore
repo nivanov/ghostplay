@@ -36,7 +36,7 @@ go.work.sum
 # macOS
 .DS_Store
 
-# Archives from games/yamdigger/packaging/package.sh
+# Archives from games/*/packaging/package.sh
 /dist/
 
 # Claude Code

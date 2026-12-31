@@ -1,0 +1,71 @@
+GODASH
+
+Dig through the cave, collect enough diamonds, and get to the exit before the
+time is over. Stay clear of boulders and flies.
+
+Inspired by Boulder Dash (1984). GoDash isn't connected with its owner.
+
+
+HOW TO START
+
+The game runs in a terminal window of at least 80 columns by 24 rows. A larger
+window shows more of the cave. Make the window big first, then go to the folder
+with this file and start the game.
+
+macOS (Terminal or iTerm2):
+
+    xattr -d com.apple.quarantine godash
+    ./godash
+
+The first line is needed only once. It tells macOS that you trust the game,
+which was not signed with an Apple certificate. If it says "No such xattr",
+that is fine.
+
+Linux:
+
+    ./godash
+
+Windows (Windows Terminal):
+
+    .\godash.exe
+
+If Windows shows "Windows protected your PC", choose "More info" and then
+"Run anyway".
+
+
+KEYS
+
+On the title screen:
+
+    Arrows or W A S D   choose the game, the cave and the level
+    Enter               start, or continue a game that you left
+    N                   start a new game if you left one
+
+In the cave:
+
+    Arrows or W A S D   move one step, or keep moving while you hold the key
+    Shift + W A S D     take what is there without moving
+    X, then an arrow    the same
+    Tab                 step mode or run mode: run until the way is blocked
+    C                   stop
+    P                   pause
+    R                   give up: lose a life and restart the cave
+    N                   skip the cave: lose its points
+    Space               back to the title screen
+
+Everywhere:
+
+    Ctrl-A              sound on and off
+    Q                   quit
+
+
+IF SOMETHING IS WRONG
+
+"terminal is too small": make the window bigger or the font smaller.
+
+Wrong colors: the terminal may have only 256 colors. Turn them on like this:
+
+    macOS, Linux:   GHOSTPLAY_FORCE_8BIT_COLOR=true ./godash
+    Windows:        $env:GHOSTPLAY_FORCE_8BIT_COLOR="true"; .\godash.exe
+
+The game writes a log file into the folder .ghostplay in your home folder.
