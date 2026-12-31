@@ -104,6 +104,15 @@ func checkEndless(t *testing.T, seed uint64, depth int, r *round) {
 			}
 		}
 	}
+	pockets := areas(r, func(c cell) bool { return c == cellGas })
+	if len(pockets) > 3 {
+		fail("%d gas pockets", len(pockets))
+	}
+	for _, a := range pockets {
+		if a.size < 3 || a.size > 8 {
+			fail("a gas pocket of %d cells", a.size)
+		}
+	}
 	if len(findSlabs(&r.cells)) > 3 {
 		fail("more than 3 slabs")
 	}
@@ -191,5 +200,27 @@ func TestBotReport(t *testing.T) {
 		n := len(s.d)
 		t.Logf("%s: mean %v, median %v, 99%% %v, 99.9%% %v, max %v", s.name, total/time.Duration(n), s.d[n/2],
 			s.d[n*99/100], s.d[n*999/1000], s.d[n-1])
+	}
+}
+
+// Caves are 1 or 2 cells wide and 3 to 9 long, in both directions.
+func TestCaveSizes(t *testing.T) {
+	longest := [2]int{}
+	for seed := range uint64(200) {
+		g := &generator{rng: seed, r: &round{}}
+		g.digCaves()
+		for _, c := range g.caves {
+			long, side, i := c.w, c.h, 0
+			if c.h > 2 {
+				long, side, i = c.h, c.w, 1
+			}
+			if long < 3 || long > 9 || side < 1 || side > 2 {
+				t.Fatalf("seed %d: cave %+v", seed, c)
+			}
+			longest[i] = max(longest[i], long)
+		}
+	}
+	if longest != [2]int{9, 9} {
+		t.Errorf("longest caves %v", longest)
 	}
 }

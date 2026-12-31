@@ -17,6 +17,8 @@
 
 package main
 
+import "slices"
+
 /*
    ______________              ___________________
    __  ____/__  /________________  /___  __ \__  /_____ _____  __
@@ -99,8 +101,6 @@ func (g *generator) next() uint64 {
 // between returns a number from lo to hi.
 func (g *generator) between(lo, hi int) int { return lo + int(g.next()%uint64(hi-lo+1)) }
 
-func distance(a, b pos) int { return abs(a.x-b.x) + abs(a.y-b.y) }
-
 // buildRound makes the map of one sub-seed, or returns nil if the creatures don't fit.
 func buildRound(seed uint64, depth, sub int) *round {
 	g := &generator{rng: subSeed(seed, depth, sub)}
@@ -181,7 +181,7 @@ func (g *generator) digCaves() bool {
 		for range 40 {
 			c := cave{w: g.between(3, 9), h: g.between(1, 2)}
 			if g.between(0, 2) == 0 {
-				c.w, c.h = c.h, min(c.w, 7)
+				c.w, c.h = c.h, c.w
 			}
 			c.x, c.y = g.between(1, roundW-1-c.w), g.between(1, roundH-1-c.h)
 			gap := botFar
@@ -324,13 +324,18 @@ func (g *generator) gas() {
 	for range g.between(0, 3) {
 		for range 20 {
 			p := pos{g.between(1, roundW-2), g.between(1, roundH-2)}
+			var pocket []pos
+			// A pocket doesn't touch another one.
 			fits := func(p pos) bool {
-				return isInner(p) && g.at(p) == cellEarth && distance(p, g.r.start) >= 5
+				return isInner(p) && g.at(p) == cellEarth && distance(p, g.r.start) >= 5 &&
+					!slices.ContainsFunc(allDirs[:], func(d dir) bool {
+						return g.at(p.step(d)) == cellGas && !slices.Contains(pocket, p.step(d))
+					})
 			}
 			if !fits(p) {
 				continue
 			}
-			pocket := []pos{p}
+			pocket = append(pocket, p)
 			g.set(p, cellGas)
 			want := g.between(3, 8)
 			for range 60 {

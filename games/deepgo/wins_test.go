@@ -144,6 +144,22 @@ func winFile(number int) string {
 	return filepath.Join("testdata", "wins", fmt.Sprintf("%02d.txt", number))
 }
 
+// filchRounds are the rounds that are about the Filch.
+var filchRounds = []int{13, 14, 18}
+
+// steals returns how often a Filch takes the lantern in a recorded win.
+func steals(r *round, v win) int {
+	w, n := newWorld(r, v.seed), 0
+	for _, a := range v.actions {
+		for _, e := range w.tick(a) {
+			if e.kind == evSteal {
+				n++
+			}
+		}
+	}
+	return n
+}
+
 func TestRecordWins(t *testing.T) {
 	if *record == "" {
 		t.Skip("no -record flag")
@@ -168,12 +184,24 @@ func TestRecordWins(t *testing.T) {
 			continue
 		}
 		var best win
-		lives, seeds := 0, 0
-		for seed := uint64(1); seed <= winSeeds && lives < startLives; seed++ {
+		lives, seeds, rank := 0, 0, 0
+		// A win without a death is the best one. In the rounds that are about the Filch, it shows a theft too.
+		want := startLives * 2
+		if slices.Contains(filchRounds, r.number) {
+			want++
+		}
+		for seed := uint64(1); seed <= winSeeds && rank < want; seed++ {
 			v, w := playBot(r, seed, winMaxTicks)
 			seeds++
-			if w.phase == phaseWon && w.lives > lives {
-				best, lives = v, w.lives
+			if w.phase != phaseWon {
+				continue
+			}
+			n := w.lives * 2
+			if slices.Contains(filchRounds, r.number) && steals(r, v) > 0 {
+				n++
+			}
+			if n > rank {
+				best, lives, rank = v, w.lives, n
 			}
 		}
 		if lives == 0 {
@@ -212,6 +240,9 @@ func TestWins(t *testing.T) {
 			}
 			if w.phase != phaseWon {
 				t.Fatalf("the round is not won: phase %d, %d creatures left", w.phase, w.creaturesLeft())
+			}
+			if slices.Contains(filchRounds, r.number) && steals(r, v) == 0 {
+				t.Error("no Filch takes the lantern")
 			}
 		})
 	}

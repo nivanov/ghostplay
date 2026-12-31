@@ -18,8 +18,11 @@
 package main
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	gp "github.com/nivanov/ghostplay"
 )
@@ -97,5 +100,42 @@ func BenchmarkFrame(b *testing.B) {
 	}
 	if n := len(rs.crumbs.list); n < maxCrumbs*3/4 {
 		b.Fatalf("only %d crumbs", n)
+	}
+}
+
+// BenchmarkTitleFrame draws frames of the title screen, on which the bot plays a round. Every frame has to
+// take less than 10 ms, also the slowest one, so it reports the worst frames of all made rounds.
+func BenchmarkTitleFrame(b *testing.B) {
+	rounds, err := loadRounds()
+	if err != nil {
+		b.Fatal(err)
+	}
+	for _, size := range [][2]int{{80, 24}, {120, 42}, {200, 60}} {
+		b.Run(fmt.Sprintf("%dx%d", size[0], size[1]), func(b *testing.B) {
+			s := newTitleScene(newGame(rounds, 1, 1, &silence{}, &progress{}))
+			c := newTitleContext(size[0], size[1], s)
+			var times []time.Duration
+			frame := func() {
+				start := time.Now()
+				c.frame(gp.KeyUnknown)
+				times = append(times, time.Since(start))
+			}
+			for b.Loop() {
+				frame()
+			}
+			b.StopTimer()
+			// Every round, to its end.
+			for i := range rounds {
+				s.demo.index = i
+				s.demo.restart()
+				for n := 0; n < demoFrames && s.demo.over == 0; n++ {
+					frame()
+				}
+			}
+			slices.Sort(times)
+			ms := func(d time.Duration) float64 { return float64(d.Microseconds()) / 1000 }
+			b.ReportMetric(ms(times[len(times)*999/1000]), "p99.9-ms")
+			b.ReportMetric(ms(times[len(times)-1]), "max-ms")
+		})
 	}
 }

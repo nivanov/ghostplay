@@ -146,17 +146,6 @@ func (fx *effects) burst(n int, speed float32, p particle) {
 	}
 }
 
-// gather adds n particles like p that fly to its position from the given distance in rows.
-func (fx *effects) gather(n int, dist float32, p particle) {
-	x, y, life := p.x, p.y, float32(p.life)
-	for range n {
-		angle, d := fx.random(0, 2*math.Pi), dist*fx.random(0.5, 1)
-		p.x, p.y = x+2*d*cos(angle), y+d*sin(angle)
-		p.vx, p.vy = (x-p.x)/life, (y-p.y)/life
-		fx.add(p)
-	}
-}
-
 // sparkle adds a star that twinkles once, after delay frames.
 func (fx *effects) sparkle(x, y float32, delay int, colors []gp.Color) {
 	fx.add(particle{x: x, y: y, delay: delay, life: 10, chars: "+*+.", colors: colors})

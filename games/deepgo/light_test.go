@@ -187,3 +187,97 @@ func TestBigSlideIsSlow(t *testing.T) {
 		}
 	}
 }
+
+// backgrounds returns the background colors of the round on a canvas.
+func backgrounds(c *testContext) map[gp.Color]bool {
+	colors := map[gp.Color]bool{}
+	for y := range playH {
+		for x := range sceneW {
+			bg, _ := c.canvas.ZPixel(x, y).Px.Bg()
+			colors[bg] = true
+		}
+	}
+	return colors
+}
+
+// With 8-bit colors, a fade of the backgrounds would only make spots of other colors. So the light and the
+// effects on the whole picture leave each background as it is, or make it black or white.
+func TestFewColorsKeepBackgrounds(t *testing.T) {
+	old := uses8Bit
+	defer func() { uses8Bit = old }()
+	uses8Bit = func() bool { return true }
+
+	s := newTestGame(t).newScene()
+	c := newPlayContext(sceneW, sceneH, s)
+	sleep(s.world())
+	s.clock.hold = 1 << 30
+	c.wait(cardFrames + 40)
+	plain := backgrounds(c)
+	allowed := func(bg gp.Color) bool {
+		white := rgb{1, 0.96, 0.86}.color()
+		return plain[bg] || bg == gp.ColorFromRGB(0) || bg == white || bg == hex(0x9c6a20) || bg == dialogColor // The glass of the lantern, and the dialog.
+	}
+	check := func(name string, frames int, set func()) {
+		for range frames {
+			set()
+			c.wait(1)
+			for bg := range backgrounds(c) {
+				if !allowed(bg) {
+					t.Fatalf("%s: background %v", name, bg)
+				}
+			}
+		}
+		s.round.anger, s.round.won, s.paused, s.round.reveal, s.round.dead = 0, 0, false, -1, 0
+		s.round.opened = irisFrames
+	}
+	check("anger", 3, func() { s.round.anger = 1 })
+	check("won", 3, func() { s.round.won = 40 })
+	check("pause", 3, func() { s.paused = true })
+	s.round.startReveal()
+	check("reveal", 20, func() {})
+	s.round.opened = 0
+	check("iris", irisFrames, func() {})
+}
+
+// The eyes of an angry creature stay red, also in the glow at the edge of the picture.
+func TestAngryEyesAtTheEdge(t *testing.T) {
+	s := newTestGame(t).newScene()
+	c := newPlayContext(sceneW, sceneH, s)
+	s.clock.hold = 1 << 30
+	c.wait(cardFrames + 40)
+	w := s.world()
+	w.anger = 1
+	cr := &w.creatures[0]
+	cr.mover = mover{at: pos{1, 1}, to: pos{1, 1}}
+	w.player.at, w.player.to = pos{10, 1}, pos{10, 1}
+	c.wait(40)
+	red := toRGB(angryEye).color()
+	for x := cellW; x < 2*cellW; x++ {
+		if c.canvas.ZPixel(x, cellH).Px.Fg == red {
+			return
+		}
+	}
+	t.Error("no red eyes")
+}
+
+// Slow lights change at most 10 times per second, so that the engine doesn't send the lit characters on each
+// frame.
+func TestSlowLights(t *testing.T) {
+	s := newTestGame(t).newScene()
+	rs := s.round
+	rs.advanceLook()
+	rs.reveal = -1
+	var last []rgb
+	changes := 0
+	for frame := range gp.FPS {
+		rs.ticks = frame
+		rs.illuminate()
+		if !slices.Equal(last, rs.light.px) {
+			changes++
+			last = slices.Clone(rs.light.px)
+		}
+	}
+	if changes > 10 {
+		t.Errorf("the light has changed %d times in a second", changes)
+	}
+}

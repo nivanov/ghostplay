@@ -127,7 +127,7 @@ func (g *game) roundScene() *playScene {
 		depth := g.number - len(g.rounds)
 		r = &round{number: depth, isEndless: true, region: (depth-1)/4%4 + 1}
 		pending = make(chan *round, 1)
-		go func(seed uint64) { pending <- makeEndless(seed, depth) }(g.seed)
+		go func(make func(uint64, int) *round, seed uint64) { pending <- make(seed, depth) }(makeEndless, g.seed)
 	}
 	g.scene = newPlayScene(g, r)
 	g.scene.pending = pending
@@ -147,7 +147,7 @@ func (g *game) shownNumber() int {
 
 // record keeps the high score.
 func (g *game) record() {
-	if g.scene == nil {
+	if g.scene == nil || g.isCustom {
 		return
 	}
 	if score := g.scene.round.world.score; score > g.progress.HighScore {
@@ -257,6 +257,9 @@ func (s *playScene) update(ctx gp.SceneObjectContext) {
 		case r := <-s.pending:
 			s.pending = nil
 			s.setRound(r)
+			if s.phase == phaseCard {
+				s.age = 0 // The card with the name and the hint is shown from now on.
+			}
 		default:
 		}
 	}
@@ -452,10 +455,11 @@ func keyDir(key gp.KeyboardKey) dir {
 	return dirNone
 }
 
-// balance returns where a cell is on the screen, from -0.7 on the left to 0.7 on the right.
+// balance returns where a cell is in the camera frame, from -0.7 on the left to 0.7 on the right.
 func (s *playScene) balance(p pos) float32 {
-	cam := s.focus.Rect().CenterX() // The camera is near the player.
-	return min(max(float32(p.x*cellW+cellW/2-cam)/(sceneW/2), -0.7), 0.7)
+	view := s.round.view
+	half := max(float32(view.Width())/2, 1)
+	return min(max((float32(p.x*cellW+cellW/2-view.X)-half)/half, -maxBalance), maxBalance)
 }
 
 func (s *playScene) hudValues() hudValues {
@@ -474,6 +478,7 @@ func (s *playScene) hudValues() hudValues {
 		angerTicks: w.round.angerSecs * ticksPerSecond,
 		isAngry:    w.anger > 0,
 		isSoundOff: !s.game.snd.isOn(),
+		isDigging:  s.pending != nil,
 	}
 }
 
@@ -509,6 +514,8 @@ func (s *playScene) dialogContent() (string, []string) {
 		}
 	case s.phase == phaseCard && s.pending != nil:
 		return name, []string{"Digging..."}
+	case s.phase == phaseCard && r.hint == "":
+		return name, []string{r.name}
 	case s.phase == phaseCard:
 		return name, []string{r.name, "", r.hint}
 	}

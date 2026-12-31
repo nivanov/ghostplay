@@ -174,6 +174,9 @@ func (s *roundSprite) compose() {
 	s.drawScarf()
 	s.drawPlayer()
 	s.drawCreatures()
+	if s.dead > 0 {
+		s.drawDeath() // On top of the creature that has caught them.
+	}
 	s.drawLantern()
 	s.drawEffects()
 }
@@ -389,6 +392,9 @@ func (s *roundSprite) drawGas(p pos) {
 			}
 			if sp.ch != ' ' {
 				sp.fg = sp.bg.mix(gas, 0.75)
+				if uses8Bit() {
+					sp.fg = gas // A mix would be a gray.
+				}
 			}
 			s.buf[y][x] = sp
 		}
@@ -606,7 +612,6 @@ func (s *roundSprite) drawPlayer() {
 		}
 	}
 	if s.dead > 0 {
-		s.drawDeath()
 		return
 	}
 	a := playerArt
@@ -722,9 +727,6 @@ func (s *roundSprite) drawCreatures() {
 		x, y, ok := s.creaturePos(cr)
 		if !ok {
 			continue
-		}
-		if cr.id < len(s.lastAt) {
-			s.lastAt[cr.id] = pos{x, y}
 		}
 		px, _ := s.playerPos()
 		a, fg, eyes := s.creatureLook(cr)

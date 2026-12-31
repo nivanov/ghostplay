@@ -127,15 +127,6 @@ func bgOf(px gp.Pixel) rgb {
 	return toRGB(bg)
 }
 
-// shadedPixel returns px with other colors. In 8-bit colors, light changes only the characters, so call it
-// with the old background then.
-func shadedPixel(px gp.Pixel, fg, bg rgb) gp.Pixel {
-	if px.Char != ' ' {
-		px = px.WithFg(fg.color())
-	}
-	return px.WithBg(bg.color())
-}
-
 // hash returns a number from 0 to 1 that is always the same for a place.
 func hash(x, y int) float32 {
 	h := uint32(x)*374761393 + uint32(y)*668265263

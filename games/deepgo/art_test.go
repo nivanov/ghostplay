@@ -18,6 +18,7 @@
 package main
 
 import (
+	"math"
 	"strings"
 	"testing"
 
@@ -51,8 +52,7 @@ func TestCharacterContrast(t *testing.T) {
 func TestShapesDiffer(t *testing.T) {
 	shapes := map[string]art{
 		"player": playerArt, "empty handed": emptyHandedArt, "lantern": lanternArt, "relic": relicArt,
-		"slab": slabArt, "prop": propArt, "gas": gasArt[0], "web": webArt, "gold": goldArt, "rock": rockArt,
-		"fire": fireArt[0],
+		"slab": slabArt, "prop": propArt, "web": webArt, "rock": rockArt,
 	}
 	for k, frames := range creatureArt {
 		name := []string{"snuffler", "burr", "weaver", "filch"}[k]
@@ -76,4 +76,22 @@ func TestShapesDiffer(t *testing.T) {
 			}
 		}
 	}
+}
+
+const minContrast = 3 // Of the characters of the player and the creatures to the air, after WCAG.
+
+// contrast returns the contrast ratio of two colors after WCAG, from 1 to 21.
+func contrast(a, b gp.Color) float64 {
+	light := func(c gp.Color) float64 {
+		channel := func(v uint8) float64 {
+			f := float64(v) / 255
+			if f <= 0.04045 {
+				return f / 12.92
+			}
+			return math.Pow((f+0.055)/1.055, 2.4)
+		}
+		return 0.2126*channel(c.R) + 0.7152*channel(c.G) + 0.0722*channel(c.B)
+	}
+	la, lb := light(a), light(b)
+	return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 }

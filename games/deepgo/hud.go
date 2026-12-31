@@ -57,6 +57,7 @@ type hudValues struct {
 	lives, left         int
 	angerIn, angerTicks int // Ticks until the anger, and all of them.
 	isAngry, isSoundOff bool
+	isDigging           bool // There is no round yet, so no creatures and no time.
 }
 
 // hudPart is one value of the status line, with a label in front of it.
@@ -82,8 +83,9 @@ func (v hudValues) parts(accent gp.Color, frames int) []hudPart {
 		{"Score ", fmt.Sprintf("%06d", v.score), textColor},
 		{"High ", fmt.Sprintf("%06d", v.high), dimColor},
 		{"Lives ", strings.Repeat(string(lifeGlyph), max(v.lives, 0)), lanternColor},
-		{"Foes ", fmt.Sprintf("oo×%d", v.left), textColor},
-		{"Calm ", bar, barColor},
+	}
+	if !v.isDigging {
+		parts = append(parts, hudPart{"Foes ", fmt.Sprintf("oo×%d", v.left), textColor}, hudPart{"Calm ", bar, barColor})
 	}
 	if v.isSoundOff {
 		parts = append(parts, hudPart{"", "Sound off", dimColor})

@@ -192,7 +192,7 @@ func (w *world) arriveCreature(c *creature) {
 		}
 	}
 	switch {
-	case w.canSteal(c) && w.lantern.at == c.at:
+	case w.canSteal(c) && w.isInReach(c):
 		w.steal(c)
 	case w.lantern.state == lanternFlies && w.lantern.at == c.at:
 		w.dazzle(c)
@@ -292,7 +292,7 @@ func (w *world) roll(c *creature, ticks int) {
 // sneak keeps away from the player, takes a flying lantern that is near, and runs with it.
 func (w *world) sneak(c *creature) {
 	if w.canSteal(c) {
-		if w.lantern.at == c.at {
+		if w.isInReach(c) {
 			w.steal(c)
 		} else {
 			// The lantern can be in a blocked cell, then there is no way.
@@ -342,3 +342,6 @@ func (w *world) sneak(c *creature) {
 }
 
 func abs(n int) int { return max(n, -n) }
+
+// distance is the number of steps between two cells without anything in the way.
+func distance(a, b pos) int { return abs(a.x-b.x) + abs(a.y-b.y) }

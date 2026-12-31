@@ -188,19 +188,20 @@ This builds the same six archives as for Yam Digger, about 20 MB each, with all 
 </tr>
 </table>
 
-All of them have sound too. These are the goals and keys of all seven games:
+All of them have sound too. These are the goals and keys of all eight games:
 
 | Game | Goal | Keys | Terminal size |
 | --- | --- | --- | --- |
 | Yam Digger | Take 3 out of 4 yams in 20 levels, shoot holes in brick walls and run from two guards | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> run and climb, <kbd>Z</kbd> <kbd>X</kbd> shoot left and right, <kbd>C</kbd> stop, <kbd>N</kbd> skip the level and lose points, <kbd>P</kbd> pause, <kbd>Space</kbd> menu to continue or start a new game | 100x34 |
 | GoDash | Dig through 40 caves, collect diamonds and get to the exit, before a boulder or a firefly gets you. Inspired by Boulder Dash (1984) | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move, <kbd>Shift</kbd> with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or <kbd>X</kbd> before an arrow take without moving, <kbd>Tab</kbd> run mode, <kbd>C</kbd> stop, <kbd>R</kbd> give up a life, <kbd>N</kbd> next cave without the points of this one, <kbd>P</kbd> pause, <kbd>Space</kbd> menu | 80x24, larger shows more of the cave |
 | BomberGo | Blow up bricks and enemies in 50 stages, find the exit and beat 5 bosses. Inspired by Bomberman (1985) | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> run, <kbd>C</kbd> stop, <kbd>Space</kbd> bomb, <kbd>X</kbd> detonator, <kbd>Z</kbd> throw, <kbd>R</kbd> give up a life, <kbd>N</kbd> skip the stage, <kbd>P</kbd> pause, <kbd>Esc</kbd> menu | 96x32, larger shows more of the arena |
+| [DeepGo](games/deepgo) | Dig through the earth, dazzle creatures with your lantern and kick them down the tunnel, so that they take others with them. 24 rounds, then endless ones | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move and dig, <kbd>Z</kbd> throw the lantern, <kbd>C</kbd> stop, <kbd>R</kbd> give up a life, <kbd>P</kbd> pause, <kbd>Space</kbd> title, <kbd>N</kbd> new game, <kbd>E</kbd> endless mode after round 6 | 80x24, 120x42 shows the whole round |
 | Bird | Fly between the pipes | <kbd>Space</kbd> start and flap, <kbd>Enter</kbd> try again | 120x40 |
 | Snake | Eat 100 yams without biting yourself or the border | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> turn | 80x24 |
 | Pong | Get 10 points before the computer does | <kbd>Enter</kbd> start, <kbd>Space</kbd> serve, <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd> move | 80x24, or 80x37 to see the whole title screen |
 | Macarena | Get everybody dancing | <kbd>1</kbd> to <kbd>5</kbd> start and stop a dancer | 100x23 |
 
-<kbd>Q</kbd> quits every game. In Bird, Snake, Pong, Yam Digger, GoDash and BomberGo, <kbd>Ctrl</kbd>+<kbd>A</kbd> turns the sound on and off.
+<kbd>Q</kbd> quits every game. In Bird, Snake, Pong, Yam Digger, GoDash, BomberGo and DeepGo, <kbd>Ctrl</kbd>+<kbd>A</kbd> turns the sound on and off.
 
 > [!TIP]
 > Press <kbd>Ctrl</kbd>+<kbd>Q</kbd> in any game or example to see the frame rate, and <kbd>F12</kbd> to save the screen as a [REXPaint](https://www.gridsagegames.com/rexpaint/) `.xp` file.

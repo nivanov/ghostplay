@@ -191,10 +191,19 @@ func (b *bot) try(w *world, seed uint64, first action, path []dir, g botGoal) fl
 				in = b.react(c, path, &step, g, &isDone)
 			}
 		}
+		var dazzled uint64 // Creatures that were dazzled before the tick.
+		for i := range c.creatures {
+			if c.creatures[i].mood == moodDazzled {
+				dazzled |= 1 << i
+			}
+		}
 		for _, e := range c.tick(in) {
 			switch e.kind {
 			case evDazzle:
-				value += botDazzle * weight
+				// A throw at a dazzled creature is worth nothing, or the bot would never kick it.
+				if dazzled&(1<<e.id) == 0 {
+					value += botDazzle * weight
+				}
 			case evSteal:
 				value -= 150 * weight
 			}

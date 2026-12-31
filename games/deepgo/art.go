@@ -65,11 +65,8 @@ var (
 	relicArt   = art{` <> `, ` <> `}
 	slabArt    = art{`[##]`, `[##]`}
 	propArt    = art{` || `, ` || `}
-	gasArt     = [...]art{{`' , `, `, ' `}, {` ' ,`, ` , '`}}
 	webArt     = art{`\ |/`, `/ |\`}
-	goldArt    = art{` $  `, `  $ `}
 	rockArt    = art{`_/\_`, `\__/`}
-	fireArt    = [...]art{{`^*^'`, `*^*^`}, {`'^*^`, `^*^*`}}
 
 	// One kind of thing in the earth for each region: roots, gears, shells and embers. earthThings are longer.
 	earthBits   = [4][]rune{[]rune(`~{}~`), []rune(`*o+*`), []rune(`@()c`), []rune(`'^'"`)}

@@ -169,6 +169,6 @@ func (s *endScene) results() []span {
 	return []span{
 		{"Score ", dimColor}, {fmt.Sprint(s.score), lanternColor},
 		{"    Round ", dimColor}, {s.round, lanternColor},
-		{"    High score ", dimColor}, {fmt.Sprint(s.game.progress.HighScore), lanternColor},
+		{"    High score ", dimColor}, {fmt.Sprint(max(s.score, s.game.progress.HighScore)), lanternColor},
 	}
 }

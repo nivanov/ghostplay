@@ -144,3 +144,24 @@ func TestThrowTurnsFirst(t *testing.T) {
 		t.Errorf("player %v, lantern %v", w.player.at, w.lantern.at)
 	}
 }
+
+// A Filch takes the lantern on its way back also out of the next cell, but not on its way out.
+func TestFilchSnatchesFromTheNextCell(t *testing.T) {
+	rows := []string{"@           ", "#### #######"}
+	w := simWorld(rows[0], "####f#######")
+	f := &w.creatures[0]
+	w.lantern = lantern{state: lanternFlies, at: pos{4, 1}, dir: dirRight}
+	w.tickLantern()
+	if w.lantern.state != lanternFlies || f.mood != moodAwake {
+		t.Fatalf("taken on the way out: %v", w.lantern)
+	}
+	w.lantern = lantern{state: lanternReturns, at: pos{7, 1}, dir: dirRight}
+	w.tickLantern() // To 6,1, which is not next to the Filch at 5,2.
+	if w.lantern.state != lanternReturns {
+		t.Fatalf("taken from 2 cells away: %v", w.lantern)
+	}
+	w.tickLantern()
+	if w.lantern.state != lanternTaken || w.lantern.thief != 0 {
+		t.Fatalf("not taken: %v", w.lantern)
+	}
+}

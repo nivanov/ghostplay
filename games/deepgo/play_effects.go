@@ -98,12 +98,10 @@ type look struct {
 	heat    [roundH][roundW]float32 // Of cells that have burned, from 1 to 0.
 	still   int                     // Frames for which the player hasn't moved.
 	was     pos                     // Where the player was drawn.
-	lastAt  []pos                   // Where each creature was drawn.
 	flashed []int                   // Frames of the flash of each creature.
 	ribbon  []mark                  // The way of the lantern.
 	speed   []mark                  // The way of a slide.
 	numbers []bigNumber
-	heats   int // Creatures of the biggest slide or chain of late.
 
 	dark   float32 // How far the lantern is away, from 0 to 1.
 	anger  float32 // How much the edge glows, from 0 to 1.
@@ -116,7 +114,6 @@ type look struct {
 	won      int  // Frames since the round was won, or 0.
 	paused   bool
 	pauseAge int
-	dim      float32 // Part of the light that is taken away, for a round in the background.
 
 	reveal      int // Frames of the uncovering at the start, or -1 when all can be seen.
 	revealSpeed float32
@@ -187,10 +184,10 @@ func (s *roundSprite) advanceLook() {
 	if s.of != s.world {
 		s.of = s.world
 		s.fx.clear()
+		s.fx.wall = s.isWallAt
 		s.crumbs.clear()
 		s.heat = [roundH][roundW]float32{}
 		s.ribbon, s.speed, s.numbers = nil, nil, nil
-		s.lastAt = make([]pos, len(s.world.creatures))
 		s.flashed = make([]int, len(s.world.creatures))
 		s.dark, s.anger, s.shake, s.slowTo = 0, 0, 0, 0
 		s.lastFrame = s.frames - 1
@@ -244,12 +241,17 @@ func (s *roundSprite) advanceLook() {
 			s.spray(cr.to, 1, toRGB(s.colors.light))
 		}
 	}
-	s.crumbs.update(func(x, y int) bool { return !isInRound(x, y) || !w.at(cellOf(x, y)).isOpen() })
+	s.crumbs.update(s.isWallAt)
 	s.advanceTrails()
 	s.ambience()
 	if s.dead == breakFrame {
 		s.breakLantern()
 	}
+}
+
+// isWallAt reports whether there is no room for a crumb or a spark at a character.
+func (s *roundSprite) isWallAt(x, y int) bool {
+	return !isInRound(x, y) || !s.world.at(cellOf(x, y)).isOpen()
 }
 
 // advanceTrails grows the ways of the lantern and the slides, and lets them fade.
@@ -261,6 +263,10 @@ func (s *roundSprite) advanceTrails() {
 		return slices.DeleteFunc(marks, func(m mark) bool { return m.age >= life })
 	}
 	s.ribbon, s.speed = age(s.ribbon, ribbonLife), age(s.speed, speedLife)
+	for i := range s.numbers {
+		s.numbers[i].age++
+	}
+	s.numbers = slices.DeleteFunc(s.numbers, func(n bigNumber) bool { return n.age >= digitLife })
 	w := s.world
 	if l := w.lantern; l.state == lanternFlies || l.state == lanternReturns {
 		x, y := between(l.prev, l.at, min(s.clock.part, 1))
@@ -278,7 +284,6 @@ func (s *roundSprite) advanceTrails() {
 		x, y := between(sl.prev, sl.at, min(s.clock.part, 1))
 		v := dirSteps[sl.dir]
 		n := len(sl.riders)
-		s.heats = n
 		// Behind the last rider.
 		x, y = x-(n-1)*v.x*riderGap-v.x*cellW, y-(n-1)*v.y-v.y*cellH
 		s.speed = append(s.speed, mark{x: x, y: y, dir: sl.dir, heat: n})
@@ -402,7 +407,6 @@ func (s *roundSprite) react(events []event) {
 			s.fx.flash(x, y, 18, rgb{0.9, 0.85, 0.7}, 9)
 			s.pop(e.at, 8, 0.45, 9, "*+.", whiteColor, lanternColor)
 		case evKick:
-			s.heats = 1
 			s.pop(e.at, 10, 0.4, 10, "=-·", whiteColor, lanternColor)
 			predict = true
 		case evTake:
@@ -410,7 +414,6 @@ func (s *roundSprite) react(events []event) {
 			s.pop(e.at, 8, 0.5, 10, "*+.", whiteColor, s.creatureColor(e.id))
 		case evBurst:
 			s.clock.hold = 3
-			s.heats = e.n
 			hot := heatColor(e.n)
 			s.fx.flash(x, y, 16+4*float32(e.n), rgb{1, 0.85, 0.6}, 12)
 			s.fx.wave(x, y, 24+8*float32(e.n), toRGB(hot).scale(0.8), 18)
@@ -432,7 +435,6 @@ func (s *roundSprite) react(events []event) {
 			s.spray(e.at, 4, toRGB(s.colors.dark))
 		case evKill:
 			c := s.creatureColor(e.id)
-			s.heats = e.n
 			s.fx.flash(x, y, 14, rgb{0.9, 0.6, 0.3}, 9)
 			s.pop(e.at, 22, 0.55, 22, "**+:..", whiteColor, c, c, fireColors[3])
 		case evScore:
@@ -450,7 +452,7 @@ func (s *roundSprite) react(events []event) {
 				s.fx.add(particle{
 					x: x + side*s.fx.random(0, float32(2*e.n+2)), y: y + 0.9, vx: side * s.fx.random(0.1, 0.7),
 					vy: s.fx.random(-0.2, 0.05), drag: 0.1, life: int(s.fx.random(10, 24)), chars: "oo:..",
-					colors: []gp.Color{stoneColor, dimColor}, stops: true,
+					colors: []gp.Color{stoneColor, dimColor},
 				})
 			}
 		case evSteal, evDrop:
@@ -749,7 +751,7 @@ func (s *roundSprite) illuminate() {
 func (s *roundSprite) shade(c *gp.Canvas, frame gp.Rect) {
 	s.view = frame
 	s.illuminate()
-	is8Bit := gp.Uses8BitColors()
+	is8Bit := uses8Bit()
 	ambient := heldAmbient.mix(awayAmbient, s.dark)
 	accent := toRGB(s.colors.accent)
 
@@ -816,23 +818,37 @@ func (s *roundSprite) shade(c *gp.Canvas, frame gp.Rect) {
 				side := min(x-frame.X, frame.XMax()-x, 2*(y-frame.Y), 2*(frame.YMax()-hudH-y))
 				if f := 1 - float32(side)/9; f > 0 {
 					f = f * s.anger * pulse
-					fg, bg = fg.mix(accent, f*0.35), bg.mix(accent, f*f*0.75+f*0.1)
+					if sp.fc != classGlow { // Eyes stay red.
+						fg = fg.mix(accent, f*0.35)
+					}
+					if !is8Bit {
+						bg = bg.mix(accent, f*f*0.75+f*0.1)
+					}
 				}
-			}
-			if s.dim > 0 {
-				fg, bg = fg.scale(1-s.dim), bg.scale(1-s.dim)
 			}
 			if s.paused {
 				dx, dy := float32(x)+0.5-swingX, (float32(y)+0.5-swingY)*2
 				k := 0.17 + 0.95*max(1-sqrt(dx*dx+dy*dy)/24, 0)
 				warm := rgb{1, 0.86, 0.6}
-				fg, bg = fg.scale(k).mul(warm), bg.scale(k).mul(warm).add(warm.scale(max(k-0.17, 0)*0.12))
+				fg = fg.scale(k).mul(warm)
+				switch {
+				case !is8Bit:
+					bg = bg.scale(k).mul(warm).add(warm.scale(max(k-0.17, 0) * 0.12))
+				case k < 0.4: // Dark around the lantern.
+					bg = rgb{}
+				}
 			}
 			if s.won > 0 {
 				dx, dy := float32(x-wx-2), float32(y-wy)*2
 				f := min(max((float32(s.won)-18)*5-sqrt(dx*dx+dy*dy), 0)/60, 0.94)
 				white := rgb{1, 0.96, 0.86}
-				fg, bg = fg.mix(white, f), bg.mix(white, f)
+				fg = fg.mix(white, f)
+				switch {
+				case !is8Bit:
+					bg = bg.mix(white, f)
+				case f > 0.5:
+					bg = white
+				}
 			}
 			if s.reveal >= 0 {
 				p := cellOf(sx, sy)
@@ -842,7 +858,10 @@ func (s *roundSprite) shade(c *gp.Canvas, frame gp.Rect) {
 					ch, fg, bg = ' ', rgb{}, rgb{}
 				case reach-d < 4: // The front of the light glows.
 					f := 1 - (reach-d)/4
-					fg, bg = fg.mix(rgb{1, 0.9, 0.6}, f*0.6), bg.add(rgb{0.3, 0.2, 0.06}.scale(f))
+					fg = fg.mix(rgb{1, 0.9, 0.6}, f*0.6)
+					if !is8Bit {
+						bg = bg.add(rgb{0.3, 0.2, 0.06}.scale(f))
+					}
 				}
 			}
 			if iris >= 0 {
@@ -851,7 +870,10 @@ func (s *roundSprite) shade(c *gp.Canvas, frame gp.Rect) {
 				case d <= 0:
 					ch, fg, bg = ' ', rgb{}, rgb{}
 				case d < 5:
-					fg, bg = fg.scale(d/5), bg.scale(d/5)
+					fg = fg.scale(d / 5)
+					if !is8Bit {
+						bg = bg.scale(d / 5)
+					}
 				}
 			}
 			if s.hidden {
@@ -891,8 +913,10 @@ func (s *roundSprite) drawPendulum(c *gp.Canvas, x0, y0, x1, y1 float32) {
 	}
 	x, y := floor(x1)-2, floor(y1)
 	lanternArt.draw(c, x, y, 0, solid(lanternColor))
-	flame := hex(0x9c6a20)
-	c.DrawPixel(gp.NewPixelBg(' ', flame, flame), x+2, y, 0)
+	flame := hex(0x9c6a20) // The glass glows.
+	for i, ch := range "()" {
+		c.DrawPixel(gp.NewPixelBg(ch, lanternColor, flame), x+1+i, y, 0)
+	}
 }
 
 // showEvents starts the sounds and effects for the events of a tick.

@@ -99,6 +99,7 @@ func TestParseErrors(t *testing.T) {
 		{"no name", "no name", line(1, "hint: x")},
 		{"long hint", "3:57: the hint", line(3, "hint: "+strings.Repeat("a", 51))},
 		{"header", "3:1: unknown header", line(3, "autor: x")},
+		{"no map", "4:1: no empty line and map", func(l []string) []string { return l[:3] }},
 	}
 	for _, c := range tests {
 		_, err := parseRound("t.txt", strings.Join(c.change(goodMap()), "\n"))

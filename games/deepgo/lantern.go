@@ -159,9 +159,9 @@ func (w *world) flyBack() {
 		}
 	}
 	w.touchCell(next)
-	// A Filch that waits there takes it.
+	// A Filch there or in the next cell takes it.
 	for i := range w.creatures {
-		if c := &w.creatures[i]; c.at == next && w.canSteal(c) {
+		if c := &w.creatures[i]; next != w.player.at && w.canSteal(c) && w.isInReach(c) {
 			w.steal(c)
 			return
 		}
@@ -190,6 +190,13 @@ func (w *world) canSteal(c *creature) bool {
 func (w *world) steal(c *creature) {
 	w.lantern = lantern{state: lanternTaken, at: c.at, prev: w.lantern.prev, thief: c.id}
 	w.emit(event{kind: evSteal, at: c.at, id: c.id})
+}
+
+// isInReach reports whether a Filch can take the lantern from where it is: in its own cell, and on the way
+// back also from the next one.
+func (w *world) isInReach(c *creature) bool {
+	d := distance(c.at, w.lantern.at)
+	return d == 0 || d == 1 && w.lantern.state == lanternReturns
 }
 
 // release lets the lantern fly back from the thief.

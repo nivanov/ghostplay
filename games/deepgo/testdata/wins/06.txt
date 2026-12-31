@@ -1,5 +1,4 @@
 seed 1
-l . l . l . l . l . d .2 l . l . l . l . l . l . d . d . l . tl . tl . tl . tl . tl . tl . tl . tl .
-tl . tl . tl . tl . tl . tl . tl . tl . tl . tl . tl . tl . tl . tl . tl . tl . tl . tl . tl . tl .4
-tl . tl . tl . tr . l . r . r . d . r . r . r . tu u . l . l . l . l . u .2 d . l . l . l . l . l .
-d .2 d .2 tl d . tl u . l .2 td d . u . r . u . u . r . r . r . r . r . u . u .2 u .2 tu u .
+l . l . l . l . l . d .2 l . l . l . l . l . l . d . d . l . tl l . r . l . d .2 l .2 r . l . l .2 d
+.2 d . u . d . l . d . u . l .2 tl l . d . d . r . r . r . r .2 r .2 d .2 d . r . r . r . r . r . r
+. tr r . u .2 u .2 u .2 u .2 u .2 u . u . u . u . r . u . u .2 u .2 l .2 l .2 tl l .

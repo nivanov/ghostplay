@@ -17,11 +17,7 @@
 
 package main
 
-import (
-	"math"
-
-	gp "github.com/nivanov/ghostplay"
-)
+import gp "github.com/nivanov/ghostplay"
 
 /*
    ______________              ___________________
@@ -51,11 +47,14 @@ var regions = [4]struct {
 	{"The Furnace", 0x0f0606, 0x4f1e26, 0x7a2f33, 0x241318, 0xff7a45},
 }
 
+// uses8Bit reports whether the terminal has few colors. Tests replace it.
+var uses8Bit = gp.Uses8BitColors
+
 // colorsOf returns the colors of a region from 1 to 4.
 func colorsOf(region int) regionColors {
 	r := regions[(max(region, 1)-1)%len(regions)]
 	c := regionColors{hex(r.air), hex(r.dark), hex(r.light), hex(r.rock), hex(r.accent)}
-	if gp.Uses8BitColors() { // The palette has no such dark colors.
+	if uses8Bit() { // The palette has no such dark colors.
 		c.air = gp.ColorBlack
 	}
 	return c
@@ -94,21 +93,3 @@ var (
 	dimColor    = hex(0x8c8890)
 	dialogColor = hex(0x1a1410)
 )
-
-const minContrast = 3 // Of the characters of the player and the creatures to the air, after WCAG.
-
-// contrast returns the contrast ratio of two colors after WCAG, from 1 to 21.
-func contrast(a, b gp.Color) float64 {
-	light := func(c gp.Color) float64 {
-		channel := func(v uint8) float64 {
-			f := float64(v) / 255
-			if f <= 0.04045 {
-				return f / 12.92
-			}
-			return math.Pow((f+0.055)/1.055, 2.4)
-		}
-		return 0.2126*channel(c.R) + 0.7152*channel(c.G) + 0.0722*channel(c.B)
-	}
-	la, lb := light(a), light(b)
-	return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
-}
