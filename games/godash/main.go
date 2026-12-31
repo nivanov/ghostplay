@@ -40,7 +40,7 @@ import (
 	"slices"
 
 	gp "github.com/nivanov/ghostplay"
-	"github.com/nivanov/ghostplay/games/palette"
+	"github.com/nivanov/ghostplay/games/godash/palette"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
 )
 

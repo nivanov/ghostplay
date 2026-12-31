@@ -15,8 +15,8 @@
  * limitations under the License.
  */
 
-// Package palette has the colors that the built-in games share. They are picked at random from a list
-// of palettes each time a game starts.
+// Package palette has colors for the game. They are picked at random from a list of palettes each time
+// the game starts.
 package palette
 
 import gp "github.com/nivanov/ghostplay"

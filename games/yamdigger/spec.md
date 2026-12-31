@@ -246,7 +246,7 @@ The 4 lava phases are `~^`, `^~`, `~~` and `^^` in the upper row, and the next p
 | Guard with a yam | violet, also its light | none |
 | Bullet | bright red, with a white and yellow trail | none |
 
-Use fixed colors. `games/palette` picks random colors at each start, and the player must always recognize a brick. Only the GhostPlay logo scene uses `games/palette`.
+Use fixed colors. `games/yamdigger/palette` picks random colors at each start, and the player must always recognize a brick. Only the GhostPlay logo scene uses `games/yamdigger/palette`.
 
 ### Player and guards
 

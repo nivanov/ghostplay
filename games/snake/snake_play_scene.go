@@ -25,7 +25,7 @@ import (
 	"unicode"
 
 	gp "github.com/nivanov/ghostplay"
-	"github.com/nivanov/ghostplay/games/palette"
+	"github.com/nivanov/ghostplay/games/snake/palette"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
 	"github.com/nivanov/ghostplay/prefabs/particles"
 	"github.com/nivanov/ghostplay/prefabs/shaders"

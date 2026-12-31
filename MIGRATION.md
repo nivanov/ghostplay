@@ -256,7 +256,7 @@ Public functions that are left out for now are "To port" entries in the notes be
 
 | # | Scala file | Go file | Status | Uses later files |
 | --- | --- | --- | --- | --- |
-| 201 | `games/CPColorPalette.scala` | `games/palette/palette.go` | done |  |
+| 201 | `games/CPColorPalette.scala` | `palette/palette.go` in `games/godash`, `games/pong`, `games/snake` and `games/yamdigger` | done |  |
 | 202 | `games/bird/CPBirdGameScene.scala` | `games/bird/bird_game_scene.go` | done |  |
 | 203 | `games/bird/CPBirdTitleScene.scala` | `games/bird/bird_title_scene.go` | done |  |
 | 204 | `games/bird/CPBirdGame.scala` | `games/bird/main.go` | done |  |
@@ -1098,7 +1098,7 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 
 ### CPColorPalette
 
-- It is a package, `games/palette`, because the games can't import a `main` package. `CS` is `Colors()`, which returns a new slice.
+- It is a package, `palette`, and each game that needs it has its own copy in its folder, because `games/` has only games. `CS` is `Colors()`, which returns a new slice.
 - There is no Scala test.
 
 ### CPSnakeGame, CPSnakeTitleScene, CPSnakePlayScene

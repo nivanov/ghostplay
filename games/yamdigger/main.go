@@ -36,7 +36,7 @@ import (
 	"os"
 
 	gp "github.com/nivanov/ghostplay"
-	"github.com/nivanov/ghostplay/games/palette"
+	"github.com/nivanov/ghostplay/games/yamdigger/palette"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
 )
 
