@@ -220,12 +220,39 @@ func TestPlaySceneEscAndContinue(t *testing.T) {
 			t.Errorf("turn %d: waiting %v, ticks %d to %d", turn, s.isWaiting, n, s.world.n)
 		}
 		c.wantText(t, "Press a key to continue")
+		c.wantText(t, "Press any key to go on")
 		c.wantText(t, "[Esc]") // The screen isn't black after the fade.
 		c.frame(gp.KeyLoC)
 		c.wait(3)
 		if s.isWaiting || s.world.n <= n {
 			t.Errorf("turn %d: doesn't go on after a key", turn)
 		}
+	}
+}
+
+func TestPlaySceneEscDuringIntro(t *testing.T) {
+	g := newTestGame(normalRules, 1)
+	g.card()
+	s := g.newScene()
+	c := newPlayContext(96, 32, s)
+	c.wait(5)
+	c.frame(gp.KeyEsc)
+	c.playUntil(t, 30, "the title", func() bool { return c.next != "" })
+	if s.phase != phaseIntro {
+		t.Fatalf("left in phase %d, want the intro", s.phase)
+	}
+	s.OnActivate()
+	c.wait(2)
+	if s.phase != phasePlay || s.flight != 0 || s.sprite.intro < introDone || !s.isWaiting {
+		t.Errorf("phase %d, flight %d, intro %d, waiting %v", s.phase, s.flight, s.sprite.intro, s.isWaiting)
+	}
+	c.frame(gp.KeySpace) // The key that ends the wait isn't lost.
+	c.wait(2)
+	if s.isWaiting || !s.world.hasFuse() {
+		t.Error("the first key doesn't place a bomb")
+	}
+	if strings.Contains(c.screenText(), "Press any key") {
+		t.Error("the dialog is still there")
 	}
 }
 

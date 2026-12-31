@@ -117,6 +117,7 @@ type playScene struct {
 	focus    *focusSprite
 	hud      *hudSprite
 	pauseDlg *dialogSprite
+	waitDlg  *dialogSprite
 	shaders  *gp.OffScreenSprite
 	fadeOut  *gp.FadeOutShader
 	iris     *irisShader
@@ -155,6 +156,10 @@ func newPlayScene(g *game, w *world) *playScene {
 			"[Esc]            Menu",
 			"[Q]              Quit",
 		)),
+		waitDlg: newDialog("wait", dialogImage("READY?", lampColor,
+			"Press any key to go on",
+			"[Esc]            Menu",
+		)),
 	}
 	s.control = &controlSprite{gp.NewCanvasSprite("control", nil, nil), s}
 	s.hud = newHUD(s)
@@ -177,13 +182,19 @@ func newPlayScene(g *game, w *world) *playScene {
 // objects returns the objects of the scene. The control sprite is the first one, so that the others see the
 // world as it is after the update.
 func (s *playScene) objects() []gp.SceneObject {
-	return []gp.SceneObject{newQuitSprite(), s.control, s.focus, s.sprite, s.sparks, s.hud, s.shaders, s.pauseDlg}
+	return []gp.SceneObject{newQuitSprite(), s.control, s.focus, s.sprite, s.sparks, s.hud, s.shaders, s.pauseDlg, s.waitDlg}
 }
 
-// OnActivate implements [gp.Scene]. It continues a game that the player has left.
+// OnActivate implements [gp.Scene]. It continues a game that the player has left. The rest of the intro is left
+// out, because the game would wait with the camera in flight and the bricks in the air.
 func (s *playScene) OnActivate() {
-	if s.isLeaving {
-		s.isLeaving, s.isWaiting, s.paused = false, true, false
+	if !s.isLeaving {
+		return
+	}
+	s.isLeaving, s.isWaiting, s.paused = false, true, false
+	if s.phase == phaseIntro {
+		s.flight, s.sprite.intro = 0, introDone
+		s.setPhase(phasePlay)
 	}
 }
 
@@ -218,6 +229,7 @@ func (s *playScene) step(ctx gp.SceneObjectContext) {
 	}
 	s.moveFocus()
 	s.pauseDlg.SetVisible(s.paused)
+	s.waitDlg.SetVisible(s.isWaiting)
 	s.loopSounds()
 }
 
