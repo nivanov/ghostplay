@@ -1,0 +1,92 @@
+DEEPGO
+
+Dig through the earth, dazzle the creatures with your lantern, and kick them
+down the tunnel so that they take others with them. A round ends when all
+creatures are gone. There are 24 rounds, and endless ones after that.
+
+
+HOW TO START
+
+The game runs in a terminal window of at least 80 columns by 24 rows. At 120
+columns by 42 rows you see the whole round. Make the window big first, then go
+to the folder with this file and start the game.
+
+macOS (Terminal or iTerm2):
+
+    xattr -d com.apple.quarantine deepgo
+    ./deepgo
+
+The first line is needed only once. It tells macOS that you trust the game,
+which was not signed with an Apple certificate. If it says "No such xattr",
+that is fine.
+
+Linux:
+
+    ./deepgo
+
+Windows (Windows Terminal):
+
+    .\deepgo.exe
+
+If Windows shows "Windows protected your PC", choose "More info" and then
+"Run anyway".
+
+
+KEYS
+
+On the title screen:
+
+    Enter               start, or continue a game that you left
+    N                   start a new game if you left one
+    E                   endless rounds, once you have won round 6
+
+In a round:
+
+    Arrows or W A S D   move and dig until the way is blocked
+    Z, X or /           throw the lantern
+    C                   stop
+    P                   pause and continue
+    R                   give up: lose a life
+    Space               back to the title screen
+
+Everywhere:
+
+    Ctrl-A              sound on and off
+    Q or Ctrl-C         quit
+
+
+HOW TO PLAY
+
+Throw the lantern at a creature to dazzle it, then walk into it to kick it.
+While the lantern is away you stand in the dark and can't throw again.
+
+The lantern also lights gas, burns webs and breaks the wooden posts below heavy
+stones. Fire and falling stones give twice the points of a kick.
+
+
+YOUR PROGRESS
+
+The high score, the best round and the relics that you found are in the file
+.ghostplay/deepgo/data/progress.json in your home folder. A game that you leave
+with Space goes on only until you quit.
+
+
+OPTIONS
+
+Add these after the name of the game, such as ./deepgo -round 7
+
+    -round 7          start at this round
+    -rounds folder    play your own rounds from a folder
+    -seed 42          always get the same endless rounds
+
+
+IF SOMETHING IS WRONG
+
+"terminal is too small": make the window bigger or the font smaller.
+
+Wrong colors: the terminal may have only 256 colors. Turn them on like this:
+
+    macOS, Linux:   GHOSTPLAY_FORCE_8BIT_COLOR=true ./deepgo
+    Windows:        $env:GHOSTPLAY_FORCE_8BIT_COLOR="true"; .\deepgo.exe
+
+The game writes a log file into the folder .ghostplay in your home folder.
