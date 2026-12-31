@@ -44,7 +44,8 @@ const (
 	bonusEndTime = 90 // The points of a bonus stage are shown.
 	deadTime     = 24 // After the ticks of the death.
 
-	fadeTime = 400 * time.Millisecond
+	fadeTime  = 400 * time.Millisecond
+	skipPause = time.Second // A skip key that comes sooner after the last one is held down.
 )
 
 // phase is what happens in the play scene now.
@@ -55,6 +56,7 @@ const (
 	phasePlay               // The world moves.
 	phaseWon
 	phaseDead
+	phaseSkipped
 	phaseDone
 )
 
@@ -68,6 +70,8 @@ type game struct {
 	count  int        // Of the scenes.
 	carded string     // The ID of the last title card.
 	keys   control
+
+	skipKeyAt time.Time // When the last key for skipping a stage came.
 }
 
 func newGame(r round, snd *audio, save *saveFile, isCalm bool) *game {
@@ -146,6 +150,7 @@ func newPlayScene(g *game, w *world) *playScene {
 			"[X] [Enter]      Detonator",
 			"[Z] [,]          Throw a bomb",
 			"[R]              Give up: lose a life",
+			"[N]              Skip this stage",
 			"[Ctrl+A]         Sound on and off",
 			"[Esc]            Menu",
 			"[Q]              Quit",
@@ -275,7 +280,7 @@ func (s *playScene) advance(ctx gp.SceneObjectContext, delta time.Duration) {
 			x, y := s.actorCenter(s.world.player.place)
 			s.iris.close(x, y, 18)
 		}
-	case phaseDead:
+	case phaseDead, phaseSkipped:
 		if s.age > deadTime {
 			s.finish(ctx)
 		}
@@ -294,6 +299,20 @@ func (s *playScene) win() {
 	s.sprite.wave = true
 	s.game.round.win(s.world)
 	s.setPhase(phaseWon)
+}
+
+// skip goes on to what comes after this stage, boss fight or bonus stage. It does nothing when the try is
+// already decided: a death has to cost a life.
+func (s *playScene) skip() {
+	if !s.canContinue() || s.world.state != statePlaying || s.world.isDying() || s.world.isBossDying() {
+		return
+	}
+	s.paused = false
+	s.game.keys.reset()
+	s.game.round.skip(s.world)
+	x, y := s.actorCenter(s.world.player.place)
+	s.iris.close(x, y, deadTime)
+	s.setPhase(phaseSkipped)
 }
 
 // showEvents starts the sounds and effects for the events of a tick, and counts the points.
@@ -375,6 +394,12 @@ func (s *playScene) press(key gp.KeyboardKey) {
 		s.leave()
 		return
 	}
+	isSkip := false
+	if key == gp.KeyLoN || key == gp.KeyUpN {
+		// Also when the stage is over, so that a key that is held down doesn't skip the next one too.
+		isSkip = s.last.Sub(s.game.skipKeyAt) >= skipPause
+		s.game.skipKeyAt = s.last
+	}
 	if s.isLeaving { // It is already decided whether the player can continue.
 		return
 	}
@@ -382,6 +407,10 @@ func (s *playScene) press(key gp.KeyboardKey) {
 		s.flight = 0
 	}
 	s.isWaiting = false
+	if isSkip {
+		s.skip()
+		return
+	}
 	keys := &s.game.keys
 	switch key {
 	case gp.KeyLoP, gp.KeyUpP:

@@ -92,6 +92,19 @@ func (r *round) win(w *world) {
 	}
 }
 
+// skip goes on after a world that the player hasn't finished. There is no new life. The power-ups of a skipped
+// stage count as taken, because the later stages need them.
+func (r *round) skip(w *world) {
+	isStage, stage, lives, p := r.leg == legStage, r.stage, r.lives, r.powers
+	r.win(w)
+	r.lives = lives
+	if isStage {
+		p.addStage(r.rules, stage) // To those from the start of the stage, so that none counts twice.
+		p.Mystery = w.powers.Mystery
+		r.powers = p
+	}
+}
+
 // lose takes a life after a death.
 func (r *round) lose(w *world) {
 	r.powers = w.powers.afterDeath(r.rules)
@@ -110,13 +123,18 @@ func (r *round) restart() { r.lives, r.score, r.bossHealth = r.rules.lives, 0, 0
 func powersAt(r *rules, stage int) powers {
 	p := startPowers()
 	for s := 1; s < stage; s++ {
-		if stages[s-1].power != powerMystery {
-			p.add(stages[s-1].power)
-		}
-		if !r.isClassic {
-			p.Kick = p.Kick || s >= kickStage
-			p.Throw = p.Throw || s >= throwStage
-		}
+		p.addStage(r, s)
 	}
 	return p
+}
+
+// addStage gives the player all power-ups of a stage that stay.
+func (p *powers) addStage(r *rules, stage int) {
+	if up := stages[stage-1].power; up != powerMystery {
+		p.add(up)
+	}
+	if !r.isClassic {
+		p.Kick = p.Kick || stage >= kickStage
+		p.Throw = p.Throw || stage >= throwStage
+	}
 }

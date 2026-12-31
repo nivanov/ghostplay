@@ -337,6 +337,7 @@ Terminals report key presses but no key releases, and the engine passes on only 
 | Z, or `,` | Throw |
 | P | Pause and continue |
 | R | Give up: lose a life and restart the stage |
+| N | Skip the stage, boss fight or bonus stage. It costs no life and gives none, and the points stay. The power-ups of a skipped stage count as taken. It does nothing during a death, and a key that is held down skips only once. |
 | Esc | Back to the title screen. There, Continue goes on in the same place, and the stage waits for a key. |
 | Ctrl-A | Sound on and off |
 | Q, Ctrl-C | Quit, as in the other games |

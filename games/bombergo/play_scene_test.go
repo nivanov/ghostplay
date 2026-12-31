@@ -166,6 +166,44 @@ func TestPlaySceneGiveUp(t *testing.T) {
 	}
 }
 
+func TestPlaySceneSkip(t *testing.T) {
+	s, c := playOpen(t, false)
+	lives := s.game.round.lives
+	c.frame(gp.KeyLoP)
+	c.wantText(t, "Skip this stage")
+	for range 200 { // The key is held down.
+		if c.isDeleted {
+			break
+		}
+		c.frame(gp.KeyLoN)
+	}
+	next, ok := c.nextScene.(*playScene)
+	if !ok || next == s || s.game.round.stage != 2 || s.game.round.lives != lives {
+		t.Fatalf("stage %d with %d lives of %d, next %q", s.game.round.stage, s.game.round.lives, lives, c.next)
+	}
+	next.last = s.last
+	next.press(gp.KeyLoN)
+	if s.game.round.stage != 2 {
+		t.Error("a key that is held down skips the next stage too")
+	}
+	next.last = next.last.Add(skipPause)
+	next.press(gp.KeyUpN)
+	if s.game.round.stage != 3 || s.game.round.powers.Bombs != 2 {
+		t.Errorf("a new key: stage %d with %d bombs, want 3 and 2", s.game.round.stage, s.game.round.powers.Bombs)
+	}
+}
+
+func TestPlaySceneNoSkipWhileDying(t *testing.T) {
+	s, c := playOpen(t, false)
+	lives := s.game.round.lives
+	c.frame(gp.KeyLoR)
+	c.frame(gp.KeyLoN)
+	c.playUntil(t, 200, "the next try", func() bool { return c.isDeleted })
+	if s.game.round.stage != 1 || s.game.round.lives != lives-1 {
+		t.Errorf("stage %d with %d lives of %d", s.game.round.stage, s.game.round.lives, lives)
+	}
+}
+
 func TestPlaySceneEscAndContinue(t *testing.T) {
 	s, c := playOpen(t, false)
 	for turn := range 2 { // The fade works a second time too.

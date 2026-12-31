@@ -120,6 +120,45 @@ func TestRoundLives(t *testing.T) {
 	}
 }
 
+func TestRoundSkip(t *testing.T) {
+	for _, tt := range []struct {
+		rules     *rules
+		stage     int
+		leg       leg
+		wantStage int
+		wantLeg   leg
+	}{
+		{normalRules, 2, legStage, 3, legStage},
+		{normalRules, 12, legStage, 13, legStage}, // With Kick and Throw.
+		{classicRules, 12, legStage, 13, legStage},
+		{normalRules, 26, legStage, 27, legStage}, // Mystery isn't given.
+		{normalRules, 5, legStage, 5, legBonus},
+		{normalRules, 5, legBonus, 6, legStage},
+		{normalRules, 10, legStage, 10, legBoss},
+		{normalRules, 10, legBoss, 10, legBonus},
+		{classicRules, 50, legStage, 50, legEnding},
+	} {
+		for _, isTaken := range []bool{false, true} { // Whether the player already has the power-up.
+			rd := newRound(tt.rules, tt.stage, powersAt(tt.rules, tt.stage))
+			if rd.leg = tt.leg; tt.leg != legStage {
+				rd.powers = powersAt(tt.rules, tt.stage+1)
+			}
+			rd.score = 700
+			w := rd.newWorld(1)
+			if up := stages[tt.stage-1].power; isTaken && tt.leg == legStage && up != powerMystery {
+				w.powers.add(up)
+			}
+			rd.skip(w)
+			if rd.stage != tt.wantStage || rd.leg != tt.wantLeg || rd.lives != tt.rules.lives || rd.score != 700 {
+				t.Errorf("%s %d/%d: skipped to %+v", tt.rules.name, tt.stage, tt.leg, rd)
+			}
+			if want := powersAt(tt.rules, tt.stage+1); rd.powers != want {
+				t.Errorf("%s %d/%d, taken %v: %+v, want %+v", tt.rules.name, tt.stage, tt.leg, isTaken, rd.powers, want)
+			}
+		}
+	}
+}
+
 func TestRoundPowersAfterDeath(t *testing.T) {
 	all := powers{Bombs: 4, Flame: 3, Speed: true, WallPass: true, Detonator: true, BombPass: true,
 		FlamePass: true, Kick: true, Throw: true, Mystery: 100}
