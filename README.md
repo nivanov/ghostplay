@@ -8,13 +8,13 @@
 [![No cgo](https://img.shields.io/badge/cgo-not%20needed-b79cff?style=flat-square)](#requirements)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-ff7ac6?style=flat-square)](LICENSE)
 
-[Yam Digger](#yam-digger-a-complete-game) · [GoDash](#godash-a-complete-game) · [More games](#play-more-games) · [Examples](#explore-the-examples) · [Your first game](#write-your-first-game) · [What's in the engine](#whats-in-the-engine)
+[Yam Digger](#yam-digger-a-complete-game) · [GoDash](#godash-a-complete-game) · [BomberGo](#bombergo-a-complete-game) · [More games](#play-more-games) · [Examples](#explore-the-examples) · [Your first game](#write-your-first-game) · [What's in the engine](#whats-in-the-engine)
 
 </div>
 
 Everything on this page was recorded from a running GhostPlay program, including the banner. Each picture is a grid of colored characters that the engine draws 30 times per second.
 
-Two complete games come with the engine: [Yam Digger](#yam-digger-a-complete-game), a chase through caves full of lava, and [GoDash](#godash-a-complete-game), a hunt for diamonds below falling boulders.
+Three complete games come with the engine: [Yam Digger](#yam-digger-a-complete-game), a chase through caves full of lava, [GoDash](#godash-a-complete-game), a hunt for diamonds below falling boulders, and [BomberGo](#bombergo-a-complete-game), a maze of bricks to blow up.
 
 ## Yam Digger: a complete game
 
@@ -115,6 +115,45 @@ Read the code in [`games/godash`](games/godash) to see how to do these things in
 
 This builds the same six archives as for Yam Digger, about 10 MB each, with all caves and sounds inside the executable. The [GoDash packaging guide](games/godash/packaging/README.md) also says what to check about the caves before you publish them.
 
+## BomberGo: a complete game
+
+Place a bomb, get out of its way, and find the exit that is hidden under one of the bricks. A bomb that is hit by an explosion explodes too, so you can build chains of up to 10. BomberGo has 50 stages in 5 worlds, 8 types of enemies, 8 power-ups, and music for each world. It is inspired by Bomberman, a game from 1985. You can build it for macOS, Linux and Windows with one command.
+
+There are two modes. Classic has the rules of 1985. Normal has more lives, a boss at the end of each world, a hazard in each world such as conveyor belts or ice, bombs that you can kick and throw, and points for chains.
+
+In the `ghostplay` folder that you cloned above:
+
+```sh
+go run ./games/bombergo
+```
+
+The terminal must be at least 96x32. A larger one shows more of the arena.
+
+### How BomberGo is made
+
+Read the code in [`games/bombergo`](games/bombergo) to see how to do these things in your own game:
+
+| | |
+| --- | --- |
+| **Rules** | They run 60 times per second and don't need the engine. The rules of 1985 start in [`world.go`](games/bombergo/world.go), and the numbers of the extras are in [`tuning.go`](games/bombergo/tuning.go) |
+| **Bots** | [A test](games/bombergo/bot_test.go) has a bot that looks ahead and wins stages and boss fights. Its wins are recorded, and each test run plays them again |
+| **Shadows** | Bombs, flames, enemies and the player light the arena, and pillars and bricks throw soft shadows, in [`light.go`](games/bombergo/light.go) |
+| **Fire** | Explosions heat up a field of small cells, and the heat rises, spreads and cools down, in [`fire.go`](games/bombergo/fire.go) |
+| **Waves** | Blast waves and hot air bend the picture. It is a shader in [`warp.go`](games/bombergo/warp.go) |
+| **Bosses** | 5 bosses, each with its own attack and a warning before it, in [`boss.go`](games/bombergo/boss.go) and [`boss_art.go`](games/bombergo/boss_art.go) |
+| **Controls** | One key press starts a run that goes on until the way is blocked, and a turn can be pressed early. See [`control.go`](games/bombergo/control.go) |
+| **Music** | All 15 tracks and jingles are notes in Go files, and [a program](games/bombergo/internal/gensounds) turns them into sound with the voices of an 8-bit console |
+
+`-stage 12 -mode classic` starts at stage 12 in Classic. `-calm` turns off shaking and flashes.
+
+### Package BomberGo for players
+
+```sh
+./games/bombergo/packaging/package.sh 1.0.0
+```
+
+This builds the same six archives as for Yam Digger, about 20 MB each, with all music and sounds inside the executable. The [BomberGo packaging guide](games/bombergo/packaging/README.md) also says what to decide before you publish them.
+
 ## Play more games
 
 <table>
@@ -136,18 +175,19 @@ This builds the same six archives as for Yam Digger, about 10 MB each, with all 
 </tr>
 </table>
 
-All of them have sound too. These are the goals and keys of all six games:
+All of them have sound too. These are the goals and keys of all seven games:
 
 | Game | Goal | Keys | Terminal size |
 | --- | --- | --- | --- |
 | Yam Digger | Take 3 out of 4 yams in 20 levels, shoot holes in brick walls and run from two guards | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> run and climb, <kbd>Z</kbd> <kbd>X</kbd> shoot left and right, <kbd>C</kbd> stop, <kbd>N</kbd> skip the level and lose points, <kbd>P</kbd> pause, <kbd>Space</kbd> menu to continue or start a new game | 100x34 |
 | GoDash | Dig through 40 caves, collect diamonds and get to the exit, before a boulder or a firefly gets you. Inspired by Boulder Dash (1984) | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move, <kbd>Shift</kbd> with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or <kbd>X</kbd> before an arrow take without moving, <kbd>Tab</kbd> run mode, <kbd>C</kbd> stop, <kbd>R</kbd> give up a life, <kbd>N</kbd> next cave without the points of this one, <kbd>P</kbd> pause, <kbd>Space</kbd> menu | 80x24, larger shows more of the cave |
+| BomberGo | Blow up bricks and enemies in 50 stages, find the exit and beat 5 bosses. Inspired by Bomberman (1985) | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> run, <kbd>C</kbd> stop, <kbd>Space</kbd> bomb, <kbd>X</kbd> detonator, <kbd>Z</kbd> throw, <kbd>R</kbd> give up a life, <kbd>P</kbd> pause, <kbd>Esc</kbd> menu | 96x32, larger shows more of the arena |
 | Bird | Fly between the pipes | <kbd>Space</kbd> start and flap, <kbd>Enter</kbd> try again | 120x40 |
 | Snake | Eat 100 yams without biting yourself or the border | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> turn | 80x24 |
 | Pong | Get 10 points before the computer does | <kbd>Enter</kbd> start, <kbd>Space</kbd> serve, <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd> move | 80x24, or 80x37 to see the whole title screen |
 | Macarena | Get everybody dancing | <kbd>1</kbd> to <kbd>5</kbd> start and stop a dancer | 100x23 |
 
-<kbd>Q</kbd> quits every game. In Bird, Snake, Pong, Yam Digger and GoDash, <kbd>Ctrl</kbd>+<kbd>A</kbd> turns the sound on and off.
+<kbd>Q</kbd> quits every game. In Bird, Snake, Pong, Yam Digger, GoDash and BomberGo, <kbd>Ctrl</kbd>+<kbd>A</kbd> turns the sound on and off.
 
 > [!TIP]
 > Press <kbd>Ctrl</kbd>+<kbd>Q</kbd> in any game or example to see the frame rate, and <kbd>F12</kbd> to save the screen as a [REXPaint](https://www.gridsagegames.com/rexpaint/) `.xp` file.
@@ -305,7 +345,7 @@ How the parts fit together:
 - A scene has **scene objects**. On each frame the engine calls `Update` on every object, and then `Render`. Most objects are ready-made sprites, and you embed one to add your own behavior, like `ghost` above.
 - **Shaders** run after an object is drawn and change the characters on the screen. Attach one to a sprite, or to an off-screen sprite to change the whole frame.
 
-When you want to see a whole game, start with [`games/snake`](games/snake), which is small, and then read [`games/yamdigger`](games/yamdigger) or [`games/godash`](games/godash). To browse the API, run `go doc -all github.com/nivanov/ghostplay | less`.
+When you want to see a whole game, start with [`games/snake`](games/snake), which is small, and then read [`games/yamdigger`](games/yamdigger), [`games/godash`](games/godash) or [`games/bombergo`](games/bombergo). To browse the API, run `go doc -all github.com/nivanov/ghostplay | less`.
 
 ## What's in the engine
 

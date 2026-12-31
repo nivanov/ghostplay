@@ -1,0 +1,103 @@
+BOMBERGO
+
+Blow up bricks and enemies with your bombs, find the exit under one of the
+bricks, and get through 50 stages in 5 worlds.
+
+Inspired by Bomberman (1985). BomberGo isn't connected with its owner.
+
+
+HOW TO START
+
+The game runs in a terminal window of at least 96 columns by 32 rows. A larger
+window shows more of the arena. Make the window big first, then go to the folder
+with this file and start the game.
+
+macOS (Terminal or iTerm2):
+
+    xattr -d com.apple.quarantine bombergo
+    ./bombergo
+
+The first line is needed only once. It tells macOS that you trust the game,
+which was not signed with an Apple certificate. If it says "No such xattr",
+that is fine.
+
+Linux:
+
+    ./bombergo
+
+Windows (Windows Terminal):
+
+    .\bombergo.exe
+
+If Windows shows "Windows protected your PC", choose "More info" and then
+"Run anyway".
+
+
+MODES
+
+    Classic   the game of 1985 with new looks: 3 lives, and Wall pass,
+              Detonator, Bomb pass and Flame pass are lost on a death
+    Normal    5 lives, all power-ups stay after a death, and there is more:
+              boss fights, a hazard in each world, kicking and throwing
+              bombs, and combos
+
+
+KEYS
+
+On the title screen:
+
+    Up, Down      choose a line of the menu
+    Left, Right   change it
+    Enter         start
+
+In the game:
+
+    Arrows or W A S D   run until the way is blocked
+    C or .              stop
+    Space               place a bomb
+    X or Enter          detonator
+    Z or ,              throw
+    P                   pause and continue
+    R                   give up: lose a life and restart the stage
+    Esc                 back to the title screen
+
+Everywhere:
+
+    Ctrl-A              sound on and off
+    Q or Ctrl-C         quit
+
+
+YOUR PROGRESS
+
+The game is saved at the start of each stage and boss fight, and when the game
+is over. "Continue" on the title screen starts that stage from the beginning,
+and "World" starts a new game in a world that you have reached.
+
+The save file is bombergo.json in the folder ghostplay of your settings:
+
+    macOS     ~/Library/Application Support/ghostplay/
+    Linux     ~/.config/ghostplay/
+    Windows   %AppData%\ghostplay\
+
+
+OPTIONS
+
+Add these after the name of the game, such as ./bombergo -calm
+
+    -calm                    no shaking, white flashes or short stops. Use it
+                             if you are sensitive to flashing light.
+    -mode classic            choose the mode: classic or normal
+    -stage 12                start at this stage. Such a game is never saved.
+    -save my-bombergo.json   use another save file
+
+
+IF SOMETHING IS WRONG
+
+"terminal is too small": make the window bigger or the font smaller.
+
+Wrong colors: the terminal may have only 256 colors. Turn them on like this:
+
+    macOS, Linux:   GHOSTPLAY_FORCE_8BIT_COLOR=true ./bombergo
+    Windows:        $env:GHOSTPLAY_FORCE_8BIT_COLOR="true"; .\bombergo.exe
+
+The game writes a log file into the folder .ghostplay in your home folder.
