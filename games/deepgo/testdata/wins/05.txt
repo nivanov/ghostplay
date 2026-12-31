@@ -1,0 +1,4 @@
+seed 1
+d . r . d .2 d .2 d .2 d .2 d .2 d . l . r . l . r . d .2 d . td l . tr r . l .3 u .3 l .2 u . l .
+td u .2 td l .2 d . tr . tr . tr . tr . tr . tr .2 tr . tr . tr . tr . tr r . d .2 u . u . d . d . l
+.2 tr d . r . l . l . r . tu u . u . r . r . r . l . r . u .2 u .2 u .2 u .2 tu r

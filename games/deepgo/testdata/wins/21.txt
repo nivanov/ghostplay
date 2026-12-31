@@ -1,0 +1,8 @@
+seed 1
+u .2 u . u . r .2 tl .3 tl .2 tu u .2 tl . tl l . r . r . r . r . r . r .2 d .2 tr u . r . td . td .
+td . td . td . td . td . td . td . td . td . td . td . td . td . td . td . td . td . td . td . td .
+td . td . td . td . td . td . td . td .2 td . td . td . td . td . td .2 td . td . td .2 td . td . td
+. td . td . td . td . td . td . td . td . td . td . td . td . td .3 td . td .2 td .3 td . td . td .
+td .2 td . td . td . td . td . td . td . td .2 td .3 td . td .2 td .2 td d . l . l .2 d .2 d .2 d .2
+d .2 d .2 d .2 d .2 tr l .2 tl d . l . l . l . r . r . r . r . l . l . r . l . l . l . d .2 l .2 td
+.2 l .2 tu u . r . r . r . r . r . r . r .2 r . tr r . tl
