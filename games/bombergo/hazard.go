@@ -233,7 +233,7 @@ func (w *world) addPortals() {
 		a := w.hazardCell()
 		x.ground[a] = groundPortal
 		b := w.hazardCell()
-		for w.distance(a, b) < minPortalDist {
+		for tries := 0; w.distance(a, b) < minPortalDist-tries/100; tries++ { // The arena on the title is small.
 			b = w.hazardCell()
 		}
 		x.ground[b] = groundPortal
