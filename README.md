@@ -340,7 +340,7 @@ go vet ./...
 go test ./...
 ```
 
-GhostPlay is a Go port of CosPlay, a [game engine for Scala 3](https://cosplayengine.com). [MIGRATION.md](MIGRATION.md) has the status of each file, and the reasons for everything that was left out.
+GhostPlay is a Go port of CosPlay, a [game engine for Scala 3](https://cosplayengine.com). 
 
 ## License
 
