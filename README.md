@@ -8,11 +8,13 @@
 [![No cgo](https://img.shields.io/badge/cgo-not%20needed-b79cff?style=flat-square)](#requirements)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-ff7ac6?style=flat-square)](LICENSE)
 
-[Yam Digger](#yam-digger-a-complete-game) · [More games](#play-more-games) · [Examples](#explore-the-examples) · [Your first game](#write-your-first-game) · [What's in the engine](#whats-in-the-engine)
+[Yam Digger](#yam-digger-a-complete-game) · [GoDash](#godash-a-complete-game) · [More games](#play-more-games) · [Examples](#explore-the-examples) · [Your first game](#write-your-first-game) · [What's in the engine](#whats-in-the-engine)
 
 </div>
 
 Everything on this page was recorded from a running GhostPlay program, including the banner. Each picture is a grid of colored characters that the engine draws 30 times per second.
+
+Two complete games come with the engine: [Yam Digger](#yam-digger-a-complete-game), a chase through caves full of lava, and [GoDash](#godash-a-complete-game), a hunt for diamonds below falling boulders.
 
 ## Yam Digger: a complete game
 
@@ -64,7 +66,54 @@ This builds six archives of about 9 MB each: macOS, Linux and Windows, for both 
 
 The [packaging guide](games/yamdigger/packaging/README.md) also explains how to publish the archives on GitHub, how to sign the macOS version, and how to use the script for your own game.
 
-GoDash has the same script in [`games/godash/packaging`](games/godash/packaging).
+## GoDash: a complete game
+
+<img src="docs/media/godash.webp" width="100%" alt="The GoDash title explodes, a blue cave uncovers, and the player digs to a butterfly, drops a boulder on it and collects the diamonds that it turns into">
+
+Dig through the dirt, collect enough diamonds, and get to the exit before the time runs out. Every boulder you dig free can fall on you, or on a butterfly, which explodes into diamonds. GoDash has 40 caves with 5 difficulty levels each, music and sound effects, a menu with a map of each cave, a pause screen, scores and lives. It is inspired by Boulder Dash, a game from 1984. You can build it for macOS, Linux and Windows with one command.
+
+In the `ghostplay` folder that you cloned above:
+
+```sh
+go run ./games/godash
+```
+
+The terminal must be at least 80x24. A larger one shows more of the cave.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/media/godash-magic.webp" alt="Boulders fall into a glowing magic wall and come out below it as diamonds"></td>
+<td width="50%"><img src="docs/media/godash-exit.webp" alt="The player runs past a heap of diamonds into the green exit, the time that is left turns into points, and the next cave appears"></td>
+</tr>
+<tr>
+<td align="center">A magic wall turns falling boulders into diamonds</td>
+<td align="center">At the exit, the time that is left turns into points</td>
+</tr>
+</table>
+
+### How GoDash is made
+
+Read the code in [`games/godash`](games/godash) to see how to do these things in your own game:
+
+| | |
+| --- | --- |
+| **Camera** | The caves are larger than the screen, and the engine's camera follows the player, in [`camera.go`](games/godash/camera.go) |
+| **Rules** | Boulders, flies, amoeba, slime and magic walls follow the rules of the 1984 game. They are in [`world.go`](games/godash/world.go), separate from the drawing, and [a test](games/godash/replay_test.go) checks them with 201 recorded games |
+| **Light** | The player, diamonds, flies, amoeba, magic walls, explosions and the open exit all light the cave, in [`light.go`](games/godash/light.go) |
+| **Effects** | Sparks, explosions, shock waves, and a circle that closes around the player, in [`play_effects.go`](games/godash/play_effects.go), [`effects.go`](games/godash/effects.go) and [`light.go`](games/godash/light.go) |
+| **Controls** | A tap is exactly one step, and holding a key keeps the player moving, although a terminal doesn't report when a key is released. See [`control.go`](games/godash/control.go) |
+| **Sound** | A title theme, a music loop and 19 other sounds, in [`audio.go`](games/godash/audio.go) |
+| **Caves** | Text files in the BDCFF format, in [`caves`](games/godash/caves). [`bdcff.go`](games/godash/bdcff.go) reads them |
+
+`-cave C -level 2` starts at cave C on level 2. To play your own cave file, use `-caves <file>`.
+
+### Package GoDash for players
+
+```sh
+./games/godash/packaging/package.sh 1.0.0
+```
+
+This builds the same six archives as for Yam Digger, about 10 MB each, with all caves and sounds inside the executable. The [GoDash packaging guide](games/godash/packaging/README.md) also says what to check about the caves before you publish them.
 
 ## Play more games
 
@@ -87,7 +136,7 @@ GoDash has the same script in [`games/godash/packaging`](games/godash/packaging)
 </tr>
 </table>
 
-All of them have sound too. These are the goals and keys of all six games. GoDash starts with `go run ./games/godash`:
+All of them have sound too. These are the goals and keys of all six games:
 
 | Game | Goal | Keys | Terminal size |
 | --- | --- | --- | --- |
@@ -256,7 +305,7 @@ How the parts fit together:
 - A scene has **scene objects**. On each frame the engine calls `Update` on every object, and then `Render`. Most objects are ready-made sprites, and you embed one to add your own behavior, like `ghost` above.
 - **Shaders** run after an object is drawn and change the characters on the screen. Attach one to a sprite, or to an off-screen sprite to change the whole frame.
 
-When you want to see a whole game, start with [`games/snake`](games/snake), which is small, and then read [`games/yamdigger`](games/yamdigger). To browse the API, run `go doc -all github.com/nivanov/ghostplay | less`.
+When you want to see a whole game, start with [`games/snake`](games/snake), which is small, and then read [`games/yamdigger`](games/yamdigger) or [`games/godash`](games/godash). To browse the API, run `go doc -all github.com/nivanov/ghostplay | less`.
 
 ## What's in the engine
 
