@@ -97,6 +97,30 @@ func TestRoundFail(t *testing.T) {
 	}
 }
 
+func TestRoundSkip(t *testing.T) {
+	set := testSets(t)[0]
+	for _, tt := range []struct{ lives, deaths, want int }{
+		{3, 0, 3},
+		{3, 1, 2}, // The points of all tries are lost, and the life of the death too.
+		{1, 1, 1}, // The last life stays.
+		{9, 0, 9}, // There was no new life for the points.
+	} {
+		r := newRound(set, 0, 0)
+		r.add(400)
+		r.next()
+		r.lives = tt.lives
+		r.add(200)
+		for range tt.deaths {
+			r.fail()
+		}
+		r.add(50)
+		r.skip()
+		if r.cave != 2 || r.score != 400 || r.lives != tt.want {
+			t.Errorf("%+v: cave %d, %d points and %d lives after a skip", tt, r.cave, r.score, r.lives)
+		}
+	}
+}
+
 func TestBonusStep(t *testing.T) {
 	for _, tt := range []struct{ seconds, steps int }{{0, 0}, {1, 1}, {60, 60}, {61, 53}, {150, 70}} {
 		n := 0

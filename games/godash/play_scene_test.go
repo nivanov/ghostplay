@@ -194,6 +194,40 @@ func TestSceneGiveUp(t *testing.T) {
 	}
 }
 
+func TestSceneSkip(t *testing.T) {
+	g := newTestGame(t, 0, 0, 0)
+	g.round.score = 490
+	s := g.newScene()
+	c := newPlayContext(80, 24, s)
+	c.frame(gp.KeyLoN) // Too early: the key can still be down from the title screen.
+	startCave(t, s, c)
+	if g.round.cave != 0 {
+		t.Fatal("a key at the start skips the cave")
+	}
+	g.round.add(20)
+	c.frame(gp.KeyLoP)
+	c.frame(gp.KeyLoN)
+	c.frame(gp.KeyUpN) // The second one has no effect.
+	c.playOn(t)
+	if s, _ := c.nextPlay(t); s.label != "B" || g.round.score != 490 || g.round.lives != startLives {
+		t.Errorf("cave %s with %d points and %d lives follows", s.label, g.round.score, g.round.lives)
+	}
+}
+
+// TestSceneSkipAfterDeath checks that a skip doesn't save the life.
+func TestSceneSkipAfterDeath(t *testing.T) {
+	g := newTestGame(t, 0, 0, 0)
+	s := g.newScene()
+	c := newPlayContext(80, 24, s)
+	startCave(t, s, c)
+	c.frame(gp.KeyLoR)
+	c.frame(gp.KeyLoN)
+	c.playOn(t)
+	if g.round.cave != 0 || g.round.lives != startLives-1 {
+		t.Errorf("cave %d with %d lives follows", g.round.cave, g.round.lives)
+	}
+}
+
 func TestSceneTimeout(t *testing.T) {
 	g := newTestGame(t, 0, 4, 0) // An intermission: no life is lost.
 	s := g.newScene()
@@ -376,7 +410,7 @@ func TestHUDFits(t *testing.T) {
 	s.world.collected, s.world.needed, s.world.diamondValue, s.world.timeLeft = 999, 999, 999, 999*s.world.second
 	c := newPlayContext(80, 24, s)
 	c.wait(1)
-	want := "<> 999/999 +999 Time 999 999999 Lives 9 Cave i1/5 Step Sound off"
+	want := "<> 999/999 +999 Time 999 999999 Lives 9 Cave i1/5 Step Sound off [Space] - Menu"
 	line := c.lines()[23]
 	if got := strings.Join(strings.Fields(line), " "); got != want {
 		t.Errorf("status line = %q, want %q", line, want)

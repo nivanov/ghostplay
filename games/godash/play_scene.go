@@ -134,6 +134,7 @@ func newPlayScene(g *game, w *world) *playScene {
 			"[C] [.]         Stop",
 			"[Tab]           Step mode or run mode",
 			"[R]             Give up: lose a life",
+			"[N]             Skip: lose the cave's points",
 			"[Ctrl+A]        Sound on and off",
 			"[Space]         Menu",
 			"[Q]             Quit",
@@ -262,7 +263,7 @@ func (s *playScene) advance(ctx gp.SceneObjectContext, delta time.Duration) {
 			s.game.snd.play(s.game.snd.cover)
 		}
 	case phaseCover:
-		s.sprite.covered = float32(s.age) / coverTime
+		s.sprite.covered = max(s.sprite.covered, float32(s.age)/coverTime) // A skip can come before all cells are uncovered.
 		if s.age > coverTime {
 			s.finish(ctx)
 		}
@@ -402,6 +403,9 @@ func (s *playScene) press(ctx gp.SceneObjectContext, key gp.KeyboardKey) {
 	case gp.KeyLoR, gp.KeyUpR:
 		s.giveUp(ctx)
 		return
+	case gp.KeyLoN, gp.KeyUpN:
+		s.skip()
+		return
 	}
 	if s.paused {
 		return
@@ -453,6 +457,18 @@ func (s *playScene) giveUp(ctx gp.SceneObjectContext) {
 		return
 	}
 	s.showEvents(ctx, s.world.giveUp())
+}
+
+// skip goes to the next cave. It does nothing after a death, which has to cost a life, and at the start of a
+// cave, because N also starts a new game on the title screen and can still be held down.
+func (s *playScene) skip() {
+	if s.phase != phasePlay || !s.canContinue() {
+		return
+	}
+	s.paused = false
+	s.game.round.skip()
+	s.setPhase(phaseCover)
+	s.game.snd.play(s.game.snd.cover)
 }
 
 func (s *playScene) hudValues() hudValues {

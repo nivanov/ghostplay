@@ -109,7 +109,7 @@ func (s *playScene) hudParts() []hudPart {
 	if !s.game.snd.isOn() {
 		parts = append(parts, hudPart{"", "Sound off", dimColor})
 	}
-	return parts
+	return append(parts, hudPart{"", "[Space] - Menu", dimColor})
 }
 
 // Render implements [gp.SceneObject].

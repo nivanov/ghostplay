@@ -126,7 +126,7 @@ var titleKeys = [][2]string{
 	{"Shift+WASD", "Take without moving"},
 	{"Tab", "Step or run mode"},
 	{"C", "Stop"},
-	{"P  R", "Pause, give up"},
+	{"P  R  N", "Pause, give up, skip"},
 	{"Ctrl-A  Q", "Sound, quit"},
 }
 

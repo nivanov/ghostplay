@@ -313,6 +313,7 @@ Terminals report key presses but no key releases, and the engine passes on only 
 | Tab | Switch between step mode and run mode |
 | P | Pause and continue |
 | R | Give up: lose a life and restart the cave |
+| N | Skip: go to the next cave. The points of this cave from all tries are lost, and also the new lives for them, but not the last life. It doesn't work after a death, or in the first 0.8 seconds of a cave, because the key can still be held down from the title screen. |
 | Ctrl-A | Sound on and off, as in the other games |
 | Space | Back to the title screen. There, Enter continues the game and N starts a new one, as in Yam Digger. |
 | Q, Ctrl-C | Quit |
@@ -473,7 +474,7 @@ Start from `light.go` and `effects.go` of Yam Digger. Games can't import each ot
 
 The effects use their own random numbers and never change the world.
 
-Status line: diamonds that are collected and needed, value of a diamond, time, score, lives, cave and level, mode. It has to fit into 80 columns, so leave out labels first.
+Status line: diamonds that are collected and needed, value of a diamond, time, score, lives, cave and level, mode, "Sound off" if it is off, and "[Space] - Menu". It has to fit into 80 columns, so leave out labels first.
 
 Title screen: the logo GODASH in a font of `prefabs/fonts` falls into place as boulders and diamonds, and below it a cave with the real rules plays by itself: boulders fall, flies fly around, and amoeba grows. The player chooses game, cave and level with the arrow keys and sees a small map of the cave. Game over and win screens have their own scenes, as in Yam Digger.
 

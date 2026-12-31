@@ -51,6 +51,9 @@ type round struct {
 	level int // From 0. After the last level, the game is won.
 	score int
 	lives int
+
+	// What the current cave has added in all tries, see skip.
+	cavePoints, caveLives int
 }
 
 func newRound(set *caveSet, cave, level int) round {
@@ -63,7 +66,10 @@ func (r *round) current() *cave { return r.set.caves[r.cave] }
 func (r *round) add(points int) {
 	before := r.score / pointsALife
 	r.score += points
+	r.cavePoints += points
+	lives := r.lives
 	r.addLives(r.score/pointsALife - before)
+	r.caveLives += r.lives - lives
 }
 
 func (r *round) addLives(n int) { r.lives = min(r.lives+n, maxLives) }
@@ -80,6 +86,7 @@ func (r *round) fail() {
 
 // next goes to the next cave, and after the last one to the first one of the next level.
 func (r *round) next() {
+	r.cavePoints, r.caveLives = 0, 0
 	r.cave++
 	if r.cave == len(r.set.caves) {
 		r.cave = 0
@@ -88,6 +95,14 @@ func (r *round) next() {
 	if !r.isWon() && r.current().isIntermission {
 		r.addLives(1)
 	}
+}
+
+// skip goes to the next cave without the points of the current one. The lives for these points are lost too,
+// but not the last life.
+func (r *round) skip() {
+	r.score -= r.cavePoints
+	r.lives = max(r.lives-r.caveLives, 1)
+	r.next()
 }
 
 func (r *round) isWon() bool  { return r.level == numLevels }
