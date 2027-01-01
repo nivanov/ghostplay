@@ -104,7 +104,7 @@ func (s *endSprite) animate() {
 		if chance(0.25) { // The title melts.
 			fx.add(particle{
 				x: float32(logoX) + random(0, float32(s.lost.Width())), y: float32(y0 + endLogoY + s.lost.Height()),
-				gravity: 0.02, life: 40, chars: ".│..", colors: playerColors[1:], z: emberZ,
+				gravity: 0.02, life: 40, chars: "'│!·", colors: playerColors[1:], z: emberZ,
 			})
 		}
 		return
@@ -114,7 +114,7 @@ func (s *endSprite) animate() {
 	}
 	if fx.tick%4 == 0 {
 		fx.add(particle{
-			x: random(0, w), y: 0, vy: random(0.12, 0.3), sway: 0.15, life: int(h / 0.12), chars: string("#+#+"[floor(random(0, 4))]),
+			x: random(0, w), y: 0, vy: random(0.12, 0.3), sway: 0.15, life: int(h / 0.12), chars: []string{"■", "*", "▪", "o"}[floor(random(0, 4))],
 			colors: goldColors[1:3], z: emberZ,
 		})
 	}

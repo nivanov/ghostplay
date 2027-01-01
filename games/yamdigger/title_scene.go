@@ -193,7 +193,7 @@ func (s *titleScene) start(isNewGame bool) {
 		px, py := float32(left+x)+0.5, float32(top+y)+0.5
 		s.fx.add(particle{
 			x: px, y: py, vx: (px-cx)*0.03 + random(-0.4, 0.4), vy: (py-cy)*0.08 + random(-0.4, 0.2), gravity: 0.03,
-			life: int(random(12, 26)), chars: "##++.", colors: emberColors, z: fxZ,
+			life: int(random(12, 26)), chars: "■▪@*+·", colors: emberColors, z: fxZ,
 		})
 	}
 	s.fx.flash(cx, cy, 80, shotLight, 14)
@@ -227,15 +227,15 @@ func (s *titleScene) update(c *gp.Canvas) {
 	}
 	if chance(0.03) { // Crystals in the wall.
 		fx.add(particle{
-			x: random(0, w), y: random(0, h-titleLavaH), life: 30, chars: ".+++.", colors: soulColors[1:], z: emberZ,
+			x: random(0, w), y: random(0, h-titleLavaH), life: 30, chars: "·+*+·", colors: soulColors[1:], z: emberZ,
 		})
 	}
 	if logoX := x0 + (fieldW-s.logo.Width())/2; !s.isStarted && chance(0.1) { // The logo melts.
 		fx.add(particle{
 			x: float32(logoX) + random(0, float32(s.logo.Width())), y: float32(y0 + titleLogoY + s.logo.Height()),
-			gravity: 0.012, life: 60, chars: ".│", colors: emberColors[1:3], z: emberZ, hit: hitEnd,
+			gravity: 0.012, life: 60, chars: "'│", colors: emberColors[1:3], z: emberZ, hit: hitEnd,
 			onEnd: func(x, y float32) {
-				fx.burst(4, 0.12, particle{x: x, y: y - 0.3, vy: -0.12, gravity: 0.03, life: 12, chars: "+.", colors: emberColors[1:], z: emberZ})
+				fx.burst(4, 0.12, particle{x: x, y: y - 0.3, vy: -0.12, gravity: 0.03, life: 12, chars: "*·", colors: emberColors[1:], z: emberZ})
 			},
 		})
 	}

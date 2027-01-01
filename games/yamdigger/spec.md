@@ -273,7 +273,7 @@ To look at the art without a terminal, `go test ./games/yamdigger -run TestSnap 
 | Yam | Glints and sparkles |
 | Yam taken | `+250` moves up and fades into the cave, a gold burst and a light |
 | Shot | Muzzle flash, and a trail behind the bullet |
-| Particles | Small squares in a half or a quarter of a character, so that they move in smaller steps than characters. They fly behind actors, ladders, floors, yams and walls. |
+| Particles | A mix of small squares and ASCII characters such as `*`, `+`, `%` and `;`. The squares are in a half or a quarter of a character, so that they move in smaller steps than characters. Most particles start as a square and turn into ASCII characters as they cool down. Every second particle of a burst stays a square. With only squares, the game looked too blocky in the play tests. Both fly behind actors, ladders, floors, yams and walls. |
 | Brick hit | A bright block, then a checkered one, then empty, 2 ticks each. Pieces of the brick fly away and bounce off the walls. |
 | Hole closing, 36 ticks | A brick grows from the bottom for 24 ticks. Then it has the pattern of a brick in a dim color for 12 ticks. With crumbs. |
 | Player runs, falls, lands | Dust, wind, dust |

@@ -79,9 +79,9 @@ func TestDots(t *testing.T) {
 		x, y float32
 		want rune
 	}{
-		{'#', 3.9, 2.1, '▀'}, {'#', 3.1, 2.5, '▄'},
-		{'+', 3.1, 2.1, '▘'}, {'+', 3.5, 2.1, '▝'}, {'+', 3.1, 2.5, '▖'}, {'+', 3.5, 2.5, '▗'}, {'+', -0.2, -0.2, '▗'},
-		{'.', 3.1, 2.1, '·'}, {'│', 3.1, 2.1, '│'},
+		{'■', 3.9, 2.1, '▀'}, {'■', 3.1, 2.5, '▄'},
+		{'▪', 3.1, 2.1, '▘'}, {'▪', 3.5, 2.1, '▝'}, {'▪', 3.1, 2.5, '▖'}, {'▪', 3.5, 2.5, '▗'}, {'▪', -0.2, -0.2, '▗'},
+		{'·', 3.1, 2.1, '·'}, {'#', 3.1, 2.1, '#'}, {'│', 3.1, 2.1, '│'},
 	} {
 		if got := dotChar(tt.ch, tt.x, tt.y); got != tt.want {
 			t.Errorf("%c at (%g, %g) = %c, want %c", tt.ch, tt.x, tt.y, got, tt.want)
@@ -91,7 +91,7 @@ func TestDots(t *testing.T) {
 	for _, tt := range []struct {
 		chars  string
 		isSeen bool
-	}{{"#", false}, {"+", false}, {".", false}, {"█", true}} {
+	}{{"■", false}, {"▪", false}, {"·", false}, {"*", false}, {"│", true}, {"█", true}} {
 		fx, _ := newTestEffects()
 		fx.hides = func(x, y int) bool { return x == 5 && y == 5 }
 		fx.add(particle{x: 5, y: 5, life: 9, chars: tt.chars, colors: goldColors})
@@ -99,6 +99,19 @@ func TestDots(t *testing.T) {
 		if got := !fx.queue[0].Pixel().IsXRay(); got != tt.isSeen || fx.queue[1].Pixel().IsXRay() {
 			t.Errorf("%q is visible: %t, want %t", tt.chars, got, tt.isSeen)
 		}
+	}
+}
+
+// TestBurstIsMixed checks that a burst always has squares and ASCII characters.
+func TestBurstIsMixed(t *testing.T) {
+	fx, _ := newTestEffects()
+	fx.burst(10, 0.1, particle{x: 5, y: 5, life: 20, chars: "■%;.", colors: goldColors})
+	got := map[string]int{}
+	for _, p := range fx.queue {
+		got[p.(*particle).chars]++
+	}
+	if len(got) != 2 || got["■%;."] != 5 || got["■▪▪·"] != 5 {
+		t.Errorf("the particles are %v, want 5 of each kind", got)
 	}
 }
 
@@ -201,7 +214,7 @@ func TestDotsBehindActors(t *testing.T) {
 	p := s.world.player
 	for dx := 1; dx < actorW-1; dx++ {
 		for dy := range actorH {
-			s.fx.add(particle{x: float32(p.px + dx), y: float32(p.py + dy), life: 20, chars: "#", colors: goldColors, z: fxZ})
+			s.fx.add(particle{x: float32(p.px + dx), y: float32(p.py + dy), life: 20, chars: "■", colors: goldColors, z: fxZ})
 		}
 	}
 	ctx.wait(3)

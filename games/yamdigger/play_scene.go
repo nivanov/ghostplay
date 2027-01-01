@@ -205,7 +205,7 @@ func (s *playScene) startLevel() {
 	s.fx.clear()
 	x, y := playerCenter(s.world)
 	s.iris.open(x, y, int(irisTime/gp.FrameTime))
-	s.fx.gather(30, 9, particle{x: x, y: y, life: 22, chars: ".++", colors: soulColors[:3], z: fxZ})
+	s.fx.gather(30, 9, particle{x: x, y: y, life: 22, chars: "·+*", colors: soulColors[:3], z: fxZ})
 	s.fadeIn.Start()
 }
 
