@@ -228,7 +228,7 @@ func (s *playScene) update(ctx gp.SceneObjectContext) {
 	switch s.phase {
 	case phasePlay:
 		if !s.paused {
-			s.advance(ctx, delta)
+			s.advance(delta)
 		}
 	case phaseDying:
 		if now.Sub(s.endedAt) >= deathTime {
@@ -255,7 +255,7 @@ func (s *playScene) update(ctx gp.SceneObjectContext) {
 
 // advance runs a tick when it is time for one. It never runs more than one, so that the game doesn't
 // jump after a slow frame.
-func (s *playScene) advance(ctx gp.SceneObjectContext, delta time.Duration) {
+func (s *playScene) advance(delta time.Duration) {
 	period := time.Second / time.Duration(speeds[s.speed])
 	s.elapsed = min(s.elapsed+delta, period+gp.FrameTime)
 	if s.elapsed < period {
@@ -269,7 +269,7 @@ func (s *playScene) advance(ctx gp.SceneObjectContext, delta time.Duration) {
 	events := s.world.tick(in)
 	s.round.add(events)
 	for _, e := range events {
-		s.show(ctx, e)
+		s.show(e)
 	}
 	switch s.world.state {
 	case stateWon:
@@ -281,20 +281,11 @@ func (s *playScene) advance(ctx gp.SceneObjectContext, delta time.Duration) {
 }
 
 // show starts the sound and the effects for an event.
-func (s *playScene) show(ctx gp.SceneObjectContext, e event) {
+func (s *playScene) show(e event) {
 	s.snd.playEvent(e.kind)
 	s.showEffects(e)
 	if e.kind == evYam {
-		img := gp.ImageFromPixels(gp.StyledString(fmt.Sprintf("+%d", e.points()), yamPx.Fg))
-		ctx.AddObject(gp.NewBubbleSprite(img, gp.BubbleOptions{
-			DY:       func(gp.SceneObjectContext) float32 { return -0.1 },
-			BgPx:     bgPx,
-			Duration: time.Second,
-		}, gp.SpriteOptions{
-			X: s.fieldX + int(e.x)*cellW - 1,
-			Y: s.fieldY + int(e.y)*cellH - 1,
-			Z: bubbleZ,
-		}))
+		s.fx.label(fmt.Sprintf("+%d", e.points()), int(e.x)*cellW-1, int(e.y)*cellH-1)
 	}
 }
 

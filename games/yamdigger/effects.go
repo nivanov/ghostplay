@@ -161,7 +161,16 @@ type wave struct {
 	age, life    int
 }
 
-// effects has the particles, lights and waves of a scene. It is the emitter of the scene's particle
+// label is a short text that goes up and fades out.
+type label struct {
+	text string // Only ASCII.
+	x, y int    // Where it starts.
+	age  int
+}
+
+const labelTime = gp.FPS // Frames for which a label is visible.
+
+// effects has the particles, lights, waves and labels of a scene. It is the emitter of the scene's particle
 // sprite. Effects only depend on the world and never change it.
 type effects struct {
 	gp.BaseParticleEmitter
@@ -173,7 +182,8 @@ type effects struct {
 	queue   []gp.Particle       // For the next frame.
 	flashes []flash
 	waves   []wave
-	shake   int // Frames for which the picture still shakes.
+	labels  []label // [fieldShader] draws them.
+	shake   int     // Frames for which the picture still shakes.
 }
 
 func newEffects() *effects {
@@ -197,7 +207,7 @@ func (fx *effects) Emit(gp.BaseContext) []gp.Particle {
 // clear deletes all effects.
 func (fx *effects) clear() {
 	fx.round++
-	fx.queue, fx.flashes, fx.waves, fx.shake = nil, nil, nil, 0
+	fx.queue, fx.flashes, fx.waves, fx.labels, fx.shake = nil, nil, nil, nil, 0
 }
 
 // update has to be called on each frame.
@@ -212,6 +222,10 @@ func (fx *effects) update() {
 		fx.waves[i].age++
 	}
 	fx.waves = slices.DeleteFunc(fx.waves, func(w wave) bool { return w.age >= w.life })
+	for i := range fx.labels {
+		fx.labels[i].age++
+	}
+	fx.labels = slices.DeleteFunc(fx.labels, func(l label) bool { return l.age >= labelTime })
 }
 
 func (fx *effects) isWall(x, y float32) bool { return fx.wall != nil && fx.wall(floor(x), floor(y)) }
@@ -271,6 +285,10 @@ func (fx *effects) flash(x, y, radius float32, light rgb, life int) {
 
 func (fx *effects) wave(x, y, radius float32, light rgb, push float32, life int) {
 	fx.waves = append(fx.waves, wave{x: x, y: y, radius: radius, light: light, push: push, life: life})
+}
+
+func (fx *effects) label(text string, x, y int) {
+	fx.labels = append(fx.labels, label{text: text, x: x, y: y})
 }
 
 // addFlashes adds the light of the flashes to m, which has the size of the area.

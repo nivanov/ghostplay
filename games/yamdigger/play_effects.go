@@ -44,11 +44,22 @@ func (s *playScene) isWall(x, y int) bool {
 	return x >= 0 && x < fieldW && y >= 0 && y < fieldH && s.world.cells[x/cellW][y/cellH].is(isWall)
 }
 
-// hidesDots reports whether something of the map is at a character of the field. Dots fly behind it, because
-// a dot would be a hole in it: a character has room for only one of them.
+// hidesDots reports whether an actor or something of the map is at a character of the field. Dots fly behind
+// it, because a dot would be a hole in it: a character has room for only one of them.
 func (s *playScene) hidesDots(x, y int) bool {
 	if x < 0 || x >= fieldW || y < 0 || y >= fieldH {
 		return false
+	}
+	covers := func(a *actor) bool { // The columns at the sides are mostly empty.
+		return x > a.px && x < a.px+actorW-1 && y >= a.py && y < a.py+actorH
+	}
+	if !s.field.hidePlayer && covers(&s.world.player.actor) {
+		return true
+	}
+	for i := range s.world.guards {
+		if g := &s.world.guards[i]; g.reborn == 0 && covers(&g.actor) {
+			return true
+		}
 	}
 	switch c := s.world.cells[x/cellW][y/cellH]; c {
 	case cellFloor:

@@ -497,8 +497,8 @@ func winLevel(t *testing.T, s *playScene, ctx *testContext) {
 	w.player.actor = newActor(x, 3)
 	ctx.frame(gp.KeyLoX)
 	ctx.wait(2)
-	if !w.doorOpen || len(ctx.added) != 1 {
-		t.Fatalf("doorOpen = %t, %d bubbles", w.doorOpen, len(ctx.added))
+	if !w.doorOpen || len(s.fx.labels) != 1 {
+		t.Fatalf("doorOpen = %t, %d labels", w.doorOpen, len(s.fx.labels))
 	}
 	ctx.wantText(t, "+250")
 	w.cells[x][3] = cellLadderL // The yam was in the place of this half.

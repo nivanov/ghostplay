@@ -340,6 +340,33 @@ func (s *fieldShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 		c.DrawPixel(shadedPixel(zpx.Px, fg.scale(dim), bg.scale(dim)), cx, cy, zpx.Z)
 	}
 	s.drawDoor(c, dim)
+	s.drawLabels(c, dim)
+}
+
+// drawLabels draws the labels of the effects. They fade into what is behind them, so they are drawn when
+// that has its light.
+func (s *fieldShader) drawLabels(c *gp.Canvas, dim float32) {
+	area := s.scene.fx.area.Intersect(c.Rect())
+	for _, l := range s.scene.fx.labels {
+		part := float32(l.age) / labelTime
+		y := s.scene.fieldY + l.y - l.age/10
+		for i, ch := range l.text {
+			x := s.scene.fieldX + l.x + i
+			if !area.Contains(x, y) {
+				continue
+			}
+			zpx := c.ZPixel(x, y)
+			if zpx.Z == dialogZ {
+				continue
+			}
+			bg := bgOf(zpx.Px)
+			if zpx.Px.Char == '▀' { // Both dots.
+				bg = bg.mix(toRGB(zpx.Px.Fg), 0.5)
+			}
+			fg := toRGB(yamPx.Fg).scale(dim).mix(bg, part*part)
+			c.DrawPixel(gp.NewPixelBg(ch, fg.color(), bg.color()), x, y, bubbleZ)
+		}
+	}
 }
 
 // The height of lava in the columns at an open side, in eighths of a row, from the side inwards.

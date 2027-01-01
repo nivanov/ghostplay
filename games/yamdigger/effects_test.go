@@ -142,6 +142,75 @@ func TestClearEffects(t *testing.T) {
 	}
 }
 
+// TestLabel checks that a label fades into the cave, without a dark box around it.
+func TestLabel(t *testing.T) {
+	s, ctx := newTestScene(t)
+	ctx.wait(second)
+	isFree := func(x, y int) bool { // Whether the label and what is beside it have only the cave behind them.
+		for cx := x - 1; cx <= x+1; cx++ {
+			for cy := y - 1; cy <= y; cy++ {
+				if s.world.cells[cx][cy] != cellEmpty {
+					return false
+				}
+			}
+		}
+		return true
+	}
+	x, y := 0, 0
+	for cx := 1; cx < mapW-1; cx++ {
+		for cy := 3; cy < mapH-1; cy++ {
+			if isFree(cx, cy) {
+				x, y = cx*cellW, cy*cellH+1
+			}
+		}
+	}
+	if x == 0 {
+		t.Fatal("no free place")
+	}
+	s.fx.label("+", x, y)
+	last := rgb{9, 9, 9}
+	for age := 1; age < labelTime; age++ {
+		ctx.wait(1)
+		at := y - age/10
+		px, beside := ctx.canvas.ZPixel(x, at).Px, ctx.canvas.ZPixel(x+1, at).Px
+		if px.Char != '+' {
+			t.Fatalf("age %d: %v, want the label", age, px)
+		}
+		if bg, near := bgOf(px), bgOf(beside); max(bg.r-near.r, near.r-bg.r, bg.g-near.g, near.g-bg.g, bg.b-near.b, near.b-bg.b) > 0.06 {
+			t.Errorf("age %d: the background is %v, and beside it %v", age, bg, near)
+		}
+		if fg := toRGB(px.Fg); fg.r > last.r+0.02 {
+			t.Errorf("age %d: the label gets brighter: %v after %v", age, fg, last)
+		} else {
+			last = fg
+		}
+	}
+	ctx.wait(1)
+	if len(s.fx.labels) != 0 {
+		t.Error("the label should be gone")
+	}
+	if last.r > 0.25 {
+		t.Errorf("the label is still bright at the end: %v", last)
+	}
+}
+
+// TestDotsBehindActors checks that sparks don't make holes in the actors.
+func TestDotsBehindActors(t *testing.T) {
+	s, ctx := newTestScene(t)
+	ctx.wait(second)
+	p := s.world.player
+	for dx := 1; dx < actorW-1; dx++ {
+		for dy := range actorH {
+			s.fx.add(particle{x: float32(p.px + dx), y: float32(p.py + dy), life: 20, chars: "#", colors: goldColors, z: fxZ})
+		}
+	}
+	ctx.wait(3)
+	wantArea(t, ctx.canvas, s.fieldX+p.px+1, s.fieldY+p.py, "▀▀", "▛▜")
+	if s.field.hidePlayer = true; s.hidesDots(p.px+1, p.py) && !s.world.cells[p.x()][p.y()].is(isLadder) {
+		t.Error("a player that isn't visible hides nothing")
+	}
+}
+
 func TestLightMap(t *testing.T) {
 	var m lightMap
 	m.reset(20, 10, ambientLight)

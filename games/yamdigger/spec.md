@@ -271,9 +271,9 @@ To look at the art without a terminal, `go test ./games/yamdigger -run TestSnap 
 | Always | The lava, the yams, the actors and the door light the cave around them. The caves are blue, bordeaux, green, indigo or teal, one after the other. Their color is never close to the orange and red of lava, so lava and other warm lights only make the wall brighter. |
 | Lava | Its colors flow. Sparks go up for 1 to 2 seconds, and bubbles burst. |
 | Yam | Glints and sparkles |
-| Yam taken | `+250` moves up, with `BubbleSprite`, a gold burst and a light |
+| Yam taken | `+250` moves up and fades into the cave, a gold burst and a light |
 | Shot | Muzzle flash, and a trail behind the bullet |
-| Particles | Small squares in a half or a quarter of a character, so that they move in smaller steps than characters. They fly behind ladders, floors, yams and walls. |
+| Particles | Small squares in a half or a quarter of a character, so that they move in smaller steps than characters. They fly behind actors, ladders, floors, yams and walls. |
 | Brick hit | A bright block, then a checkered one, then empty, 2 ticks each. Pieces of the brick fly away and bounce off the walls. |
 | Hole closing, 36 ticks | A brick grows from the bottom for 24 ticks. Then it has the pattern of a brick in a dim color for 12 ticks. With crumbs. |
 | Player runs, falls, lands | Dust, wind, dust |
