@@ -76,6 +76,11 @@ var (
 
 const maxLight = 1.45
 
+// fullEdge is the difference in brightness, out of 255, from which on an outline is as bright as it gets.
+const fullEdge = 90
+
+var outlineColor = rgb{0.35, 0.94, 1.00} // Of everything in the cave during a pause.
+
 // lightMap has the light for each character of an area of the scene.
 type lightMap struct {
 	area gp.Rect
@@ -124,10 +129,11 @@ func bgOf(px gp.Pixel) rgb {
 	return toRGB(bg)
 }
 
-// caveShader lights the cave of a play scene. It is dark while the game is paused.
+// caveShader lights the cave of a play scene. It is dark while the game is paused, with outlines that shine.
 type caveShader struct {
-	scene *playScene
-	dark  float32 // From 0 to 1.
+	scene   *playScene
+	dark    float32 // From 0 to 1.
+	outline float32 // From 0 to 1.
 }
 
 // Render implements [gp.Shader].
@@ -138,11 +144,16 @@ func (s *caveShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 	} else {
 		s.dark = max(s.dark-0.15, 0)
 	}
+	if sc.paused {
+		s.outline = min(s.outline+0.15, 1)
+	} else {
+		s.outline = max(s.outline-0.15, 0)
+	}
 	alarm := float32(0)
 	if sc.isUrgent() {
 		alarm = 0.55 * (0.5 + 0.5*cos(float32(sc.sprite.tick/2)*math.Pi/4)) // In the same rhythm as the time.
 	}
-	sc.light.shade(ctx.Canvas(), caveRect(ctx.CameraFrame()), 1-0.6*s.dark, alarm)
+	sc.light.shade(ctx.Canvas(), caveRect(ctx.CameraFrame()), 1-0.6*s.dark, alarm, s.outline)
 }
 
 // caveLight lights a cave: the lamp of the player, the diamonds, the flies and everything else that shines
@@ -154,8 +165,8 @@ type caveLight struct {
 }
 
 // shade changes the colors in the frame. dim is the brightness of everything, and alarm is how red the edge
-// is, both from 0 to 1.
-func (l *caveLight) shade(c *gp.Canvas, frame gp.Rect, dim, alarm float32) {
+// is, and outline is how bright the outlines of everything are, all from 0 to 1.
+func (l *caveLight) shade(c *gp.Canvas, frame gp.Rect, dim, alarm, outline float32) {
 	tick := l.view.sprite.tick
 	if tick-l.tick >= lightTicks || !l.m.area.ContainsRect(frame) {
 		l.tick = tick
@@ -163,6 +174,10 @@ func (l *caveLight) shade(c *gp.Canvas, frame gp.Rect, dim, alarm float32) {
 		const margin = lightTicks * panStep
 		l.m.reset(gp.NewRect(frame.X-margin, frame.Y-margin, gp.MustDim(frame.Width()+2*margin, frame.Height()+2*margin)), ambientLight)
 		l.addLights()
+	}
+	var edges *gp.Array2D[gp.Gradient]
+	if outline > 0 {
+		edges = c.Sobel(frame, nil) // Before the light, so that they are the same everywhere in the cave.
 	}
 	is8Bit := gp.Uses8BitColors()
 	for x, y := range frame.Points() {
@@ -187,8 +202,27 @@ func (l *caveLight) shade(c *gp.Canvas, frame gp.Rect, dim, alarm float32) {
 				fg, bg = fg.mix(rgb{1, 0.2, 0.1}, red), bg.mix(rgb{0.8, 0.05, 0.02}, red)
 			}
 		}
-		c.DrawPixel(shadedPixel(zpx.Px, fg.scale(dim), bg.scale(dim)), x, y, zpx.Z)
+		fg, bg = fg.scale(dim), bg.scale(dim)
+		if edges != nil && !isNextToDialog(c, x, y) {
+			part := outline * min(edges.Get(x-frame.X, y-frame.Y).Magnitude()/fullEdge, 1)
+			fg = fg.mix(outlineColor, part)
+			if !is8Bit {
+				bg = bg.mix(outlineColor.scale(0.45), part)
+			}
+		}
+		c.DrawPixel(shadedPixel(zpx.Px, fg, bg), x, y, zpx.Z)
 	}
+}
+
+// isNextToDialog reports whether a dialog or the status line is next to a pixel. Its border isn't an outline
+// of something in the cave.
+func isNextToDialog(c *gp.Canvas, x, y int) bool {
+	for nx, ny := range gp.NewRect(x-1, y-1, gp.MustDim(3, 3)).Intersect(c.Rect()).Points() {
+		if c.ZPixel(nx, ny).Z >= hudZ {
+			return true
+		}
+	}
+	return false
 }
 
 // addLights adds the light of everything near the frame.

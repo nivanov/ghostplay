@@ -462,7 +462,7 @@ func (v *arenaView) showChain(e event) {
 	ex, level := v.extras(), int(e.typ)
 	ex.chain = chainLabel{cell: e.cell, n: e.n, level: level}
 	if level >= 3 && !v.isCalm {
-		v.stop = 3
+		v.stop = xrayTime
 	}
 	if level < 4 || ex.pillared == e.cell+1 {
 		return

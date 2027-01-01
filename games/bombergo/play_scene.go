@@ -555,6 +555,9 @@ type arenaShader struct{ scene *playScene }
 func (s *arenaShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 	c, area := ctx.Canvas(), arenaRect(ctx.CameraFrame())
 	s.scene.light.shade(c, area, s.scene.mood())
+	if s.scene.isXRay() {
+		drawOutlines(c, area, toRGB(chainColors[len(chainColors)-1]))
+	}
 	if s.scene.gray > 0 { // A slow line goes over the picture.
 		y := area.Y + s.scene.tick/4%area.Height()
 		for x := area.X; x <= area.XMax(); x++ {
@@ -585,15 +588,20 @@ func (s *playScene) mood() mood {
 			if level >= 3 {
 				md.vivid = 0.5 * left
 			}
-			if level >= 4 && s.comboAge < 2 && !s.isCalm {
-				md.gray, md.flash = 1, 0.35
-			}
 		}
 	}
 	if b := &s.world.extras.boss; b.dying > 0 {
 		md.vivid = max(md.vivid, 0.3)
 	}
 	return md
+}
+
+// xrayTime is for how many frames the biggest chain shows only outlines. The world stands still for as long.
+const xrayTime = 3
+
+// isXRay reports whether the picture is only outlines, which is the flash of the biggest chain.
+func (s *playScene) isXRay() bool {
+	return int(s.combo.typ) >= len(chainLevels) && s.comboAge < xrayTime && !s.isCalm && !s.isStill()
 }
 
 // chainColors are the colors of the number of a chain, by its level.

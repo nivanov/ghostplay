@@ -53,6 +53,8 @@ const (
 	shrinkFrom = 12
 	shrinkTo   = 40
 
+	sonarLife = 2 * gp.FPS / 3
+
 	slowCells = 5 // At the end of a big slide or fire, which run at half speed.
 	bigChain  = 3
 )
@@ -73,11 +75,26 @@ const (
 	airTint    = 0.085
 )
 
+const (
+	sonarReach = 70 // Of the ring at its end, in columns.
+	sonarWidth = 12 // Of the light behind the front of the ring, in columns.
+	fullEdge   = 60 // The difference in brightness, out of 255, from which on an edge is as bright as it gets.
+)
+
+var sonarColor = rgb{0.50, 0.88, 1.00}
+
 type mark struct {
 	x, y int // In characters.
 	dir  dir
 	heat int // Creatures of the slide.
 	age  int
+}
+
+// sonar is a ring that runs from the player over the round when the lantern is back. The edges of the
+// tunnels shine where it is.
+type sonar struct {
+	x, y float32 // Its center in characters.
+	left int     // Frames until it is gone, or 0 without a ring.
 }
 
 type bigNumber struct {
@@ -102,6 +119,7 @@ type look struct {
 	ribbon  []mark                  // The way of the lantern.
 	speed   []mark                  // The way of a slide.
 	numbers []bigNumber
+	sonar   sonar
 
 	dark   float32 // How far the lantern is away, from 0 to 1.
 	anger  float32 // How much the edge glows, from 0 to 1.
@@ -187,7 +205,7 @@ func (s *roundSprite) advanceLook() {
 		s.fx.wall = s.isWallAt
 		s.crumbs.clear()
 		s.heat = [roundH][roundW]float32{}
-		s.ribbon, s.speed, s.numbers = nil, nil, nil
+		s.ribbon, s.speed, s.numbers, s.sonar = nil, nil, nil, sonar{}
 		s.flashed = make([]int, len(s.world.creatures))
 		s.dark, s.anger, s.shake, s.slowTo = 0, 0, 0, 0
 		s.lastFrame = s.frames - 1
@@ -201,6 +219,7 @@ func (s *roundSprite) advanceLook() {
 	s.fx.update()
 	s.opened = min(s.opened+1, irisFrames)
 	s.shake = max(s.shake-1, 0)
+	s.sonar.left = max(s.sonar.left-1, 0)
 	if s.reveal >= 0 {
 		s.reveal++
 		if float32(s.reveal)*s.revealSpeed > s.revealFar+4 {
@@ -400,6 +419,7 @@ func (s *roundSprite) react(events []event) {
 			px, py := s.playerPos()
 			s.fx.sparkle(float32(px)+3, float32(py), 0, goldSparks())
 			s.fx.flash(float32(px)+2, float32(py)+1, 10, rgb{0.4, 0.3, 0.14}, 8)
+			s.sonar = sonar{x: float32(px) + 2, y: float32(py) + 1, left: sonarLife}
 		case evDazzle:
 			if e.id < len(s.flashed) {
 				s.flashed[e.id] = flashFrames
@@ -470,7 +490,7 @@ func (s *roundSprite) react(events []event) {
 			}
 		case evRestart:
 			s.fx.clear()
-			s.ribbon, s.speed, s.numbers = nil, nil, nil
+			s.ribbon, s.speed, s.numbers, s.sonar = nil, nil, nil, sonar{}
 			s.heat = [roundH][roundW]float32{}
 			s.opened, s.slowTo = 0, 0
 		}
@@ -747,6 +767,30 @@ func (s *roundSprite) illuminate() {
 	s.fx.addLights(&s.light)
 }
 
+// edges finds the edges of the picture in the buffer, before the light.
+func (s *roundSprite) edges() *gp.Array2D[gp.Gradient] {
+	arr := gp.NewArray2D[gp.Pixel](gp.MustDim(sceneW, playH))
+	for x, y := range arr.Rect().Points() {
+		sp := &s.buf[y][x]
+		arr.Set(x, y, gp.NewPixelBg(sp.ch, sp.fg.color(), sp.bg.color()))
+	}
+	return gp.NewImage(arr).Sobel(nil)
+}
+
+// at returns how bright the ring is at a character, from 0 to 1.
+func (r sonar) at(x, y int) float32 {
+	if r.left == 0 {
+		return 0
+	}
+	left := float32(r.left) / sonarLife
+	dx, dy := float32(x)+0.5-r.x, (float32(y)+0.5-r.y)*2
+	behind := sonarReach*(1-left) - sqrt(dx*dx+dy*dy)
+	if behind < 0 || behind > sonarWidth {
+		return 0
+	}
+	return (1 - behind/sonarWidth) * min(2*left, 1)
+}
+
 // shade lights the picture in the buffer and draws what is in the frame to the canvas.
 func (s *roundSprite) shade(c *gp.Canvas, frame gp.Rect) {
 	s.view = frame
@@ -790,6 +834,11 @@ func (s *roundSprite) shade(c *gp.Canvas, frame gp.Rect) {
 		swingX, swingY = pivotX+2*long*sin(a)*1.6, float32(frame.Y)+long*cos(a)+0.5
 	}
 
+	var edges *gp.Array2D[gp.Gradient]
+	if s.sonar.left > 0 && s.dead == 0 {
+		edges = s.edges()
+	}
+
 	clip := frame.Intersect(s.Rect())
 	for y := clip.Y; y <= clip.YMax(); y++ {
 		for x := clip.X; x <= clip.XMax(); x++ {
@@ -812,6 +861,15 @@ func (s *roundSprite) shade(c *gp.Canvas, frame gp.Rect) {
 				if sp.bc == classGround { // Even black air is a bit brighter in the light.
 					over := rgb{max(light.r-ambient.r, 0), max(light.g-ambient.g, 0), max(light.b-ambient.b, 0)}
 					bg = bg.add(over.scale(airTint))
+				}
+			}
+			if edges != nil {
+				if f := s.sonar.at(sx, sy); f > 0 {
+					f *= min(edges.Get(sx, sy).Magnitude()/fullEdge, 1)
+					fg = fg.mix(sonarColor, f)
+					if !is8Bit {
+						bg = bg.mix(sonarColor.scale(0.5), f)
+					}
 				}
 			}
 			if s.anger > 0 {

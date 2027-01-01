@@ -341,7 +341,7 @@ func (s *titleScene) update(ctx gp.SceneObjectContext) {
 func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 	c, d := ctx.Canvas(), s.demo
 	d.sprite.Render(ctx)
-	d.light.shade(c, d.frame, 1, 0)
+	d.light.shade(c, d.frame, 1, 0, 0)
 	if x, y := s.logoPos(); !s.isGone {
 		drawLogo(c, s.logo, x, y, d.fx.tick-s.shownAt)
 	}

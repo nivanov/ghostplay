@@ -118,6 +118,44 @@ func TestSeenInTheDark(t *testing.T) {
 	}
 }
 
+// TestSonar checks that a ring runs over the round when the lantern is back, and lights the edges of a tunnel.
+func TestSonar(t *testing.T) {
+	s := newTestGame(t).newScene()
+	c := newPlayContext(sceneW, playH+hudH, s)
+	c.wait(cardFrames + 60)
+	sleep(s.world())
+	c.frame(gp.KeyLoZ)
+	if s.round.sonar.left != 0 {
+		t.Fatal("the ring starts with the throw")
+	}
+	for range 10 * gp.FPS {
+		if s.round.sonar.left > 0 {
+			break
+		}
+		c.wait(1)
+	}
+	if s.round.sonar.left != sonarLife {
+		t.Fatalf("the ring has %d frames left when the lantern is back, want %d", s.round.sonar.left, sonarLife)
+	}
+	// The end of the open row.
+	x, y := 12*cellW-1, cellH
+	cold := func() float32 {
+		bg, _ := c.canvas.ZPixel(x, y).Px.Bg()
+		return toRGB(bg).b - toRGB(bg).r
+	}
+	before, most := cold(), float32(0)
+	for range sonarLife {
+		c.wait(1)
+		most = max(most, cold())
+	}
+	if most < before+0.15 {
+		t.Errorf("the ring doesn't light the end of the tunnel: %.2f, and %.2f before", most, before)
+	}
+	if s.round.sonar.left != 0 || cold() > before+0.05 {
+		t.Errorf("the ring has %d frames left at its end, and the tunnel is %.2f", s.round.sonar.left, cold())
+	}
+}
+
 func TestEffectsDontChangeTheWorld(t *testing.T) {
 	g := newGame([]*round{busyRound(t)}, 1, 1, &silence{}, &progress{})
 	s := g.newScene()

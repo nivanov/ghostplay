@@ -18,6 +18,8 @@
 package ghostplay
 
 import (
+	"cmp"
+	"math"
 	"slices"
 	"testing"
 )
@@ -92,6 +94,44 @@ func TestPixelXRay(t *testing.T) {
 	}
 	if NewPixel(' ', ColorBlack).IsXRay() {
 		t.Error("a space should not be x-ray")
+	}
+}
+
+func TestPixelLuma(t *testing.T) {
+	white := func(ch rune) Pixel { return NewPixel(ch, ColorWhite) }
+	gray := Color{100, 100, 100}
+	tests := []struct {
+		name string
+		px   Pixel
+		want float64
+	}{
+		{"transparent", XRayPixel.WithFg(ColorWhite).WithBg(ColorWhite), 0},
+		{"space", white(' '), 0},
+		{"space with bg", white(' ').WithBg(gray), 100},
+		{"no-break space", white('\u00a0'), 0},
+		{"full block", white('█').WithBg(gray), 255},
+		{"half block", white('▄').WithBg(gray), 177.5},
+		{"dark on light", NewPixelBg('▓', ColorBlack, ColorWhite), 63.75},
+		{"same colors", NewPixelBg('#', gray, gray), 100},
+		{"first ASCII", white('!'), 0.09 * 255},
+		{"last ASCII", white('~'), 0.09 * 255},
+		{"last block", white('▟'), 0.75 * 255},
+		{"other character", white('é'), 0.2 * 255},
+	}
+	for _, tt := range tests {
+		if got := float64(tt.px.Luma()); math.Abs(got-tt.want) > 1e-3 {
+			t.Errorf("%s: Luma = %v, want %v", tt.name, got, tt.want)
+		}
+	}
+
+	// Each character is darker than the next one.
+	if ramp := PixelSeq(" .:+#█", white); !slices.IsSortedFunc(ramp, func(a, b Pixel) int {
+		return cmp.Compare(a.Luma(), b.Luma())
+	}) {
+		t.Error("the characters should be sorted by brightness")
+	}
+	if len(asciiCoverage) != '~'-' '+1 || len(blockCoverage) != '▟'-'▀'+1 {
+		t.Errorf("wrong table sizes: %d, %d", len(asciiCoverage), len(blockCoverage))
 	}
 }
 

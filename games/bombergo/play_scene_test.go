@@ -383,11 +383,51 @@ func TestPlaySceneCalm(t *testing.T) {
 			x := s.extras()
 			shaken = shaken || s.fx.shake > 0 || x.big > 0
 			stopped = stopped || s.stop > 0
-			white = white || x.white > 0 || s.comboAge < 2 && s.combo.typ >= 4 && !s.isCalm
+			white = white || x.white > 0 || s.isXRay()
 		})
 		if shaken == calm || stopped == calm || white == calm {
 			t.Errorf("calm %v: shake %v, stop %v, white %v", calm, shaken, stopped, white)
 		}
+	}
+}
+
+// TestPlaySceneXRay checks that the biggest chain shows outlines for a moment, but not in the calm mode and not
+// during a pause.
+func TestPlaySceneXRay(t *testing.T) {
+	for _, calm := range []bool{false, true} {
+		frames, want := 0, xrayTime
+		if calm {
+			want = 0
+		}
+		chainPlay(t, calm, func(s *playScene, _ *testContext) {
+			if !s.isXRay() {
+				return
+			}
+			frames++
+			s.paused = true
+			if s.isXRay() {
+				t.Error("there are only outlines during a pause")
+			}
+			s.paused = false
+		})
+		if frames != want {
+			t.Errorf("calm %v: outlines for %d frames, want %d", calm, frames, want)
+		}
+	}
+}
+
+// TestDrawOutlines checks that only the edge of a bright area shines, and that the status line stays as it is.
+func TestDrawOutlines(t *testing.T) {
+	c := gp.NewCanvas(gp.MustDim(20, 5), bgPx)
+	c.FillRect(gp.NewRect(10, 0, gp.MustDim(10, 5)), 0, gp.SolidPixel(gp.NewPixelBg(' ', white, white)))
+	c.FillRect(gp.NewRect(0, 4, gp.MustDim(20, 1)), hudZ, gp.SolidPixel(gp.NewPixelBg(' ', white, white)))
+	drawOutlines(c, gp.NewRect(0, 0, gp.MustDim(20, 5)), rgb{0, 1, 1})
+	luma := func(x, y int) float32 { return c.ZPixel(x, y).Px.Luma() }
+	if edge := min(luma(9, 1), luma(10, 1)); edge < 2*max(luma(2, 1), luma(17, 1)) {
+		t.Errorf("the edge has brightness %.0f, and the areas %.0f and %.0f", edge, luma(2, 1), luma(17, 1))
+	}
+	if bg, _ := c.ZPixel(3, 4).Px.Bg(); bg != white {
+		t.Errorf("the status line is %v", bg)
 	}
 }
 

@@ -468,6 +468,7 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 - `CPPixel.XRAY` is `XRayPixel`, which is also the zero value `Pixel{}`.
 - `CPPixel.seq` is `PixelRange` for a range of characters and `PixelSeq` for a string. Both take one function that returns the pixel for a character, instead of separate colors or color functions.
 - `ansi` is the method `ANSI()`, built on each call. In Scala it is built once per pixel.
+- New in Go: `Luma()` is the brightness of the whole pixel, including how much of its area the character fills. `Image.Sobel` uses it.
 
 ### CPMarkup
 
@@ -664,6 +665,7 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
   - `horFlip` and `verFlip` don't change an image with one pixel.
 - `previewImage(img)` is `PreviewImage(img)`. For `previewAnimation(imgs)` see CPAnimation. They return an error. For another background use `PreviewImageBg` and `PreviewAnimationBg`. Ctrl-C also exits.
 - `vertImage` and `horImage` are `VertImage` and `HorImage`. `copyRect(rect, skin)` is `CopyRect(r).Skin(f).Copy()`. As in Scala, it copies the whole image if the rectangle is not fully inside.
+- New in Go: `Image.Sobel`, `Canvas.Sobel`, `SolidLuma` and `Gradient` in `sobel.go` find edges with a Sobel filter. There is no Scala file for it.
 
 ### CPArrayImage
 

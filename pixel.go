@@ -171,6 +171,21 @@ func (p Pixel) WithDarkerBg(factor float32) Pixel {
 	return p.WithBg(p.bg.Darker(factor))
 }
 
+// Luma returns the estimated brightness of the whole pixel in [0,255]. It is between the
+// [Color.Luma] of the background and that of the foreground, depending on how much of its
+// area the character fills: a space has the brightness of the background, and a full block
+// that of the foreground. The estimate for other characters can't be exact, because it
+// depends on the font of the terminal.
+//
+// A missing background counts as black, and a transparent pixel has brightness 0.
+func (p Pixel) Luma() float32 {
+	if p.IsXRay() {
+		return 0
+	}
+	fg, bg := p.Fg.Luma(), p.bg.Luma() // Without a background bg is zero, which is black.
+	return bg + float32(charCoverage(p.Char)*float32(fg-bg))
+}
+
 // String returns the pixel as text for logs. Use [Pixel.ANSI] to render it.
 func (p Pixel) String() string {
 	bg := "none"
@@ -178,4 +193,43 @@ func (p Pixel) String() string {
 		bg = p.bg.String()
 	}
 	return fmt.Sprintf("Pixel [%q, fg=%v, bg=%s, tag=%d]", p.Char, p.Fg, bg, p.Tag)
+}
+
+// asciiCoverage is the part of its area that each character from ' ' to '~' fills. The values
+// were measured in the font Menlo.
+var asciiCoverage = [...]float32{
+	0, .09, .09, .24, .21, .19, .23, .05, //   ! " # $ % & '
+	.11, .11, .15, .11, .07, .06, .05, .11, // ( ) * + , - . /
+	.27, .16, .18, .19, .20, .20, .23, .15, // 0 1 2 3 4 5 6 7
+	.25, .23, .08, .10, .12, .12, .12, .12, // 8 9 : ; < = > ?
+	.28, .22, .27, .16, .24, .22, .18, .22, // @ A B C D E F G
+	.24, .18, .16, .23, .15, .27, .30, .24, // H I J K L M N O
+	.21, .25, .25, .20, .16, .22, .19, .27, // P Q R S T U V W
+	.20, .16, .20, .14, .11, .14, .09, .07, // X Y Z [ \ ] ^ _
+	.02, .19, .22, .13, .22, .18, .15, .24, // ` a b c d e f g
+	.19, .13, .14, .19, .13, .22, .16, .18, // h i j k l m n o
+	.22, .22, .11, .15, .14, .16, .14, .19, // p q r s t u v w
+	.15, .17, .14, .15, .12, .15, .09, // x y z { | } ~
+}
+
+// blockCoverage is like asciiCoverage for the block elements from U+2580 to U+259F.
+var blockCoverage = [...]float32{
+	.5, .125, .25, .375, .5, .625, .75, .875, // ▀ ▁ ▂ ▃ ▄ ▅ ▆ ▇
+	1, .875, .75, .625, .5, .375, .25, .125, // █ ▉ ▊ ▋ ▌ ▍ ▎ ▏
+	.5, .25, .5, .75, .125, .125, .25, .25, // ▐ ░ ▒ ▓ ▔ ▕ ▖ ▗
+	.25, .75, .5, .75, .75, .25, .5, .75, // ▘ ▙ ▚ ▛ ▜ ▝ ▞ ▟
+}
+
+// charCoverage returns the part of its area that a character fills, from 0 to 1.
+func charCoverage(ch rune) float32 {
+	switch {
+	case ch >= ' ' && ch <= '~':
+		return asciiCoverage[ch-' ']
+	case ch >= '▀' && ch <= '▟':
+		return blockCoverage[ch-'▀']
+	case unicode.IsSpace(ch):
+		return 0
+	default:
+		return 0.2 // About the same as a letter.
+	}
 }

@@ -205,7 +205,7 @@ func (s *endScene) logoPos() (x, y int) {
 func (s *endScene) draw(ctx gp.SceneObjectContext) {
 	c, v := ctx.Canvas(), s.view
 	v.sprite.Render(ctx)
-	v.light.shade(c, s.screen, 1, 0)
+	v.light.shade(c, s.screen, 1, 0, 0)
 	x, y := s.logoPos()
 	drawLogo(c, s.logo, x, y, s.age)
 	if !s.isWon {

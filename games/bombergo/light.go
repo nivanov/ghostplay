@@ -167,7 +167,6 @@ type mood struct {
 	gray  float32 // How gray the picture is, from 0 to 1.
 	vivid float32 // How much stronger the colors are.
 	edge  rgb     // Light at the edge of the picture.
-	flash float32 // White over everything, from 0 to 1.
 	dark  float32 // How much of the light of the world is gone, from 0 to 1.
 }
 
@@ -219,9 +218,6 @@ func (l *arenaLight) shade(c *gp.Canvas, frame gp.Rect, md mood) {
 			if md.gray > 0 {
 				fg, bg = vivid(fg, -md.gray), vivid(bg, -md.gray)
 			}
-			if md.flash > 0 {
-				fg, bg = fg.mix(rgb{1, 1, 1}, md.flash), bg.mix(rgb{1, 1, 1}, md.flash)
-			}
 			c.DrawPixel(shadedPixel(px, fg.scale(md.dim), bg.scale(md.dim)), x, y, zpx.Z)
 		}
 	}
@@ -231,6 +227,25 @@ func (l *arenaLight) shade(c *gp.Canvas, frame gp.Rect, md mood) {
 func vivid(c rgb, part float32) rgb {
 	gray := 0.3*c.r + 0.59*c.g + 0.11*c.b
 	return rgb{c.r + (c.r-gray)*part, c.g + (c.g-gray)*part, c.b + (c.b-gray)*part}
+}
+
+// drawOutlines makes the picture dark, and lets the edges of everything shine in a color.
+func drawOutlines(c *gp.Canvas, area gp.Rect, color rgb) {
+	const fullEdge = 130 // The difference in brightness from which on an edge is as bright as it gets.
+	edges := c.Sobel(area, nil)
+	is8Bit := gp.Uses8BitColors()
+	for x, y := range area.Points() {
+		zpx := c.ZPixel(x, y)
+		if zpx.Z >= hudZ {
+			continue
+		}
+		part := min(edges.Get(x-area.X, y-area.Y).Magnitude()/fullEdge, 1)
+		fg, bg := toRGB(zpx.Px.Fg).scale(0.25).mix(color, part), bgOf(zpx.Px).scale(0.12)
+		if !is8Bit || part > 0.5 { // With few colors, weak edges would only make spots.
+			bg = bg.mix(color.scale(0.5), part)
+		}
+		c.DrawPixel(shadedPixel(zpx.Px, fg, bg), x, y, zpx.Z)
+	}
 }
 
 // shadedPixel returns px with other colors. The color of a space stays, because nobody sees it.

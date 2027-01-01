@@ -67,6 +67,37 @@ func TestLightOfCave(t *testing.T) {
 	}
 }
 
+// TestPauseShowsOutlines checks that a boulder shines during a pause, and that the cave looks as before after it.
+func TestPauseShowsOutlines(t *testing.T) {
+	s := newTestGame(t, 0, 0, 0).newScene()
+	c := newPlayContext(80, 24, s)
+	startCave(t, s, c)
+	s.world.cells = cells{}
+	s.world.cells[2*mapW+2] = elBoulder
+	s.world.cells[3*mapW+2] = elSteel
+	putPlayer(s.world, 10, 2)
+	c.wait(gp.FPS)
+	outline := func() float32 { // How much the color of outlines is stronger than red.
+		most := float32(0)
+		for x, y := range gp.NewRect(2*cellW, 2*cellH, gp.MustDim(cellW, cellH)).Points() {
+			bg := bgOf(c.canvas.ZPixel(x, y).Px)
+			most = max(most, bg.g+bg.b-2*bg.r)
+		}
+		return most
+	}
+	before := outline()
+	s.paused = true
+	c.wait(gp.FPS)
+	if during := outline(); during < before+0.1 {
+		t.Errorf("the boulder has no outline: %.2f during the pause, %.2f before it", during, before)
+	}
+	s.paused, s.isWaiting = false, true
+	c.wait(gp.FPS)
+	if after := outline(); after > before+0.05 { // The light of the lamp flickers.
+		t.Errorf("the boulder still has an outline: %.2f, and %.2f before the pause", after, before)
+	}
+}
+
 func TestLightMap(t *testing.T) {
 	var m lightMap
 	m.reset(gp.NewRect(-3, 5, gp.MustDim(20, 10)), rgb{})
