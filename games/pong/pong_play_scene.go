@@ -18,17 +18,15 @@
 package main
 
 import (
+	"fmt"
 	"math"
 	"math/rand/v2"
 	"runtime"
 	"strconv"
 	"time"
-	"unicode"
 
 	gp "github.com/nivanov/ghostplay"
-	"github.com/nivanov/ghostplay/games/pong/palette"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
-	"github.com/nivanov/ghostplay/prefabs/particles"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -51,7 +49,10 @@ const (
 	playerStep     = 1.0 // In rows, for a single key press.
 	boostFactor    = 1.5
 	npcReactChance = 0.95 // How often the computer moves its paddle.
-	boostZ         = 10
+
+	popTime  = 20 // Frames for which a new point shines.
+	hitTime  = 8  // Frames for which a paddle shines after a hit.
+	endDelay = 40 // Frames from the last point to the dialog.
 )
 
 // speeds are the speeds of the ball and of the paddle of the computer. Both get faster with each
@@ -70,77 +71,36 @@ func init() {
 	}
 }
 
-var (
-	ballImg = gp.ImageFromLines([]string{
-		" _ ",
-		"(_)",
-	}, func(ch rune, _, _ int) gp.Pixel { return gp.NewPixel(ch, palette.C1) }).TrimBg()
-
-	serveImg = dialogImage(`
-		|+------------------------------+
-		||                              |
-		||    PLAYER 1 READY            |
-		||    ==============            |
-		||                              |
-		||    [SPACE]   Serve Ball      |
-		||    [CTRL&A]  Audio On/Off    |
-		||    [CTRL&Q]  FPS Overlay     |
-		||    [Q]       Quit            |
-		||                              |
-		|+______________________________+
-	`)
-	lostImg = dialogImage(`
-		|+------------------------------+
-		||                              |
-		||    YOU LOST :-(              |
-		||    ============              |
-		||                              |
-		||    [SPACE]   Continue        |
-		||    [CTRL&A]  Audio On/Off    |
-		||    [CTRL&Q]  FPS Overlay     |
-		||    [Q]       Quit            |
-		||                              |
-		|+______________________________+
-	`)
-	wonImg = dialogImage(`
-		|+------------------------------+
-		||                              |
-		||    YOU WON 8-)               |
-		||    ===========               |
-		||                              |
-		||    [SPACE]   Continue        |
-		||    [CTRL&A]  Audio On/Off    |
-		||    [CTRL&Q]  FPS Overlay     |
-		||    [Q]       Quit            |
-		||                              |
-		|+______________________________+
-	`)
+var serveImg = dialogImage("PLAYER 1 READY", lampColor,
+	"[Space]   Serve the ball",
+	"[Ctrl+A]  Sound on and off",
+	"[Ctrl+Q]  FPS overlay",
+	"[Q]       Quit",
 )
 
-// dialogImage returns the image of a dialog. A '+' is a corner, and a '&' is drawn as a '+' in the
-// color of the text.
-func dialogImage(art string) *gp.Image {
-	return gp.ImageFromLines(gp.ArtLines(art), func(ch rune, _, _ int) gp.Pixel {
-		switch {
-		case unicode.IsLetter(ch):
-			return gp.NewPixel(ch, palette.C4)
-		case ch == '+':
-			return gp.NewPixel(ch, palette.C1)
-		case ch == '&':
-			return gp.NewPixel('+', palette.C4)
-		default:
-			return gp.NewPixel(ch, palette.C2)
-		}
-	}).TrimBg()
+func endImage(title string, color gp.Color, player, npc int) *gp.Image {
+	return dialogImage(title, color,
+		fmt.Sprintf("You       %d", player),
+		fmt.Sprintf("Computer  %d", npc),
+		"",
+		"[Space]   Continue",
+		"[Ctrl+A]  Sound on and off",
+		"[Ctrl+Q]  FPS overlay",
+		"[Q]       Quit",
+	)
 }
 
 func scoreImage(score int) *gp.Image {
-	return fonts.Big().Render(strconv.Itoa(score), palette.C4).TrimBg()
+	return fonts.ANSIShadow().Render(strconv.Itoa(score), white).TrimBg()
 }
+
+// blankImage returns an image without pixels, for sprites that draw themselves.
+func blankImage(w, h int) *gp.Image { return gp.NewImage(gp.NewArray2D[gp.Pixel](gp.MustDim(w, h))) }
 
 // playScene is the game. It starts over each time it is activated.
 type playScene struct {
 	*gp.BaseScene
+	objs    []gp.SceneObject
 	snd     *audio
 	speeds  speeds
 	playing bool // Whether the ball is moving. If not, the player has to serve, or the game is over.
@@ -149,70 +109,61 @@ type playScene struct {
 	player, npc      *paddle
 	ball             *ball
 	boost            *gp.ImageSprite // Announces a boost.
-	serve, won, lost *dialog
+	serve, won, lost *dialogSprite
+
+	fx     *effects
+	trail  trail
+	endAge int // Frames since the end of the game.
 }
 
 func newPlayScene(snd *audio) *playScene {
 	s := &playScene{
 		snd:   snd,
 		serve: newDialog(serveImg),
-		won:   newDialog(wonImg),
-		lost:  newDialog(lostImg),
+		won:   newDialog(nil),
+		lost:  newDialog(nil),
+		fx:    newEffects(),
 	}
-	s.player = newPaddle(s, "player", palette.C5, playerMove, func(c *gp.Canvas, img *gp.Image) int {
-		return (c.Width() - img.Width()) / 4
-	})
-	s.npc = newPaddle(s, "npc", palette.C3, s.npcMove, func(c *gp.Canvas, img *gp.Image) int {
-		return c.Width() - img.Width() - (c.Width()/4 - 1)
-	})
+	s.player = newPaddle(s, "player", "YOU", playerColor, playerMove)
+	s.npc = newPaddle(s, "npc", "CPU", npcColor, s.npcMove)
 	s.ball = newBall(s)
 
-	boostImg := fonts.Rectangles().Render("boost", palette.C1).TrimBg()
+	boostImg := fonts.Rectangles().Render("boost", white).TrimBg()
 	s.boost = gp.NewImageSpriteFunc(boostImg, func(c *gp.Canvas) (x, y int) {
 		return (c.Width() - boostImg.Width()) / 2, c.Height() - boostImg.Height() - 2
 	}, gp.SpriteOptions{
 		ID: "boost",
-		Z:  boostZ,
-		Shaders: []gp.Shader{shaders.NewShimmerShader(shaders.ShimmerOptions{
-			Colors:    palette.Colors(),
-			KeyFrame:  2,
-			AutoStart: true,
-			Skip: func(zpx gp.ZPixel, _, _ int) bool {
-				return zpx.Z != boostZ || zpx.Px.Char == bgPx.Char || zpx.Px.Char == ' '
-			},
+		Z:  fxZ,
+		Shaders: []gp.Shader{gp.ShaderFunc(func(ctx gp.SceneObjectContext, r gp.Rect, _ bool) {
+			s.burn(ctx.Canvas(), r)
 		})},
 	})
 
-	net := gp.NewCanvasSprite("net", func(ctx gp.SceneObjectContext) {
-		c := ctx.Canvas()
-		x := c.Width() / 2
-		px := gp.SolidPixel(gp.NewPixel('|', palette.C2))
-		c.DrawLine(gp.Int2{X: x}, gp.Int2{X: x, Y: c.Height() - 1}, 5, px)
-	}, nil)
 	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    time.Second,
-		BgPx:        bgPx,
+		BgPx:        bgPx.WithChar(' '),
 		AutoStart:   true,
 	})
-	s.BaseScene = gp.NewScene("play", gp.Dim{}, bgPx,
+	light := &lightShader{fx: s.fx, ambient: rgb{0.78, 0.78, 0.84}, lamps: s.addLights}
+	s.objs = []gp.SceneObject{
 		newQuitSprite(),
 		gp.NewKeySprite(func(gp.SceneObjectContext) { s.toggleAudio() }, gp.KeyCtrlA),
-		s.player.scoreSpr,
-		s.npc.scoreSpr,
-		s.player.confetti,
-		s.npc.confetti,
-		net,
+		gp.NewCanvasSprite("court", s.drawCourt, nil),
 		s.npc,
 		s.player,
 		s.ball,
 		s.boost,
 		gp.NewUpdateSprite(s.control),
+		gp.NewUpdateSprite(s.animate),
+		s.fx.newSprite(),
 		s.serve,
 		s.lost,
 		s.won,
-		gp.NewOffScreenSprite("", []gp.Shader{fadeIn}),
-	)
+		gp.NewOffScreenSprite("", []gp.Shader{light, &waveShader{fx: s.fx}, fadeIn}),
+	}
+	s.BaseScene = gp.NewScene("play", gp.Dim{}, bgPx, s.objs...)
+
 	return s
 }
 
@@ -222,7 +173,9 @@ func (s *playScene) OnActivate() {
 	s.player.setScore(0)
 	s.npc.setScore(0)
 	s.setBoost(false)
-	for _, d := range []*dialog{s.serve, s.won, s.lost} {
+	s.fx.clear()
+	s.trail.clear()
+	for _, d := range []*dialogSprite{s.serve, s.won, s.lost} {
 		d.SetVisible(false)
 	}
 	if s.snd.on {
@@ -265,7 +218,7 @@ func (s *playScene) control(ctx gp.SceneObjectContext) {
 		y := c.Height()/2 - s.player.Image().Height()/2
 		s.player.moveTo(0, y)
 		s.npc.moveTo(c.Width()-s.npc.Image().Width(), y)
-		s.ball.moveTo(c.Width()-s.npc.Image().Width()-ballImg.Width()-3, c.Height()/2)
+		s.ball.moveTo(c.Width()-s.npc.Image().Width()-ballW-3, c.Height()/2)
 		s.serve.show()
 		if space {
 			s.serve.SetVisible(false)
@@ -278,7 +231,7 @@ func (s *playScene) control(ctx gp.SceneObjectContext) {
 
 // setBoost turns the boost of the ball on or off.
 func (s *playScene) setBoost(on bool) {
-	s.ball.boost.active = on
+	s.ball.isBoosted = on
 	s.boost.SetVisible(on)
 	if on {
 		s.snd.play(s.snd.boost)
@@ -293,8 +246,9 @@ func (s *playScene) addPoint(p *paddle) {
 	s.setBoost(false)
 	s.snd.play(s.snd.miss)
 	p.setScore(p.score + 1)
-	p.confetti.Reset()
-	p.confetti.Resume()
+	p.pop = popTime
+	x := float32(s.ball.X()) + ballW/2.0
+	missEffects(s.fx, x, float32(s.ball.Y())+ballH/2.0, p.color)
 	if p == s.player {
 		s.speeds.ball += speedUp.ball
 		s.speeds.npc += speedUp.npc
@@ -304,14 +258,76 @@ func (s *playScene) addPoint(p *paddle) {
 	}
 
 	s.over = true
-	dialog, snd := s.lost, s.snd.lost
+	s.endAge = 0
+	s.lost.img = endImage("YOU LOST", lostColor, s.player.score, s.npc.score)
+	s.won.img = endImage("YOU WON", winColor, s.player.score, s.npc.score)
+	snd := s.snd.lost
 	if p == s.player {
-		dialog, snd = s.won, s.snd.won
+		snd = s.snd.won
 	}
-	dialog.show()
 	s.snd.music.Stop(500 * time.Millisecond)
 	if s.snd.on {
 		snd.Replay(3 * time.Second)
+	}
+}
+
+// animate moves everything that is only there to be looked at, and shows the dialog at the end.
+func (s *playScene) animate(ctx gp.SceneObjectContext) {
+	s.fx.update()
+	for _, p := range []*paddle{s.player, s.npc} {
+		p.hit, p.pop = max(p.hit-1, 0), max(p.pop-1, 0)
+	}
+	if !s.playing {
+		s.trail.clear()
+	} else {
+		s.trail.add(float32(s.ball.X()), float32(s.ball.Y()))
+		if s.ball.isBoosted {
+			boostEffects(s.fx, s.ball.X(), s.ball.Y())
+		}
+	}
+	if !s.over {
+		return
+	}
+	s.endAge++
+	hasWon := s.player.score >= winScore
+	if hasWon && s.endAge%14 == 1 {
+		c := ctx.Canvas()
+		s.fx.firework(random(0.1, 0.9)*float32(c.Width()), float32(c.Height()-1))
+	}
+	if s.endAge >= endDelay {
+		if hasWon {
+			s.won.show()
+		} else {
+			s.lost.show()
+		}
+	}
+}
+
+func (s *playScene) addLights(m *lightMap) {
+	if !s.over {
+		ballLight(m, s.ball.X(), s.ball.Y(), s.ball.isBoosted)
+	}
+	for _, p := range []*paddle{s.player, s.npc} {
+		paddleLight(m, p.X(), p.Y(), p.color, p.shine())
+	}
+}
+
+// drawCourt draws everything that is behind the ball.
+func (s *playScene) drawCourt(ctx gp.SceneObjectContext) {
+	c := ctx.Canvas()
+	drawCourt(c, s.fx.tick)
+	s.player.drawScore(c, c.Width()/5)
+	s.npc.drawScore(c, c.Width()-c.Width()/5)
+	s.trail.draw(c, s.ball.isBoosted)
+}
+
+// burn gives the characters in r, which are the word for a boost, the colors of a fire that moves up.
+func (s *playScene) burn(c *gp.Canvas, r gp.Rect) {
+	for x, y := range r.Intersect(c.Rect()).Points() {
+		if zpx := c.ZPixel(x, y); s.ball.isBoosted && zpx.Z == fxZ && zpx.Px.Char != ' ' {
+			heat := noise(float32(x)*0.35, float32(y)*0.6+float32(s.fx.tick)*0.25)
+			c.DrawPixel(zpx.Px.WithFg(gradient(fireColors[:4], heat*1.1)), x, y, fxZ)
+		}
 	}
 }
 
@@ -358,46 +374,71 @@ type paddle struct {
 	scene *playScene
 	y     float64                                 // Exact position.
 	move  func(ctx gp.SceneObjectContext) float64 // Returns how many rows it moves.
-	flash *paddleShader
+	color gp.Color
+	name  string
+	hit   int // Frames for which it still shines from the last hit.
 
-	score    int
-	scoreSpr *gp.ImageSprite
-	confetti *gp.ParticleSprite // For a new point.
+	score  int
+	digits *gp.Image
+	pop    int // Frames for which the score still shines.
 }
 
-// newPaddle returns a paddle. scoreX returns the x-coordinate of its score.
-func newPaddle(
-	scene *playScene, id string, color gp.Color, move func(gp.SceneObjectContext) float64,
-	scoreX func(*gp.Canvas, *gp.Image) int,
-) *paddle {
-	px := gp.NewPixelBg(' ', gp.ColorBlack, color)
-	img := gp.ImageFromLines([]string{"X", "X", "X", "X", "X"}, func(rune, int, int) gp.Pixel { return px })
-	p := &paddle{scene: scene, move: move, flash: &paddleShader{}}
-	p.ImageSprite = gp.NewImageSprite(img, gp.SpriteOptions{
-		ID:      id,
-		Shaders: []gp.Shader{p.flash},
-	})
-	p.scoreSpr = gp.NewImageSpriteFunc(scoreImage(0), func(c *gp.Canvas) (x, y int) {
-		return scoreX(c, p.scoreSpr.Image()), 0
-	}, gp.SpriteOptions{})
-	p.confetti = gp.NewParticleSprite([]gp.ParticleEmitter{
-		particles.NewConfettiEmitter(func() (x, y int) {
-			r := p.scoreSpr.Rect()
-			return r.CenterX(), r.Height() / 2
-		}, 11, particles.ConfettiOptions{
-			MaxAge: 15,
-			Colors: palette.Colors(),
-			BgFg:   bgPx.Fg,
-			Char:   func(int) rune { return gp.RandDigit() },
-			Z:      1,
-		}),
-	}, gp.ParticleSpriteOptions{})
-	return p
+func newPaddle(scene *playScene, id, name string, color gp.Color, move func(gp.SceneObjectContext) float64) *paddle {
+	return &paddle{
+		ImageSprite: gp.NewImageSprite(blankImage(1, paddleH), gp.SpriteOptions{ID: id}),
+		scene:       scene,
+		move:        move,
+		color:       color,
+		name:        name,
+		digits:      scoreImage(0),
+	}
 }
 
 func (p *paddle) setScore(score int) {
 	p.score = score
-	p.scoreSpr.SetImage(scoreImage(score))
+	p.digits = scoreImage(score)
+}
+
+// shine returns how much the paddle shines from the last hit, from 0 to 1.
+func (p *paddle) shine() float32 { return float32(p.hit) / hitTime }
+
+// Render implements [gp.SceneObject].
+func (p *paddle) Render(ctx gp.SceneObjectContext) {
+	drawPaddle(ctx.Canvas(), p.X(), p.Y(), p.color, p.shine())
+}
+
+// drawScore draws the score with the name below it, and a dot for each point that is needed to win. x is the
+// center.
+func (p *paddle) drawScore(c *gp.Canvas, x int) {
+	pop := float32(p.pop) / popTime
+	x0 := x - p.digits.Width()/2
+	for dx, dy := range p.digits.Rect().Points() {
+		px := p.digits.Pixel(dx, dy)
+		if px.IsXRay() || px.Char == ' ' {
+			continue
+		}
+		fg := mix(p.color, white, 0.35-0.1*float32(dy))
+		if px.Char != '█' {
+			fg = mix(fg, nightColor, 0.55)
+		}
+		c.DrawPixel(px.WithFg(mix(mix(fg, nightColor, 0.25), white, pop)), x0+dx, 2+dy, scoreZ)
+	}
+	y := 2 + p.digits.Height()
+	label := p.name
+	if p.score == winScore-1 && !p.scene.over {
+		label = "MATCH POINT"
+	}
+	c.DrawPixels(gp.StyledString(label, mix(textColor, p.color, 0.5)), x-len(label)/2, y, scoreZ)
+	for i := range winScore {
+		px := gp.NewPixel('.', dimColor)
+		if i < p.score {
+			px = gp.NewPixel('■', mix(p.color, white, 0.2))
+			if i == p.score-1 {
+				px = px.WithFg(mix(px.Fg, white, pop))
+			}
+		}
+		c.DrawPixel(px, x-winScore/2+i, y+1, scoreZ)
+	}
 }
 
 func (p *paddle) Update(ctx gp.SceneObjectContext) {
@@ -418,12 +459,12 @@ func (p *paddle) moveTo(x, y int) {
 
 // hits reports whether the paddle is at the height of a ball at y.
 func (p *paddle) hits(y float64) bool {
-	return y > float64(p.Y()-ballImg.Height()) && y < float64(p.Y()+p.Image().Height())
+	return y > float64(p.Y()-ballH) && y < float64(p.Y()+p.Image().Height())
 }
 
 // hitsWithEdge reports whether the paddle hits a ball at y with its upper or lower end.
 func (p *paddle) hitsWithEdge(y float64) bool {
-	top, bottom := p.Y()-ballImg.Height(), p.Y()+p.Image().Height()
+	top, bottom := p.Y()-ballH, p.Y()+p.Image().Height()
 	switch round(y) {
 	case top, top + 1, bottom - 1, bottom:
 		return true
@@ -437,22 +478,22 @@ type ball struct {
 	scene *playScene
 	x, y  float64 // Exact position. It can be outside the screen.
 	angle int     // Direction in degrees. 0 is to the right and 90 is up.
-	boost *ballBoostShader
+
+	isBoosted bool
 }
 
 func newBall(scene *playScene) *ball {
-	b := &ball{scene: scene, boost: &ballBoostShader{}}
-	light := shaders.NewFlashlightShader(shaders.FlashlightOptions{
-		Radius:    6,
-		AutoStart: true,
-		Skip:      func(zpx gp.ZPixel, _, _ int) bool { return zpx.Px.Char != bgPx.Char },
-	})
-	b.ImageSprite = gp.NewImageSprite(ballImg, gp.SpriteOptions{
-		ID:      "ball",
-		Z:       1,
-		Shaders: []gp.Shader{b.boost, light},
-	})
-	return b
+	return &ball{
+		ImageSprite: gp.NewImageSprite(blankImage(ballW, ballH), gp.SpriteOptions{ID: "ball"}),
+		scene:       scene,
+	}
+}
+
+// Render implements [gp.SceneObject].
+func (b *ball) Render(ctx gp.SceneObjectContext) {
+	if !b.scene.over { // It has exploded.
+		drawBall(ctx.Canvas(), b.X(), b.Y(), b.isBoosted, b.scene.fx.tick)
+	}
 }
 
 // randServeAngle returns a direction to the left, up or down.
@@ -476,7 +517,7 @@ func (b *ball) Update(ctx gp.SceneObjectContext) {
 	c := ctx.Canvas()
 	w, h := float64(c.Width()), float64(c.Height())
 	speed := w / h * 1.1 * s.speeds.ball
-	if b.boost.active {
+	if b.isBoosted {
 		speed *= boostFactor
 	}
 	sin, cos := math.Sincos(float64(b.angle) * math.Pi / 180)
@@ -484,7 +525,7 @@ func (b *ball) Update(ctx gp.SceneObjectContext) {
 	b.x += dx
 	b.y += dy
 
-	xMax, yMax := w-float64(ballImg.Width()), h-float64(ballImg.Height())
+	xMax, yMax := w-ballW, h-ballH
 	paddleW := float64(s.player.Image().Width())
 	switch {
 	case b.x < 1 && s.player.hits(b.y):
@@ -493,6 +534,11 @@ func (b *ball) Update(ctx gp.SceneObjectContext) {
 		b.bounceOff(ctx, s.npc, xMax-paddleW-2)
 	case b.y < 0 && dy < 0 || b.y > yMax && dy > 0:
 		b.angle = -b.angle
+		if dy < 0 {
+			wallEffects(s.fx, float32(b.x)+ballW/2.0, 0.5, 1)
+		} else {
+			wallEffects(s.fx, float32(b.x)+ballW/2.0, float32(h)-0.5, -1)
+		}
 		s.snd.play(s.snd.wall)
 	case b.x < 0:
 		s.addPoint(s.npc)
@@ -508,35 +554,12 @@ func (b *ball) bounceOff(ctx gp.SceneObjectContext, p *paddle, x float64) {
 	b.angle = 180 - b.angle + gp.RandInt(-5, 5)
 	b.scene.setBoost(p.hitsWithEdge(b.y))
 	b.scene.snd.play(b.scene.snd.paddle)
-	p.flash.start(ctx)
-}
-
-// dialog is a text in the center that slides in when it is shown. It is hidden at first.
-type dialog struct {
-	*gp.CenteredImageSprite
-	slideIn *shaders.SlideInShader
-}
-
-func newDialog(img *gp.Image) *dialog {
-	d := &dialog{slideIn: shaders.NewSlideInShader(shaders.SlideCentrifugal, gp.DurationShaderOptions{
-		Duration: 500 * time.Millisecond,
-		BgPx:     bgPx,
-		Balance:  gp.SigmoidBalance,
-	})}
-	d.CenteredImageSprite = gp.NewCenteredImageSprite(img, gp.CenterBoth, gp.SpriteOptions{
-		Z:       6,
-		Shaders: []gp.Shader{d.slideIn},
-	})
-	d.SetVisible(false)
-	return d
-}
-
-// show does nothing if the dialog is already visible.
-func (d *dialog) show() {
-	if !d.IsVisible() {
-		d.slideIn.Start()
-		d.SetVisible(true)
+	p.hit = hitTime
+	side, dir := float32(1), float32(1)
+	if p == b.scene.npc {
+		side, dir = float32(ctx.Canvas().Width()-1), -1
 	}
+	hitEffects(b.scene.fx, side, float32(b.y)+ballH/2.0, dir, p.color, b.isBoosted)
 }
 
 func round(f float64) int { return int(math.Round(f)) }

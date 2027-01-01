@@ -221,15 +221,15 @@ This builds the same six archives as for Yam Digger, about 10 MB each, with all 
 
 <table>
 <tr>
-<td width="50%"><img src="docs/media/bird.webp" alt="Ascii Bird: a bird flies between pipes over a city at night"></td>
-<td width="50%"><img src="docs/media/snake.webp" alt="Ascii Snake: a snake chases yams, and confetti flies when it eats one"></td>
+<td width="50%"><img src="docs/media/bird.webp" alt="Ascii Bird: a bird flies between pipes over a city while the night turns into dawn"></td>
+<td width="50%"><img src="docs/media/snake.webp" alt="Ascii Snake: a glowing snake chases yams, and sparks fly when it eats one"></td>
 </tr>
 <tr>
 <td align="center"><b>Bird</b><br><code>go run ./games/bird</code></td>
 <td align="center"><b>Snake</b><br><code>go run ./games/snake</code></td>
 </tr>
 <tr>
-<td><img src="docs/media/pong.webp" alt="Ascii Pong: two paddles, a glowing ball and a boost sign"></td>
+<td><img src="docs/media/pong.webp" alt="Ascii Pong: two paddles, a ball with a tail of light and a boost that sets it on fire"></td>
 <td><img src="docs/media/macarena.webp" alt="ASCII Macarena: five stick figures dance below a title that flashes to the beat"></td>
 </tr>
 <tr>
@@ -248,7 +248,7 @@ All of them have sound too. These are the goals and keys of all eight games:
 | DeepGo | Dig through the earth, dazzle creatures with your lantern and kick them down the tunnel, so that they take others with them. 24 rounds, then endless ones | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move and dig, <kbd>Z</kbd> throw the lantern, <kbd>C</kbd> stop, <kbd>R</kbd> give up a life, <kbd>P</kbd> pause, <kbd>Space</kbd> title, <kbd>N</kbd> new game, <kbd>E</kbd> endless mode after round 6 | 80x24, 120x42 shows the whole round |
 | Bird | Fly between the pipes | <kbd>Space</kbd> start and flap, <kbd>Enter</kbd> try again | 120x40 |
 | Snake | Eat 100 yams without biting yourself or the border | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> turn | 80x24 |
-| Pong | Get 10 points before the computer does | <kbd>Enter</kbd> start, <kbd>Space</kbd> serve, <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd> move | 80x24, or 80x37 to see the whole title screen |
+| Pong | Get 10 points before the computer does | <kbd>Enter</kbd> start, <kbd>Space</kbd> serve, <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd> move | 80x24 |
 | Macarena | Get everybody dancing | <kbd>1</kbd> to <kbd>5</kbd> start and stop a dancer | 100x23 |
 
 <kbd>Q</kbd> quits every game. In Bird, Snake, Pong, Yam Digger, GoDash, BomberGo and DeepGo, <kbd>Ctrl</kbd>+<kbd>A</kbd> turns the sound on and off.

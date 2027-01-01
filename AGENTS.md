@@ -37,7 +37,7 @@ go doc github.com/nivanov/ghostplay/prefabs/shaders            # One package.
 | `prefabs/fonts` | 277 FIGlet fonts for titles. They add about 3 MB to the program. |
 | `prefabs/images`, `prefabs/images/ani`, `prefabs/videos` | Ready-made art |
 | `examples/*` | One small program for each feature |
-| `games/snake`, `games/pong`, `games/bird` | Small games made of ready-made sprites |
+| `games/snake`, `games/pong`, `games/bird` | Small games with one sprite for each thing, and with the light and effects of the large ones |
 | `games/{yamdigger,godash,bombergo,deepgo}` | Large games. Each has a `spec.md` with its rules, design and file list. |
 | `internal/` | Terminal, audio, layout parser. Not for games. |
 
@@ -72,7 +72,7 @@ Objects are called by z-index from low to high, and in the order they were added
 
 ## Choose a structure
 
-**Small game, a few moving things:** one sprite for each thing, as in `games/snake` and `games/pong`. Use `ImageSprite`, `AnimationSprite` and `ParticleSprite`. For collisions of sprites, set `Collidable: true` and call `ctx.Collisions()` in `Update`. It compares rectangles.
+**Small game, a few moving things:** one sprite for each thing, as in `games/snake`, `games/pong` and `games/bird`. Use `ImageSprite`, `AnimationSprite` and `ParticleSprite`. For collisions of sprites, set `Collidable: true` and call `ctx.Collisions()` in `Update`. It compares rectangles.
 
 **Grid, levels, many things or rules:** use the structure of the four large games. They all have the same one:
 
@@ -599,10 +599,12 @@ Paths are below `games/`.
 | Enemies that find a way | `yamdigger/guard.go`, `deepgo/creature.go`, `bombergo/enemy.go` |
 | Bosses with phases | `bombergo/boss.go` |
 | Falling things, liquids, fire that spreads | `godash/world.go`, `yamdigger/lava.go`, `deepgo/hazard.go` |
+| Sky with clouds and a time of the day, parallax | `bird/world.go` |
+| Ball with a tail of light | `trail` in `pong/court.go` |
 | Smooth movement between cells | `offset` in `godash/cave_sprite.go` |
 | Art with 2 colored dots per character (`▀` and `▄`) | `bombergo/art.go` |
 | Textures and ragged edges from noise | `fray` in `godash/cave_sprite.go`, `hash` and `noise` in `godash/light.go` |
-| Round lights | `godash/light.go` |
+| Round lights | `godash/light.go`, or the shorter `snake/light.go` |
 | Lights with shadows | `deepgo/shadow.go`, `bombergo/light.go` |
 | Movement while a key is held | `../examples/heldkeys/main.go` |
 | Fire as a heat field | `bombergo/fire.go` |

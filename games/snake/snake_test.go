@@ -42,12 +42,10 @@ type testContext struct {
 	gp.SceneObjectContext
 	canvas *gp.Canvas
 	key    gp.KeyboardKey // KeyUnknown if no key is pressed.
-	added  []gp.SceneObject
 }
 
 func (c *testContext) Canvas() *gp.Canvas                   { return c.canvas }
 func (c *testContext) CameraFrame() gp.Rect                 { return c.canvas.Rect() }
-func (c *testContext) AddObject(obj gp.SceneObject)         { c.added = append(c.added, obj) }
 func (c *testContext) IsKeyPressed(key gp.KeyboardKey) bool { return c.key == key }
 func (c *testContext) KeyboardEvent() (gp.KeyboardEvent, bool) {
 	return gp.KeyboardEvent{Key: c.key}, c.key != gp.KeyUnknown
@@ -66,6 +64,13 @@ func newTestScene(t *testing.T) (*playScene, *testContext) {
 	sc.snake.dx, sc.snake.dy = initSpeed, 0
 	sc.yam.SetXY(2, sc.snake.field.Y)
 	return sc, &testContext{canvas: gp.NewCanvas(dim, bgPx)}
+}
+
+// waitForDialog plays the effects at the end of a round.
+func (s *playScene) waitForDialog(ctx *testContext) {
+	for range max(lostDelay, wonDelay) {
+		s.animate(ctx)
+	}
 }
 
 func TestSnakeMovesAndTurns(t *testing.T) {
@@ -117,8 +122,8 @@ func TestSnakeEatsYam(t *testing.T) {
 	if s.speed <= initSpeed {
 		t.Error("the snake should be faster")
 	}
-	if len(ctx.added) != 1 {
-		t.Errorf("added %d objects, want 1 bubble", len(ctx.added))
+	if sc.yelp == nil {
+		t.Error("there should be a yelp")
 	}
 }
 
@@ -139,6 +144,7 @@ func TestWin(t *testing.T) {
 	head := sc.snake.cells[0]
 	sc.yam.SetXY(head.X*2, head.Y)
 	sc.snake.Update(ctx)
+	sc.waitForDialog(ctx)
 	if !sc.over || sc.snake.dead || !sc.won.IsVisible() || sc.lost.IsVisible() || sc.yam.IsVisible() {
 		t.Errorf("over = %t, dead = %t, won = %t, lost = %t, yam = %t",
 			sc.over, sc.snake.dead, sc.won.IsVisible(), sc.lost.IsVisible(), sc.yam.IsVisible())
@@ -164,6 +170,7 @@ func TestLose(t *testing.T) {
 					t.Fatalf("the snake is alive at %v, outside of %v", c, s.field)
 				}
 			}
+			sc.waitForDialog(ctx)
 			if !sc.over || !s.dead || !sc.lost.IsVisible() || sc.won.IsVisible() {
 				t.Errorf("over = %t, dead = %t, lost = %t, won = %t",
 					sc.over, s.dead, sc.lost.IsVisible(), sc.won.IsVisible())
@@ -187,11 +194,5 @@ func TestSnakeBitesItself(t *testing.T) {
 	s.cells[3] = s.cells[0]
 	if !s.hasCrashed() {
 		t.Error("the snake should die when it bites itself")
-	}
-}
-
-func TestNewTitleScene(t *testing.T) {
-	if _, err := newTitleScene(&audio{}); err != nil {
-		t.Error(err)
 	}
 }

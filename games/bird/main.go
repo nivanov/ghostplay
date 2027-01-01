@@ -46,26 +46,8 @@ import (
                         All rights reserved.
 */
 
-//go:embed sounds/*.wav *.xp
+//go:embed sounds/*.wav
 var assets embed.FS
-
-var (
-	blueBlack = gp.ColorFromRGB(0x00000F)
-	origBlue  = gp.ColorFromRGB(0x003040)
-
-	c1 = gp.ColorFromRGB(0xFF8000) // Orange.
-	c2 = gp.ColorFromRGB(0x33FF33) // Green (bright).
-	c3 = gp.ColorFromRGB(0x008C46) // Green (dark).
-	c4 = gp.ColorFromRGB(0xFFFFFF) // White.
-	c5 = gp.ColorFromRGB(0x66B2FF) // Light blue.
-	c6 = gp.ColorFromRGB(0x66FFB2) // Light olive.
-
-	logoBgPx = gp.NewPixelBg(' ', blueBlack, blueBlack)
-	gameBgPx = gp.NewPixelBg(' ', origBlue, origBlue)
-)
-
-// sceneColors returns the colors of the stars and the confetti.
-func sceneColors() []gp.Color { return []gp.Color{c1, c2, c3, c4, c5} }
 
 func main() {
 	if err := run(); err != nil {
@@ -79,14 +61,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	title, err := newTitleScene(snd)
-	if err != nil {
-		return err
-	}
-	play, err := newGameScene(snd)
-	if err != nil {
-		return err
-	}
+	title, play := newTitleScene(snd), newGameScene(snd)
 
 	info := gp.NewGameInfo("Ascii Bird")
 	info.MinDim = gp.MustDim(120, 40)
@@ -99,7 +74,7 @@ func run() error {
 	return eng.StartGame(
 		scenes.NewFadeShimmerLogoScene("logo", scenes.FadeShimmerLogoOptions{
 			BgPx:      logoBgPx,
-			Colors:    append(sceneColors(), c6),
+			Colors:    shimmerColors,
 			NextScene: title.ID(),
 		}),
 		title,

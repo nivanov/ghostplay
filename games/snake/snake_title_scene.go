@@ -21,7 +21,7 @@ import (
 	"time"
 
 	gp "github.com/nivanov/ghostplay"
-	"github.com/nivanov/ghostplay/games/snake/palette"
+	"github.com/nivanov/ghostplay/prefabs/fonts"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -38,50 +38,53 @@ import (
                         All rights reserved.
 */
 
-// titleScene shows the logo until the player presses Enter.
+const (
+	titleH      = 17 // Rows from the logo to the last line.
+	titlePanelW = 62
+	logoSpeed   = 9 // In characters per frame.
+)
+
+var titleLines = []string{
+	"Eat 100 yams. Don't bite yourself or the border.",
+	"",
+	"[W A S D] or [arrows]   Turn the snake",
+	"[Ctrl+A]                Sound on and off",
+	"[Ctrl+Q]                FPS overlay",
+	"[Q]                     Quit",
+	"",
+	"A smaller window makes the game harder",
+}
+
+// titleScene shows the logo until the player presses Enter. A snake that plays by itself crawls around it.
 type titleScene struct {
 	*gp.BaseScene
+	objs    []gp.SceneObject
 	snd     *audio
-	slideIn *shaders.SlideInShader
-	stars   *shaders.StarStreakShader
-	eyes    *shaders.ShimmerShader // Shimmers the eyes of the snake.
+	logo    *gp.Image
+	fx      *effects
+	demo    *demo // It is nil until the size of the screen is known.
+	light   *lightShader
+	age     int  // Frames since the scene was shown.
+	isGone  bool // Whether the logo is gone, because a round starts.
+	fadeIn  *shaders.FadeInShader
 	fadeOut *gp.FadeOutShader
 }
 
-func newTitleScene(snd *audio) (*titleScene, error) {
-	logo, err := gp.LoadImage(assets, "snake_logo.xp")
-	if err != nil {
-		return nil, err
-	}
-
-	const logoZ = 1
-	colors := palette.Colors()
-	s := &titleScene{snd: snd}
-	s.eyes = shaders.NewShimmerShader(shaders.ShimmerOptions{
-		Colors:   colors,
-		KeyFrame: 7,
-		Skip:     func(zpx gp.ZPixel, _, _ int) bool { return zpx.Px.Char != '8' },
-	})
-	s.slideIn = shaders.NewSlideInShader(shaders.SlideLeftToRight, gp.DurationShaderOptions{
+func newTitleScene(snd *audio) *titleScene {
+	s := &titleScene{snd: snd, fx: newEffects(), logo: fonts.ANSIShadow().Render("SNAKE", white).TrimBg()}
+	s.light = &lightShader{fx: s.fx, ambient: rgb{0.72, 0.72, 0.78}, lamps: func(m *lightMap) {
+		if s.demo != nil {
+			s.demo.addLights(m)
+		}
+	}}
+	s.fadeIn = shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
-		Duration:    3 * time.Second,
+		Duration:    time.Second,
 		BgPx:        bgPx,
-		Balance:     gp.SigmoidBalance,
-		OnFinish:    func(gp.SceneObjectContext) { s.eyes.Start() },
-	})
-	s.stars = shaders.NewStarStreakShader(shaders.StarStreakOptions{
-		EntireFrame: true,
-		Bg:          blueBlack,
-		Streaks: []shaders.StarStreak{
-			{Char: '.', Colors: colors, Ratio: 0.025, Steps: 30, DX: -0.5},
-			{Char: '.', Colors: colors, Ratio: 0.015, Steps: 25, DX: -1.5},
-			{Char: '_', Colors: colors, Ratio: 0.005, Steps: 50, DX: -2},
-		},
-		Skip: func(zpx gp.ZPixel, _, _ int) bool { return zpx.Z == logoZ },
 	})
 	s.fadeOut = gp.NewFadeOutShader(gp.DurationShaderOptions{
 		EntireFrame: true,
-		Duration:    500 * time.Millisecond,
+		Duration:    700 * time.Millisecond,
 		BgPx:        bgPx,
 		OnFinish: func(ctx gp.SceneObjectContext) {
 			// The size of the play scene stays the same, also if the size of the terminal changes.
@@ -90,38 +93,146 @@ func newTitleScene(snd *audio) (*titleScene, error) {
 			ctx.SwitchScene(play.ID())
 		},
 	})
-
-	s.BaseScene = gp.NewScene("title", gp.Dim{}, bgPx,
-		gp.NewCenteredImageSprite(logo.TrimBg(), gp.CenterBoth, gp.SpriteOptions{
-			ID:      "logo",
-			Z:       logoZ,
-			Shaders: []gp.Shader{s.eyes},
-		}),
-		gp.NewOffScreenSprite("", []gp.Shader{s.slideIn, s.stars, s.fadeOut}),
+	s.objs = []gp.SceneObject{
+		gp.NewUpdateSprite(s.update),
+		gp.NewCanvasSprite("screen", s.draw, nil),
+		s.fx.newSprite(),
+		gp.NewOffScreenSprite("", []gp.Shader{s.light, &waveShader{fx: s.fx}, s.fadeIn, s.fadeOut}),
 		newQuitSprite(),
 		gp.NewKeySprite(func(gp.SceneObjectContext) { s.toggleAudio() }, gp.KeyCtrlA),
-		gp.NewKeySprite(func(gp.SceneObjectContext) {
-			if !s.fadeOut.IsActive() {
-				s.fadeOut.Start()
-			}
-		}, gp.KeyEnter),
-	)
-	return s, nil
+		gp.NewKeySprite(func(ctx gp.SceneObjectContext) { s.start(ctx.Canvas()) }, gp.KeyEnter),
+	}
+	s.BaseScene = gp.NewScene("title", gp.Dim{}, bgPx, s.objs...)
+	return s
+}
+
+// start blows up the logo and starts a round.
+func (s *titleScene) start(c *gp.Canvas) {
+	if s.isGone {
+		return
+	}
+	s.isGone = true
+	s.fadeOut.Start()
+	r := s.logoRect(c)
+	cx, cy := float32(r.X)+float32(r.Width())/2, float32(r.Y)+float32(r.Height())/2
+	for x, y := range s.logo.Rect().Points() {
+		if px := s.logo.Pixel(x, y); px.IsXRay() || px.Char == ' ' {
+			continue
+		}
+		px, py := float32(r.X+x)+0.5, float32(r.Y+y)+0.5
+		s.fx.add(particle{
+			x: px, y: py, vx: (px-cx)*0.03 + random(-0.4, 0.4), vy: (py-cy)*0.08 + random(-0.4, 0.2), gravity: 0.03,
+			life: int(random(12, 26)), chars: "#@*+.", colors: logoColors, z: fxZ,
+		})
+	}
+	s.fx.flash(cx, cy, 70, toRGB(yamColor), 14)
+	s.fx.wave(cx, cy, 90, toRGB(yamColor), 3, 18)
+}
+
+func (s *titleScene) logoRect(c *gp.Canvas) gp.Rect {
+	return gp.NewRect((c.Width()-s.logo.Width())/2, max((c.Height()-titleH)/2, 1), s.logo.Dim())
+}
+
+// panelRect returns the area of the text below the logo.
+func (s *titleScene) panelRect(c *gp.Canvas) gp.Rect {
+	y := s.logoRect(c).YMax() + 2
+	return gp.NewRect((c.Width()-titlePanelW)/2, y, gp.MustDim(titlePanelW, titleH-s.logo.Height()-1))
+}
+
+func (s *titleScene) update(ctx gp.SceneObjectContext) {
+	c := ctx.Canvas()
+	s.age++
+	s.fx.update()
+	if s.demo == nil || s.demo.field != c.Rect() {
+		s.demo = newDemo(c.Rect(), []gp.Rect{s.logoRect(c), s.panelRect(c)}, s.fx)
+	}
+	s.demo.update()
+	if r := s.logoRect(c); !s.isGone && s.age > 40 && chance(0.12) {
+		s.fx.sparkle(float32(r.X)+random(0, float32(r.Width())), float32(r.Y)+random(0, float32(r.Height())),
+			[]gp.Color{white, lampColor, yamColor}, fxZ)
+	}
+}
+
+func (s *titleScene) draw(ctx gp.SceneObjectContext) {
+	c := ctx.Canvas()
+	s.demo.draw(c)
+	panel := s.panelRect(c)
+	for x, y := range panel.Points() {
+		if c.Rect().Contains(x, y) {
+			c.DrawPixel(gp.NewPixelBg(' ', dialogColor, dialogColor), x, y, hudZ)
+		}
+	}
+	if !s.isGone {
+		drawLogo(c, s.logo, s.logoRect(c), s.age)
+	}
+	for i, line := range titleLines {
+		brightness := min(max(float32(s.age-25-3*i)/12, 0), 1)
+		if i == len(titleLines)-1 {
+			brightness *= 0.6
+		}
+		y := panel.Y + i
+		if line == "" {
+			continue
+		}
+		x0 := panel.X + 7
+		if line[0] != '[' {
+			drawCentered(c, line, y, brightness)
+			continue
+		}
+		drawKeys(line, func(i int, ch rune, fg gp.Color) {
+			c.DrawPixel(gp.NewPixel(ch, toRGB(fg).scale(brightness).color()), x0+i, y, hudZ)
+		})
+	}
+	prompt := "Press [ENTER] to start"
+	if !s.snd.on {
+		prompt += "  (sound off)"
+	}
+	drawCentered(c, prompt, panel.YMax(), 0.75+0.25*sin(float32(s.age)*0.18))
+}
+
+// drawLogo draws a title that appears as if a snake crawls through its rows. Then a glint runs over it now
+// and then. The shadows of the letters are the characters of the font that aren't full blocks.
+func drawLogo(c *gp.Canvas, img *gp.Image, r gp.Rect, age int) {
+	w := img.Width()
+	for x, y := range img.Rect().Points() {
+		px := img.Pixel(x, y)
+		pos := y*w + x
+		if y%2 == 1 {
+			pos = y*w + w - 1 - x
+		}
+		behind := age*logoSpeed - pos // How far the head of the snake is away.
+		if behind < 0 {
+			continue
+		}
+		if behind < 14 && age*logoSpeed < w*img.Height()+14 {
+			color := mix(headColor, bodyColors[1], float32(behind)/14)
+			c.DrawPixel(gp.NewPixelBg('▀', mix(color, white, 0.2), color), r.X+x, r.Y+y, logoZ)
+			continue
+		}
+		if px.IsXRay() || px.Char == ' ' {
+			continue
+		}
+		fg := gradient(logoColors, float32(y)/float32(img.Height()-1))
+		if px.Char != '█' {
+			fg = mix(fg, blueBlack, 0.55)
+		}
+		if pos := (age*3 - x - 2*y) % 260; pos >= 0 && pos < 7 {
+			fg = mix(fg, white, 0.8)
+		}
+		c.DrawPixel(gp.NewPixel(px.Char, mix(white, fg, float32(behind-14)/120)), r.X+x, r.Y+y, logoZ)
+	}
 }
 
 func (s *titleScene) OnActivate() {
-	s.slideIn.Start()
-	s.stars.Start()
+	s.age, s.isGone = 0, false
+	s.fx.clear()
+	s.fadeIn.Start()
 	if s.snd.on {
 		s.startMusic()
 	}
 }
 
-func (s *titleScene) OnDeactivate() {
-	s.stars.Stop()
-	s.eyes.Stop()
-	s.stopMusic()
-}
+func (s *titleScene) OnDeactivate() { s.stopMusic() }
 
 func (s *titleScene) startMusic() { s.snd.intro.Loop(2 * time.Second) }
 func (s *titleScene) stopMusic()  { s.snd.intro.Stop(400 * time.Millisecond) }

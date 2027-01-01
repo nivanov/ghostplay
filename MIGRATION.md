@@ -262,8 +262,8 @@ Public functions that are left out for now are "To port" entries in the notes be
 | 204 | `games/bird/CPBirdGame.scala` | `games/bird/main.go` | done |  |
 | 205 | `games/macarena/CPMacarenaGame.scala` | `games/macarena/main.go` | done |  |
 | 206 | `games/pong/CPPongTitleScene.scala` | `games/pong/pong_title_scene.go` | done |  |
-| 207 | `games/pong/shaders/CPPongBallBoostShader.scala` | `games/pong/pong_ball_boost_shader.go` | done |  |
-| 208 | `games/pong/shaders/CPPongPaddleShader.scala` | `games/pong/pong_paddle_shader.go` | done |  |
+| 207 | `games/pong/shaders/CPPongBallBoostShader.scala` | `games/pong/court.go` | replaced | `drawBall`, see the new looks below |
+| 208 | `games/pong/shaders/CPPongPaddleShader.scala` | `games/pong/court.go` | replaced | `drawPaddle`, see the new looks below |
 | 209 | `games/pong/CPPongPlayScene.scala` | `games/pong/pong_play_scene.go` | done |  |
 | 210 | `games/pong/CPPongGame.scala` | `games/pong/main.go` | done |  |
 | 211 | `games/snake/CPSnakePlayScene.scala` | `games/snake/snake_play_scene.go` | done |  |
@@ -1114,17 +1114,24 @@ Added on 2027-01-01 for games that need held keys, such as shooters and platform
 - It is a package, `palette`, and each game that needs it has its own copy in its folder, because `games/` has only games. `CS` is `Colors()`, which returns a new slice.
 - There is no Scala test.
 
+### New looks of Snake, Pong and Bird
+
+- On 2027-01-01 the user decided that these games should look as good as the large ones. Rules, keys, speeds, collisions and the size of the fields are still the ones of Scala. Everything that is only there to be looked at is new, and has no Scala file: `colors.go`, `light.go`, `effects.go`, `dialog.go` and the drawing in `garden.go`, `demo.go`, `court.go`, `world.go` and `art.go`.
+- The title screens are drawn by code, with a demo that plays by itself. `snake_logo.xp`, `pong_logo.xp` and `bird_logo.xp` are deleted, because nothing uses them.
+- The confetti, the falling stars, the sparkling windows and the shaders for the ball, the paddles and the eyes of the snake are replaced by particles, lights and waves.
+- The dialog at the end of a round appears after the effects, up to 2 seconds later. In Snake and Pong, Space already works before.
+- Bird has a best score, which is not saved, and medals. Both are only in the dialog.
+
 ### CPSnakeGame, CPSnakeTitleScene, CPSnakePlayScene
 
 - `audioOn` and the sounds are in the `audio` struct, which both scenes use. All sounds are loaded before the game starts. In Scala the play scene loads its sounds each time it is created.
 - The snake and the first yam are created with the scene, whose size is fixed. In Scala this is done in the first `update`. The code that resets a scene on activation is left out, because there is a new play scene for each round.
 - The game needs a terminal of at least 80x24. Scala has no minimum, and throws in a very small terminal.
-- The line `[CTRL+L]  Log Console` is left out of the dialogs, because `CPGuiLog` is not ported. It is still on the title screen, because it is a part of `snake_logo.xp`. `FPD Overlay` is corrected to `FPS Overlay`.
+- The line `[CTRL+L]  Log Console` is left out, because `CPGuiLog` is not ported. `FPD Overlay` is corrected to `FPS Overlay`.
 - Ctrl-C also exits, see CPCanvasExample.
-- The confetti emitter gets 11 particles per frame, see CPConfettiEmitter.
 - Bugs in Scala that are fixed here:
   - After the 100th yam the player sees `YOU LOST` and hears the sound for it. In Go it is `YOU WON` with its own sound.
-  - All bubbles have the same ID, so the game throws if the snake eats two yams within a second. In Go the IDs are random.
+  - All bubbles have the same ID, so the game throws if the snake eats two yams within a second. In Go a yelp is not a scene object.
   - Each press of Space at the end starts the fade-out again, so it never ends while the key is held down. In Go only the first one counts.
 - As in Scala, a yam can appear on the snake, and two quick turns can make the snake bite itself.
 - There is no Scala test.
@@ -1133,15 +1140,12 @@ Added on 2027-01-01 for games that need held keys, such as shooters and platform
 
 - `audioOn` and the sounds are in the `audio` struct, which both scenes use, as in the snake game.
 - The state is in `playScene`, `paddle` and `ball`. Both paddles have the same type, with a different `move` function. As in Scala there is only one play scene, and it starts over in `OnActivate`.
-- `ballBoostShader` is a type with a field `active` instead of a global object with `start` and `stop`. `stop` of `CPPongPaddleShader` is left out, because only the shader uses it.
-- The game needs a terminal of at least 80x24. Scala has no minimum. As in Scala, the title screen is cut off if there are fewer than 37 rows.
+- The game needs a terminal of at least 80x24. Scala has no minimum.
 - As in Scala, the ball and the computer are a little slower on Windows. This was not tested.
-- The line `[CTRL+L]  Log Console` is left out of the dialogs, because `CPGuiLog` is not ported. It is still on the title screen, because it is a part of `pong_logo.xp`.
+- The line `[CTRL+L]  Log Console` is left out, because `CPGuiLog` is not ported.
 - Ctrl-C also exits, see CPCanvasExample.
-- The confetti emitters get 11 particles per frame, see CPConfettiEmitter. The light of the ball has a `Skip`, see CPFlashlightShader.
 - Bugs in Scala that are fixed here:
   - A ball that is still outside the top or bottom on the frame after a bounce turns around again, so it can get stuck at the wall. This can happen after a paddle hits the ball in a corner. In Go it bounces only if it moves outward.
-  - The background of the title screen sparkles only the first time, because the shader is stopped and never started again.
   - Each press of Enter on the title screen starts the slide-out again, so it never ends while the key is held down. In Go only the first one counts.
   - The position of the computer's score is calculated with the height of the image instead of its width.
   - Turning the sound off doesn't stop the sounds for a boost and a missed ball.
@@ -1247,14 +1251,13 @@ Added on 2027-01-01 for games that need held keys, such as shooters and platform
 
 - `audioOn` and the sounds are in the `audio` struct, which both scenes use, as in the snake game.
 - `initDim` is left out, see CPGameInfo. The game needs a terminal of at least 120x40, as in Scala.
-- The buildings are drawn in the render function of a `CanvasSprite`, and in Scala in `update`. They end above the grass, because they would cover it otherwise.
+- The buildings are drawn in the render function of a `CanvasSprite`, and in Scala in `update`.
 - The sounds of a crash end on another goroutine. It only sets a flag, and the dialog appears in the next `Update` of the bird.
 - The private field `speed` is left out, because nothing reads it.
 - The line `[CTRL+L]  Log Console` is left out of the dialog, because `CPGuiLog` is not ported. `FPD Overlay` is corrected to `FPS Overlay`.
 - Ctrl-C also exits, see CPCanvasExample.
-- The confetti emitter gets 11 particles per frame, see CPConfettiEmitter.
-- Bug in Scala that is fixed here: if the sound is off, the dialog never appears after a crash, so the player can't restart. In Go it appears on the next frame.
-- As in Scala, `pipeWidth` grows to 13 with the score, but pipes are always drawn 5 wide. It only changes how far in front of the pipe the bird is put after a crash.
+- Bug in Scala that is fixed here: if the sound is off, the dialog never appears after a crash, so the player can't restart. In Go it appears when the bird has fallen down.
+- As in Scala, `pipeWidth` grows to 13 with the score, but pipes are always drawn with the same width. It only changes how far in front of the pipe the bird is put after a crash.
 - There is no Scala test.
 
 ### CPMacarenaGame

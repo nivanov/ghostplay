@@ -21,13 +21,11 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
 	"time"
-	"unicode"
 
 	gp "github.com/nivanov/ghostplay"
-	"github.com/nivanov/ghostplay/games/snake/palette"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
-	"github.com/nivanov/ghostplay/prefabs/particles"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -50,81 +48,61 @@ const (
 	speedUp   = 0.002 // For each yam.
 )
 
-var (
-	borderPx = gp.NewPixelBg(' ', palette.C1, palette.C1)
-	scorePx  = gp.NewPixelBg(' ', palette.C2, palette.C2)
-	bodyPx   = gp.NewPixelBg(' ', palette.C3, palette.C3)
-	headPx   = gp.NewPixelBg(' ', palette.C4, palette.C4)
-
-	yelps = []string{"Yam", "Tasty", "Num", "Okay", "Nice", "Right", "Bam", "Wow", "Yep", "Yes"}
-
-	wonImg = dialogImage(`
-		|**********************************
-		|**                              **
-		|**    YOU WON :-)               **
-		|**    -----------               **
-		|**                              **
-		|**    [SPACE]   Continue        **
-		|**    [Q]       Quit            **
-		|**    [CTRL+A]  Audio On/OFF    **
-		|**    [CTRL+Q]  FPS Overlay     **
-		|**                              **
-		|**********************************
-	`)
-	lostImg = dialogImage(`
-		|**********************************
-		|**                              **
-		|**    YOU LOST :-(              **
-		|**    ------------              **
-		|**                              **
-		|**    [SPACE]   Continue        **
-		|**    [Q]       Quit            **
-		|**    [CTRL+A]  Audio On/OFF    **
-		|**    [CTRL+Q]  FPS Overlay     **
-		|**                              **
-		|**********************************
-	`)
+const (
+	burnTime    = 14 // Frames from a crash to the first explosion.
+	explodeTime = 40 // Frames in which all cells of the snake explode.
+	lostDelay   = burnTime + explodeTime + 8
+	wonDelay    = 45
 )
 
-func dialogImage(art string) *gp.Image {
-	return gp.ImageFromLines(gp.ArtLines(art), func(ch rune, _, _ int) gp.Pixel {
-		switch {
-		case ch == '*':
-			return scorePx
-		case unicode.IsLetter(ch) || ch == '/':
-			return gp.NewPixelBg(ch, palette.C4, blueBlack)
-		default:
-			return gp.NewPixelBg(ch, palette.C3, blueBlack)
-		}
-	})
+var yelps = []string{"Yam", "Tasty", "Num", "Okay", "Nice", "Right", "Bam", "Wow", "Yep", "Yes"}
+
+func endImage(title string, color gp.Color, score, size int) *gp.Image {
+	return dialogImage(title, color,
+		fmt.Sprintf("Yams      %d of %d", score, winScore),
+		fmt.Sprintf("Length    %d", size),
+		"",
+		"[Space]   Continue",
+		"[Ctrl+A]  Sound on and off",
+		"[Ctrl+Q]  FPS overlay",
+		"[Q]       Quit",
+	)
 }
 
 func scoreImage(score int) *gp.Image {
-	return fonts.ANSIRegular().Render(fmt.Sprintf("SCORE : %d", score), palette.C3).TrimBg()
+	return fonts.ANSIRegular().Render(strconv.Itoa(score), white).TrimBg()
 }
 
 // playScene is one round of the game. The title scene creates a new one for each round.
 type playScene struct {
 	*gp.BaseScene
+	objs  []gp.SceneObject
 	snd   *audio
 	score int
 	over  bool // Whether the round has ended, with a win or a loss.
 
-	snake    *snake
-	yam      *gp.AnimationSprite
-	confetti *gp.ParticleSprite
-	scoreSpr *gp.ImageSprite
-	won      *gp.CenteredImageSprite
-	lost     *gp.CenteredImageSprite
-	fadeOut  *gp.FadeOutShader
+	snake   *snake
+	yam     *yamSprite
+	fx      *effects
+	garden  *garden
+	scoreH  int // Rows of the status line.
+	digits  *gp.Image
+	yelp    *yelp // The last one. It is nil at first.
+	pop     int   // Frames for which the score still shines.
+	endAge  int   // Frames since the end of the round.
+	won     *dialogSprite
+	lost    *dialogSprite
+	fadeOut *gp.FadeOutShader
 }
 
 func newPlayScene(dim gp.Dim, snd *audio) *playScene {
 	s := &playScene{
-		snd:  snd,
-		yam:  newYam(),
-		won:  newDialog(wonImg),
-		lost: newDialog(lostImg),
+		snd:    snd,
+		yam:    newYam(),
+		fx:     newEffects(),
+		digits: scoreImage(0),
+		won:    newDialog(nil),
+		lost:   newDialog(nil),
 		fadeOut: gp.NewFadeOutShader(gp.DurationShaderOptions{
 			EntireFrame: true,
 			Duration:    500 * time.Millisecond,
@@ -132,25 +110,15 @@ func newPlayScene(dim gp.Dim, snd *audio) *playScene {
 			OnFinish:    func(ctx gp.SceneObjectContext) { ctx.DeleteAndSwitchScene("title") },
 		}),
 	}
-	s.confetti = gp.NewParticleSprite([]gp.ParticleEmitter{
-		particles.NewConfettiEmitter(func() (x, y int) { return s.yam.X(), s.yam.Y() }, 11, particles.ConfettiOptions{
-			MaxAge: 15,
-			Colors: palette.Colors(),
-			BgFg:   blueBlack,
-			Char:   func(int) rune { return gp.Rand([]rune("oO0Xx")) },
-		}),
-	}, gp.ParticleSpriteOptions{})
-	s.scoreSpr = gp.NewImageSpriteFunc(scoreImage(0), func(c *gp.Canvas) (x, y int) {
-		return (c.Width() - s.scoreSpr.Image().Width()) / 2, 0
-	}, gp.SpriteOptions{Z: 1})
-
 	// The field is inside the border, which is 2 columns wide and 1 row high. The score is above it.
-	scoreH := s.scoreSpr.Image().Height()
+	s.scoreH = s.digits.Height()
 	field := gp.RectFromPoints(
-		gp.Int2{X: 2, Y: scoreH + 1}, gp.Int2{X: dim.Width() - 3, Y: dim.Height() - 2},
+		gp.Int2{X: 2, Y: s.scoreH + 1}, gp.Int2{X: dim.Width() - 3, Y: dim.Height() - 2},
 	)
 	s.snake = newSnake(s, dim, field)
+	s.garden = newGarden(field)
 	s.dropYam()
+	light := &lightShader{fx: s.fx, ambient: rgb{0.8, 0.8, 0.86}, lamps: s.addLights}
 
 	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
@@ -158,66 +126,201 @@ func newPlayScene(dim gp.Dim, snd *audio) *playScene {
 		BgPx:        bgPx,
 		AutoStart:   true,
 	})
-	s.BaseScene = gp.NewScene("play", dim, bgPx,
-		gp.NewOffScreenSprite("", []gp.Shader{fadeIn, s.fadeOut}),
+	s.objs = []gp.SceneObject{
+		gp.NewOffScreenSprite("", []gp.Shader{light, &waveShader{fx: s.fx}, fadeIn, s.fadeOut}),
 		newQuitSprite(),
 		gp.NewKeySprite(func(gp.SceneObjectContext) { s.toggleAudio() }, gp.KeyCtrlA),
-		s.scoreSpr,
-		newBorder(scoreH),
+		gp.NewCanvasSprite("field", func(ctx gp.SceneObjectContext) { s.garden.draw(ctx.Canvas()) }, nil),
+		gp.NewCanvasSprite("border", s.drawBorder, nil),
+		gp.NewCanvasSprite("hud", s.drawHUD, nil),
 		s.snake,
 		s.yam,
-		s.confetti,
+		gp.NewCanvasSprite("yelp", func(ctx gp.SceneObjectContext) { s.yelp.draw(ctx.Canvas()) }, nil),
+		gp.NewUpdateSprite(s.animate),
+		s.fx.newSprite(),
 		s.won,
 		s.lost,
-	)
+	}
+	s.BaseScene = gp.NewScene("play", dim, bgPx, s.objs...)
 	return s
 }
 
-func newYam() *gp.AnimationSprite {
-	var imgs []*gp.Image
-	for _, art := range []string{"oO", "OO", "Oo", "oo"} {
-		imgs = append(imgs, gp.ImageFromPixels(gp.StyledString(art, palette.C1)))
-	}
-	return gp.NewAnimationSprite([]gp.Animation{
-		gp.NewFilmStrip("yam", 150*time.Millisecond, gp.LoopForward, imgs...),
-	}, "yam", gp.SpriteOptions{
-		Shaders: []gp.Shader{shaders.NewShimmerShader(shaders.ShimmerOptions{
-			Colors:    palette.Colors(),
-			KeyFrame:  7,
-			AutoStart: true,
-		})},
-	})
+// yamSprite is the yam in the field. It is as large as its image, which has no pixels.
+type yamSprite struct {
+	*gp.ImageSprite
+	field gp.Rect
+	tick  int
 }
 
-// newDialog returns a hidden sprite for the end of the round. It slides in when it is shown.
-func newDialog(img *gp.Image) *gp.CenteredImageSprite {
-	slideIn := shaders.NewSlideInShader(shaders.SlideLeftToRight, gp.DurationShaderOptions{
-		Duration:  time.Second,
-		BgPx:      bgPx,
-		Balance:   gp.SigmoidBalance,
-		AutoStart: true,
-	})
-	spr := gp.NewCenteredImageSprite(img, gp.CenterBoth, gp.SpriteOptions{
-		Z:       6,
-		Shaders: []gp.Shader{slideIn},
-	})
-	spr.SetVisible(false)
-	return spr
+func newYam() *yamSprite {
+	blank := gp.ImageFromPixels([]gp.Pixel{gp.XRayPixel, gp.XRayPixel})
+	return &yamSprite{ImageSprite: gp.NewImageSprite(blank, gp.SpriteOptions{ID: "yam", Z: yamZ})}
 }
 
-// newBorder returns a sprite with the background of the score and the border below it.
-func newBorder(scoreH int) *gp.CanvasSprite {
-	return gp.NewCanvasSprite("", func(ctx gp.SceneObjectContext) {
-		c := ctx.Canvas()
-		w, h := c.Width(), c.Height()
-		area := gp.RectFromPoints(gp.Int2{Y: scoreH}, gp.Int2{X: w - 1, Y: h - 1})
-		px := gp.SolidPixel(borderPx)
-		c.DrawRect(area, 1, px)
-		for _, x := range []int{1, w - 2} { // The sides are 2 columns wide.
-			c.DrawLine(gp.Int2{X: x, Y: scoreH}, gp.Int2{X: x, Y: h - 1}, 1, px)
+// Render implements [gp.SceneObject].
+func (y *yamSprite) Render(ctx gp.SceneObjectContext) {
+	drawYam(ctx.Canvas(), y.field, y.X(), y.Y(), y.tick)
+}
+
+// drawBorder draws the border around the field. Two lights run around it, and the part next to the head
+// of the snake is red.
+func (s *playScene) drawBorder(ctx gp.SceneObjectContext) {
+	c := ctx.Canvas()
+	w, h := c.Width(), c.Height()-s.scoreH
+	length := 2 * (w + 2*h) // In columns, like all distances here.
+	start := s.fx.tick / 2 * 3 % length
+	head := s.snake.cells[0]
+	for x, y := range gp.NewRect(0, s.scoreH, gp.MustDim(w, h)).Points() {
+		dy := y - s.scoreH
+		pos := 0 // Clockwise from the top left corner.
+		switch {
+		case dy == 0:
+			pos = x
+		case x >= w-2:
+			pos = w + 2*dy
+		case dy == h-1:
+			pos = w + 2*h + w - x
+		case x < 2:
+			pos = 2*w + 2*h + 2*(h-dy)
+		default:
+			continue
 		}
-		c.FillRect(gp.NewRect(0, 0, gp.MustDim(w, scoreH)), 1, gp.SolidPixel(scorePx))
-	}, nil)
+		color := mix(borderColor, gp.ColorBlack, 0.25*float32((x/4+dy)%2))
+		behind := (start - pos + 2*length) % (length / 2) // The lights are on opposite sides.
+		color = mix(color, yamColor, 0.9-float32(behind)/40)
+		dist := max(float32(x-head.X*2), float32(head.X*2-x)) + 2*max(float32(y-head.Y), float32(head.Y-y))
+		color = mix(color, tongueColor, 1-dist/12)
+		c.DrawPixel(gp.NewPixelBg('▀', mix(color, white, 0.22), color), x, y, borderZ)
+	}
+}
+
+// drawHUD draws the score above the field.
+func (s *playScene) drawHUD(ctx gp.SceneObjectContext) {
+	c := ctx.Canvas()
+	w := c.Width()
+	for x, y := range gp.NewRect(0, 0, gp.MustDim(w, s.scoreH)).Points() {
+		bg := mix(mix(dialogColor, bodyColors[1], 0.16), dialogColor, float32(y)/float32(s.scoreH))
+		c.DrawPixel(gp.NewPixelBg(' ', bg, bg), x, y, hudZ)
+	}
+	x0 := (w - s.digits.Width()) / 2
+	for x, y := range s.digits.Rect().Points() {
+		if px := s.digits.Pixel(x, y); !px.IsXRay() && px.Char != ' ' {
+			fg := mix(gradient(logoColors, float32(y)/float32(s.scoreH)), white, float32(s.pop)/popTime)
+			c.DrawPixel(gp.NewPixel(px.Char, fg), x0+x, y, hudZ)
+		}
+	}
+	text := func(str string, fg gp.Color, x, y int) { c.DrawPixels(gp.StyledString(str, fg), x, y, hudZ) }
+	text("LENGTH", dimColor, 3, 1)
+	text(strconv.Itoa(len(s.snake.cells)), textColor, 11, 1)
+	text("SPEED", dimColor, 3, 3)
+	text(fmt.Sprintf("x%.2f", s.snake.speed/initSpeed), textColor, 11, 3)
+
+	right := w - 3 - barW
+	text("YAMS", dimColor, right, 1)
+	goal := fmt.Sprintf("%d / %d", s.score, winScore)
+	text(goal, textColor, right+barW-len(goal), 1)
+	part := float32(s.score) / winScore * barW
+	for i := range barW {
+		color := mix(dialogColor, white, 0.14)
+		if float32(i) < part {
+			color = gradient(logoColors[1:], float32(i)/barW)
+			if (s.fx.tick/2-i)%30 == 0 {
+				color = mix(color, white, 0.6)
+			}
+		}
+		c.DrawPixel(gp.NewPixel('▄', color), right+i, 2, hudZ)
+		c.DrawPixel(gp.NewPixel('▀', mix(color, gp.ColorBlack, 0.25)), right+i, 3, hudZ)
+	}
+}
+
+const (
+	barW    = 20
+	popTime = 14 // In frames.
+)
+
+// yelp is a word that flies up where the snake has eaten a yam.
+type yelp struct {
+	img  *gp.Image
+	x, y float32
+	age  int
+}
+
+const yelpTime = 32 // In frames.
+
+// newYelp returns a random one that fits into the field.
+func newYelp(x, y int, field gp.Rect) *yelp {
+	img := fonts.Chunky().Render(gp.Rand(yelps)+"!", gp.Rand(yelpColors)).TrimBg()
+	return &yelp{
+		img: img,
+		x:   float32(max(min(x-img.Width()/2, field.XMax()-img.Width()), field.X+1)),
+		y:   float32(min(y-img.Height()-1, field.YMax()-img.Height())),
+	}
+}
+
+func (y *yelp) update() {
+	if y != nil {
+		y.age++
+		y.y -= 0.35 * (1 - float32(y.age)/yelpTime)
+	}
+}
+
+// draw lets the color fade into whatever is behind the word.
+func (y *yelp) draw(c *gp.Canvas) {
+	if y == nil || y.age >= yelpTime {
+		return
+	}
+	part := float32(y.age) / yelpTime
+	for dx, dy := range y.img.Rect().Points() {
+		px, x, y := y.img.Pixel(dx, dy), floor(y.x)+dx, floor(y.y)+dy
+		if px.IsXRay() || px.Char == ' ' || !c.Rect().Contains(x, y) {
+			continue
+		}
+		bg, _ := c.ZPixel(x, y).Px.Bg()
+		c.DrawPixel(px.WithFg(mix(mix(px.Fg, white, 1-4*part), bg, part*part)), x, y, fxZ)
+	}
+}
+
+// animate moves everything that is only there to be looked at.
+func (s *playScene) animate(gp.SceneObjectContext) {
+	s.fx.update()
+	s.yam.tick++
+	s.yelp.update()
+	s.pop = max(s.pop-1, 0)
+	sn := s.snake
+	if !s.over {
+		s.garden.update(sn.cells)
+		sn.yams.update(len(sn.cells))
+		return
+	}
+	s.garden.update(nil)
+	s.endAge++
+	if !sn.dead {
+		if s.endAge%16 == 1 {
+			f := sn.field
+			s.fx.firework(random(float32(f.X+4), float32(f.XMax()-4)), float32(f.YMax()))
+		}
+		if s.endAge == wonDelay {
+			s.won.show()
+		}
+		return
+	}
+	n := len(sn.cells)
+	for target := (s.endAge - burnTime) * n / explodeTime; sn.gone < min(target, n); sn.gone++ {
+		explodeCell(s.fx, sn.cells[sn.gone], gradient(bodyColors, float32(sn.gone)/float32(n)))
+		s.fx.shake = max(s.fx.shake, 2)
+	}
+	if s.endAge == lostDelay {
+		s.lost.show()
+	}
+}
+
+func (s *playScene) addLights(m *lightMap) {
+	if s.snake.gone == 0 {
+		headLight(m, s.snake.cells[0])
+	}
+	if s.yam.IsVisible() {
+		yamLight(m, s.yam.X(), s.yam.Y(), s.yam.tick)
+	}
 }
 
 func (s *playScene) OnActivate() {
@@ -248,44 +351,40 @@ func (s *playScene) toggleAudio() {
 // dropYam moves the yam to a random position in the field.
 func (s *playScene) dropYam() {
 	f := s.snake.field
+	s.yam.field = f
 	s.yam.SetXY(gp.RandInt(f.X, f.XMax()-2), gp.RandInt(f.Y, f.YMax()))
+	growEffects(s.fx, s.yam.X(), s.yam.Y())
 }
 
 // eatYam adds a point. It returns false if this was the last yam.
-func (s *playScene) eatYam(ctx gp.SceneObjectContext) bool {
+func (s *playScene) eatYam() bool {
 	s.score++
-	s.scoreSpr.SetImage(scoreImage(s.score))
+	s.digits = scoreImage(s.score)
+	s.pop = popTime
+	s.snake.yams = append(s.snake.yams, 0)
+	eatEffects(s.fx, s.yam.X(), s.yam.Y())
+	if s.score%10 == 0 {
+		s.fx.firework(float32(s.yam.X()), float32(s.yam.Y()))
+	}
 	if s.snd.on {
 		s.snd.yam.Replay(0)
 	}
 
-	img := fonts.Chunky().Render(gp.Rand(yelps)+"!", gp.Rand(palette.Colors()))
-	c := ctx.Canvas()
-	ctx.AddObject(gp.NewBubbleSprite(img, gp.BubbleOptions{
-		DY:       func(gp.SceneObjectContext) float32 { return -0.3 },
-		BgPx:     bgPx,
-		Duration: time.Second,
-	}, gp.SpriteOptions{
-		// Make sure that it fits on the screen.
-		X: min(s.yam.X(), c.Width()-img.Width()-3),
-		Y: min(s.yam.Y(), c.Height()-img.Height()-2),
-	}))
+	s.yelp = newYelp(s.yam.X(), s.yam.Y(), s.snake.field)
 
 	won := s.score == winScore
 	if won {
-		s.endRound(s.won, s.snd.won)
+		s.won.img = endImage("YOU WON", leafColor, s.score, len(s.snake.cells))
+		s.endRound(s.snd.won)
 	} else {
 		s.dropYam()
 	}
-	// The confetti is at the new position of the yam.
-	s.confetti.Reset()
-	s.confetti.Resume()
 	return !won
 }
 
-func (s *playScene) endRound(dialog *gp.CenteredImageSprite, snd *gp.Sound) {
+// endRound ends the round. The dialog appears later, in animate.
+func (s *playScene) endRound(snd *gp.Sound) {
 	s.over = true
-	dialog.SetVisible(true)
 	s.yam.SetVisible(false)
 	s.snd.music.Stop(time.Second)
 	if s.snd.on {
@@ -305,6 +404,9 @@ type snake struct {
 	speed  float32
 	ateYam bool // Whether the snake grows on its next step.
 	dead   bool
+
+	yams swallowed // Only for the looks.
+	gone int       // How many cells have exploded.
 }
 
 // newSnake returns a snake in the center that moves right or down.
@@ -340,9 +442,14 @@ func (s *snake) Update(ctx gp.SceneObjectContext) {
 		}
 	case s.hasCrashed():
 		s.dead = true
-		sc.endRound(sc.lost, sc.snd.lost)
+		sc.lost.img = endImage("YOU LOST", tongueColor, sc.score, len(s.cells))
+		sc.endRound(sc.snd.lost)
+		x, y := float32(s.cells[0].X*2)+1, float32(s.cells[0].Y)+0.5
+		sc.fx.shake = 12
+		sc.fx.flash(x, y, 50, toRGB(tongueColor).scale(1.4), 16)
+		sc.fx.wave(x, y, 60, toRGB(tongueColor), 2, 20)
 	default:
-		s.move(ctx)
+		s.move()
 		s.turn(ctx)
 	}
 }
@@ -357,13 +464,13 @@ func (s *snake) hasCrashed() bool {
 	return x < s.field.X-1 || x > s.field.XMax()-1 || y < s.field.Y || y > s.field.YMax()
 }
 
-func (s *snake) move(ctx gp.SceneObjectContext) {
+func (s *snake) move() {
 	s.x += s.dx
 	s.y += s.dy
 	head, yam := s.cells[0], s.scene.yam
 	if d := yam.X() - head.X*2; yam.Y() == head.Y && -1 <= d && d <= 1 {
 		s.speed += speedUp
-		if s.scene.eatYam(ctx) {
+		if s.scene.eatYam() {
 			s.ateYam = true
 		}
 	}
@@ -404,19 +511,23 @@ func (s *snake) turn(ctx gp.SceneObjectContext) {
 	}
 }
 
+// Render implements [gp.SceneObject].
 func (s *snake) Render(ctx gp.SceneObjectContext) {
-	head, body := headPx, bodyPx
+	look := snakeLook{tick: s.scene.fx.tick, yams: s.yams, isDead: s.dead, gone: s.gone, isParty: s.scene.over && !s.dead}
+	switch {
+	case s.dx > 0:
+		look.dir.X = 1
+	case s.dx < 0:
+		look.dir.X = -1
+	case s.dy < 0:
+		look.dir.Y = -1
+	default:
+		look.dir.Y = 1
+	}
 	if s.dead {
-		head = head.WithChar('8').WithFg(gp.ColorBlack)
-		body = body.WithChar('X').WithFg(gp.ColorBlack)
+		look.tick = s.scene.endAge
 	}
-	for i, cell := range s.cells {
-		px := body
-		if i == 0 {
-			px = head
-		}
-		ctx.Canvas().DrawPixels([]gp.Pixel{px, px}, cell.X*2, cell.Y, 2)
-	}
+	drawSnake(ctx.Canvas(), s.field, s.cells, look)
 }
 
 func round(f float32) int { return int(math.Round(float64(f))) }

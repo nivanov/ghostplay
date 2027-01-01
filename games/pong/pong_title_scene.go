@@ -18,10 +18,11 @@
 package main
 
 import (
+	"math"
 	"time"
 
 	gp "github.com/nivanov/ghostplay"
-	"github.com/nivanov/ghostplay/games/pong/palette"
+	"github.com/nivanov/ghostplay/prefabs/fonts"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -38,66 +39,270 @@ import (
                         All rights reserved.
 */
 
-// titleScene shows the logo until the player presses Enter.
-type titleScene struct {
-	*gp.BaseScene
-	snd      *audio
-	slideIn  *shaders.SlideInShader
-	slideOut *shaders.SlideOutShader
-	sparkle  *shaders.SparkleShader // Sparkles the background.
+const (
+	titleH      = 18 // Rows from the logo to the last line.
+	titlePanelW = 58
+	dropTime    = 16 // Frames in which a letter of the logo falls down.
+	dropDelay   = 7  // Frames between two letters.
+)
+
+var titleLines = []string{
+	"Get 10 points to win",
+	"The ends of your paddle give the ball a boost",
+	"",
+	"[W S] or [Up Down]   Move the paddle",
+	"[Ctrl+A]             Sound on and off",
+	"[Ctrl+Q]             FPS overlay",
+	"[Q]                  Quit",
+	"",
+	"A wide and low window makes the ball faster",
 }
 
-func newTitleScene(snd *audio) (*titleScene, error) {
-	logo, err := gp.LoadImage(assets, "pong_logo.xp")
-	if err != nil {
-		return nil, err
-	}
+// demo is a game without an end on the title screen. Both paddles always reach the ball.
+type demo struct {
+	w, h    int
+	x, y    float32 // Of the ball.
+	dx, dy  float32
+	paddles [2]float32
+	aims    [2]float32 // Where on the paddles the ball arrives, in rows from their upper end.
+	hits    [2]float32 // How much they shine, from 0 to 1.
+	boosted bool
+	trail   trail
+}
 
+func newDemo(w, h int) *demo {
+	return &demo{
+		w: w, h: h, x: float32(w) / 2, y: 2, dx: -1.6, dy: 0.45, aims: [2]float32{2, 1},
+		paddles: [2]float32{float32(h) / 2, float32(h) / 2},
+	}
+}
+
+func (d *demo) update(fx *effects) {
+	speed := float32(1)
+	if d.boosted {
+		speed = boostFactor
+		boostEffects(fx, floor(d.x), floor(d.y))
+	}
+	d.x += d.dx * speed
+	d.y += d.dy * speed
+	d.trail.add(d.x, d.y)
+	yMax := float32(d.h - ballH)
+	if d.y < 0 || d.y > yMax {
+		d.y = min(max(d.y, 0), yMax)
+		d.dy = -d.dy
+		wallEffects(fx, d.x+1.5, d.y+float32(ballH)*d.y/yMax, float32(math.Copysign(1, float64(d.dy))))
+	}
+	xMax := float32(d.w - 1 - ballW)
+	for i := range d.paddles {
+		d.hits[i] = max(d.hits[i]-0.08, 0)
+		target := float32(d.h-paddleH) / 2
+		if (d.dx > 0) == (i == 1) { // The ball comes.
+			target = d.y - d.aims[i]
+		}
+		step := min(max(target-d.paddles[i], -1.3), 1.3)
+		d.paddles[i] = min(max(d.paddles[i]+step, 0), float32(d.h-paddleH))
+	}
+	if i := 0; d.x < 1 || d.x > xMax {
+		dir, color := float32(1), playerColor
+		if d.x > xMax {
+			i, dir, color = 1, -1, npcColor
+		}
+		d.x = min(max(d.x, 1), xMax)
+		d.dx = -d.dx
+		d.dy = random(0.25, 0.7) * float32(math.Copysign(1, float64(d.dy)))
+		d.boosted = d.aims[i] < 0
+		d.hits[i] = 1
+		d.aims[i] = random(0, 3)
+		if chance(0.3) {
+			d.aims[i] = -0.8
+		}
+		hitEffects(fx, d.x+1.5, d.y+1, dir, color, d.boosted)
+	}
+}
+
+func (d *demo) draw(c *gp.Canvas, tick int) {
+	drawCourt(c, tick)
+	d.trail.draw(c, d.boosted)
+	drawPaddle(c, 0, floor(d.paddles[0]+0.5), playerColor, d.hits[0])
+	drawPaddle(c, d.w-1, floor(d.paddles[1]+0.5), npcColor, d.hits[1])
+	drawBall(c, floor(d.x+0.5), floor(d.y+0.5), d.boosted, tick)
+}
+
+func (d *demo) addLights(m *lightMap) {
+	ballLight(m, floor(d.x), floor(d.y), d.boosted)
+	paddleLight(m, 0, floor(d.paddles[0]), playerColor, d.hits[0])
+	paddleLight(m, d.w-1, floor(d.paddles[1]), npcColor, d.hits[1])
+}
+
+// titleScene shows the logo until the player presses Enter. Two computers play behind it, and the ball
+// lights it up.
+type titleScene struct {
+	*gp.BaseScene
+	objs     []gp.SceneObject
+	snd      *audio
+	letters  []*gp.Image
+	logoW    int
+	fx       *effects
+	demo     *demo // It is nil until the size of the screen is known.
+	age      int   // Frames since the scene was shown.
+	fadeIn   *shaders.FadeInShader
+	slideOut *shaders.SlideOutShader
+}
+
+func newTitleScene(snd *audio) *titleScene {
 	s := &titleScene{
 		snd: snd,
-		slideIn: shaders.NewSlideInShader(shaders.SlideCentrifugal, gp.DurationShaderOptions{
+		fx:  newEffects(),
+		fadeIn: shaders.NewFadeInShader(gp.DurationShaderOptions{
 			EntireFrame: true,
-			Duration:    3 * time.Second,
-			BgPx:        bgPx,
+			Duration:    time.Second,
+			BgPx:        bgPx.WithChar(' '),
 		}),
 		slideOut: shaders.NewSlideOutShader(shaders.SlideCentripetal, gp.DurationShaderOptions{
 			EntireFrame: true,
 			Duration:    500 * time.Millisecond,
-			BgPx:        bgPx,
+			BgPx:        bgPx.WithChar(' '),
 			OnFinish:    func(ctx gp.SceneObjectContext) { ctx.SwitchScene("play") },
 		}),
-		sparkle: shaders.NewSparkleShader(shaders.SparkleOptions{
-			EntireFrame: true,
-			Colors:      palette.Colors(),
-			Skip:        func(zpx gp.ZPixel, _, _ int) bool { return zpx.Px != bgPx },
-		}),
 	}
-	s.BaseScene = gp.NewScene("title", gp.Dim{}, bgPx,
-		gp.NewCenteredImageSprite(logo.TrimBg(), gp.CenterBoth, gp.SpriteOptions{ID: "logo"}),
-		gp.NewOffScreenSprite("", []gp.Shader{s.slideIn, s.slideOut, s.sparkle}),
+	for _, ch := range "PONG" {
+		img := fonts.ANSIShadow().Render(string(ch), white).TrimBg()
+		s.letters = append(s.letters, img)
+		s.logoW += img.Width() + 1
+	}
+	s.logoW--
+	light := &lightShader{fx: s.fx, ambient: rgb{0.7, 0.7, 0.76}, lamps: func(m *lightMap) { s.demo.addLights(m) }}
+	s.objs = []gp.SceneObject{
+		gp.NewUpdateSprite(s.update),
+		gp.NewCanvasSprite("screen", s.draw, nil),
+		s.fx.newSprite(),
+		gp.NewOffScreenSprite("", []gp.Shader{light, &waveShader{fx: s.fx}, s.fadeIn, s.slideOut}),
 		newQuitSprite(),
 		gp.NewKeySprite(func(gp.SceneObjectContext) { s.toggleAudio() }, gp.KeyCtrlA),
-		gp.NewKeySprite(func(gp.SceneObjectContext) {
+		gp.NewKeySprite(func(ctx gp.SceneObjectContext) {
 			if !s.slideOut.IsActive() {
 				s.slideOut.Start()
+				c := ctx.Canvas()
+				s.fx.wave(float32(c.Width())/2, float32(c.Height())/2, 90, toRGB(lineColor), 3, 16)
 			}
 		}, gp.KeyEnter),
-	)
-	return s, nil
+	}
+	s.BaseScene = gp.NewScene("title", gp.Dim{}, bgPx, s.objs...)
+	return s
+}
+
+func (s *titleScene) logoRect(c *gp.Canvas) gp.Rect {
+	h := s.letters[0].Height()
+	return gp.NewRect((c.Width()-s.logoW)/2, max((c.Height()-titleH)/2, 1), gp.MustDim(s.logoW, h))
+}
+
+func (s *titleScene) update(ctx gp.SceneObjectContext) {
+	c := ctx.Canvas()
+	s.age++
+	s.fx.update()
+	if s.demo == nil || s.demo.w != c.Width() || s.demo.h != c.Height() {
+		s.demo = newDemo(c.Width(), c.Height())
+	}
+	s.demo.update(s.fx)
+	r := s.logoRect(c)
+	x := r.X
+	for i, img := range s.letters {
+		if s.age == i*dropDelay+dropTime/2 { // The letter lands for the first time.
+			cx, cy := float32(x)+float32(img.Width())/2, float32(r.YMax()+1)
+			fx := s.fx
+			fx.shake = 4
+			fx.flash(cx, cy, 24, toRGB(playerColor).scale(0.8), 8)
+			fx.burst(16, 0.35, particle{
+				x: cx, y: cy, gravity: 0.01, drag: 0.05, life: 20, chars: "*+*+.",
+				colors: []gp.Color{white, playerColor, mix(playerColor, nightColor, 0.7)}, z: fxZ,
+			})
+		}
+		x += img.Width() + 1
+	}
+}
+
+func (s *titleScene) draw(ctx gp.SceneObjectContext) {
+	c := ctx.Canvas()
+	s.demo.draw(c, s.fx.tick)
+	r := s.logoRect(c)
+	s.drawLogo(c, r)
+	y0 := r.YMax() + 2
+	panel := gp.NewRect((c.Width()-titlePanelW)/2, y0, gp.MustDim(titlePanelW, titleH-r.Height()-1))
+	for x, y := range panel.Intersect(c.Rect()).Points() { // The game is dark behind the text.
+		bg := mix(bgOf(c.ZPixel(x, y).Px).color(), dialogColor, 0.8)
+		c.DrawPixel(gp.NewPixelBg(' ', bg, bg), x, y, hudZ)
+	}
+	for i, line := range titleLines {
+		if line == "" {
+			continue
+		}
+		brightness := min(max(float32(s.age-25-3*i)/12, 0), 1)
+		if i == len(titleLines)-1 {
+			brightness *= 0.6
+		}
+		if line[0] != '[' {
+			drawCentered(c, line, y0+i, brightness)
+			continue
+		}
+		drawKeys(line, func(j int, ch rune, fg gp.Color) {
+			c.DrawPixel(gp.NewPixel(ch, toRGB(fg).scale(brightness).color()), panel.X+10+j, y0+i, hudZ)
+		})
+	}
+	prompt := "Press [ENTER] to start"
+	if !s.snd.on {
+		prompt += "  (sound off)"
+	}
+	drawCentered(c, prompt, panel.YMax(), 0.75+0.25*sin(float32(s.age)*0.18))
+}
+
+// drawLogo draws the letters, which fall down one after the other and bounce like a ball. Then a glint runs
+// over them now and then. The shadows of the letters are the characters that aren't full blocks.
+func (s *titleScene) drawLogo(c *gp.Canvas, r gp.Rect) {
+	x0 := r.X
+	for i, img := range s.letters {
+		part := min(max(float32(s.age-i*dropDelay)/dropTime, 0), 1)
+		dy := floor((1 - bounce(part)) * float32(r.YMax()+1))
+		for x, y := range img.Rect().Points() {
+			px := img.Pixel(x, y)
+			if px.IsXRay() || px.Char == ' ' || part == 0 {
+				continue
+			}
+			pos := float32(x0+x-r.X) / float32(s.logoW)
+			fg := mix(gradient(logoColors, pos), white, 0.3*(1-float32(y)/float32(img.Height()-1)))
+			if px.Char != '█' {
+				fg = mix(fg, nightColor, 0.55)
+			}
+			if pos := (s.age*3 - (x0 + x - r.X) - 2*y) % 260; pos >= 0 && pos < 7 {
+				fg = mix(fg, white, 0.8)
+			}
+			c.DrawPixel(gp.NewPixel(px.Char, fg), x0+x, r.Y+y-dy, logoZ)
+		}
+		x0 += img.Width() + 1
+	}
+}
+
+// bounce returns the position from 0 to 1 of something that falls to 1 and bounces twice.
+func bounce(t float32) float32 {
+	switch {
+	case t < 0.5:
+		return 4 * t * t
+	case t < 0.8:
+		return 1 - 0.25*(1-(t-0.65)*(t-0.65)/0.0225)
+	default:
+		return 1 - 0.06*(1-(t-0.9)*(t-0.9)/0.01)
+	}
 }
 
 func (s *titleScene) OnActivate() {
-	s.slideIn.Start()
-	s.sparkle.Start()
+	s.age = 0
+	s.fx.clear()
+	s.fadeIn.Start()
 	if s.snd.on {
 		s.startMusic()
 	}
 }
 
-func (s *titleScene) OnDeactivate() {
-	s.sparkle.Stop()
-	s.stopMusic()
-}
+func (s *titleScene) OnDeactivate() { s.stopMusic() }
 
 func (s *titleScene) startMusic() { s.snd.intro.Loop(2 * time.Second) }
 func (s *titleScene) stopMusic()  { s.snd.intro.Stop(400 * time.Millisecond) }

@@ -17,7 +17,7 @@
 
 // Command pong is the classic pong game against the computer. The first one with 10 points wins. If
 // you hit the ball with the edge of your paddle, it gets a boost. Run it in a terminal of at least
-// 80x24. To see the whole title screen, it needs 37 rows:
+// 80x24:
 //
 //	go run ./games/pong
 //
@@ -49,10 +49,8 @@ import (
                         All rights reserved.
 */
 
-//go:embed sounds/*.wav *.xp
+//go:embed sounds/*.wav
 var assets embed.FS
-
-var bgPx = gp.NewPixelBg('.', gp.ColorGray18, gp.NewColor(0, 0, 15))
 
 func main() {
 	if err := run(); err != nil {
@@ -66,10 +64,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	title, err := newTitleScene(snd)
-	if err != nil {
-		return err
-	}
+	title := newTitleScene(snd)
 
 	info := gp.NewGameInfo("Ascii Pong")
 	info.MinDim = gp.MustDim(80, 24)

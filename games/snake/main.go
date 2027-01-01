@@ -47,13 +47,8 @@ import (
                         All rights reserved.
 */
 
-//go:embed sounds/*.wav *.xp
+//go:embed sounds/*.wav
 var assets embed.FS
-
-var (
-	blueBlack = gp.NewColor(0, 0, 15)
-	bgPx      = gp.NewPixelBg(' ', blueBlack, blueBlack)
-)
 
 func main() {
 	if err := run(); err != nil {
@@ -67,10 +62,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	title, err := newTitleScene(snd)
-	if err != nil {
-		return err
-	}
+	title := newTitleScene(snd)
 
 	info := gp.NewGameInfo("Ascii Snake")
 	info.MinDim = gp.MustDim(80, 24)

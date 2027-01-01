@@ -165,10 +165,10 @@ func TestBallBouncesOffPaddles(t *testing.T) {
 				if right := math.Cos(float64(s.ball.angle)*math.Pi/180) > 0; right != wantRight {
 					t.Errorf("angle = %d after the bounce", s.ball.angle)
 				}
-				if s.ball.boost.active != tt.boost || s.boost.IsVisible() != tt.boost {
-					t.Errorf("boost = %t, want %t", s.ball.boost.active, tt.boost)
+				if s.ball.isBoosted != tt.boost || s.boost.IsVisible() != tt.boost {
+					t.Errorf("boost = %t, want %t", s.ball.isBoosted, tt.boost)
 				}
-				if !p.flash.active {
+				if p.hit == 0 {
 					t.Error("the paddle should flash")
 				}
 			}
@@ -237,7 +237,10 @@ func TestGameOver(t *testing.T) {
 		}
 		p.score = winScore - 1
 		s.addPoint(p)
-		s.control(ctx)
+		for range endDelay {
+			s.control(ctx)
+			s.animate(ctx)
+		}
 		if !s.over || s.won.IsVisible() != playerWins || s.lost.IsVisible() == playerWins || s.serve.IsVisible() {
 			t.Errorf("over = %t, won = %t, lost = %t, serve = %t",
 				s.over, s.won.IsVisible(), s.lost.IsVisible(), s.serve.IsVisible())
@@ -255,28 +258,22 @@ func TestGameOver(t *testing.T) {
 	}
 }
 
-func TestPaddleShader(t *testing.T) {
+func TestPaddleShines(t *testing.T) {
 	s, ctx := newTestScene(t)
 	bg := func() gp.Color {
 		s.player.Render(ctx)
-		s.player.flash.Render(ctx, s.player.Rect(), true)
 		c, _ := ctx.canvas.ZPixel(s.player.X(), s.player.Y()).Px.Bg()
 		return c
 	}
 	normal := bg()
-	s.player.flash.start(ctx)
+	s.player.hit = hitTime
 	if bg() == normal {
 		t.Error("the paddle should have another color")
 	}
-	ctx.now = ctx.now.Add(300 * time.Millisecond)
-	s.player.Render(ctx)
-	if bg() != normal || s.player.flash.active {
-		t.Error("the flash should be over")
+	for range hitTime {
+		s.animate(ctx)
 	}
-}
-
-func TestNewTitleScene(t *testing.T) {
-	if _, err := newTitleScene(&audio{}); err != nil {
-		t.Error(err)
+	if bg() != normal {
+		t.Error("the paddle should have its normal color again")
 	}
 }

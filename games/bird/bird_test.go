@@ -81,11 +81,7 @@ func newTestScene(t *testing.T) (*gameScene, *testContext) {
 		t.Fatal(err)
 	}
 	snd.on = false
-	s, err := newGameScene(snd)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return s, &testContext{canvas: gp.NewCanvas(gp.MustDim(120, 40), gameBgPx)}
+	return newGameScene(snd), &testContext{canvas: gp.NewCanvas(gp.MustDim(120, 40), gameBgPx)}
 }
 
 func TestFlying(t *testing.T) {
@@ -141,8 +137,15 @@ func TestLostWithoutAudio(t *testing.T) {
 	s, ctx := newTestScene(t)
 	s.kill(0, false)
 	s.bird.Update(ctx)
+	if s.lostSpr.IsVisible() {
+		t.Error("the bird should fall down before the dialog appears")
+	}
+	for range crashTime {
+		s.animate(ctx)
+	}
+	s.bird.Update(ctx)
 	if !s.lostSpr.IsVisible() || s.bird.IsVisible() {
-		t.Error("the dialog should replace the bird on the frame after a crash")
+		t.Error("the dialog should replace the bird")
 	}
 }
 
@@ -150,15 +153,15 @@ func TestSpawnAndRestart(t *testing.T) {
 	s, ctx := newTestScene(t)
 	s.bird.Update(ctx)
 	count := func(tag string) int { return len(ctx.ObjectsWithAnyTag(tag)) }
-	if b, g, p := count("building"), count("grass"), count("pipe"); b != 23 || g != 26 || p != 5 {
-		t.Fatalf("buildings = %d, grass = %d, pipes = %d", b, g, p)
+	if b, p := count("building"), count("pipe"); b != 23 || p != 5 {
+		t.Fatalf("buildings = %d, pipes = %d", b, p)
 	}
 
 	s.dead, s.score = true, 7
 	s.showLost()
 	ctx.key = gp.KeyEnter
 	s.lostSpr.Update(ctx)
-	if ctx.deleted != 23+26+5 || s.score != 0 || s.lostSpr.IsVisible() || !s.bird.IsVisible() || !s.dead {
+	if ctx.deleted != 23+5 || s.score != 0 || s.lostSpr.IsVisible() || !s.bird.IsVisible() || !s.dead {
 		t.Errorf("deleted = %d, score = %d, dead = %t", ctx.deleted, s.score, s.dead)
 	}
 	for _, f := range ctx.nextRuns {
@@ -200,17 +203,7 @@ func TestDifficulty(t *testing.T) {
 func TestSceneryRenders(t *testing.T) {
 	s, ctx := newTestScene(t)
 	s.newBuilding(8, 10, 3).Render(ctx)
-	if px := ctx.canvas.ZPixel(5, 32).Px; px.Tag != 1 {
+	if px := ctx.canvas.ZPixel(5, 32).Px; px.Tag != windowTag {
 		t.Errorf("no window: %v", px)
-	}
-	for range 50 {
-		s.sparkle.Render(ctx, ctx.canvas.Rect(), true)
-	}
-	s.newGrass(0, 37).Update(ctx)
-}
-
-func TestNewTitleScene(t *testing.T) {
-	if _, err := newTitleScene(&audio{}); err != nil {
-		t.Error(err)
 	}
 }
