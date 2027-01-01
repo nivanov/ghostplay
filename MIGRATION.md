@@ -1114,13 +1114,14 @@ Added on 2027-01-01 for games that need held keys, such as shooters and platform
 - It is a package, `palette`, and each game that needs it has its own copy in its folder, because `games/` has only games. `CS` is `Colors()`, which returns a new slice.
 - There is no Scala test.
 
-### New looks of Snake, Pong and Bird
+### New looks of Snake, Pong, Bird and Macarena
 
 - On 2027-01-01 the user decided that these games should look as good as the large ones. Rules, keys, speeds, collisions and the size of the fields are still the ones of Scala. Everything that is only there to be looked at is new, and has no Scala file: `colors.go`, `light.go`, `effects.go`, `dialog.go` and the drawing in `garden.go`, `demo.go`, `court.go`, `world.go` and `art.go`.
 - The title screens are drawn by code, with a demo that plays by itself. `snake_logo.xp`, `pong_logo.xp` and `bird_logo.xp` are deleted, because nothing uses them.
 - The confetti, the falling stars, the sparkling windows and the shaders for the ball, the paddles and the eyes of the snake are replaced by particles, lights and waves.
 - The dialog at the end of a round appears after the effects, up to 2 seconds later. In Snake and Pong, Space already works before.
 - Bird has a best score, which is not saved, and medals. Both are only in the dialog.
+- Macarena got the same kind of looks later on 2027-01-01. The five dances, their speed and the keys 1 to 5 are still the ones of Scala. The club in `club.go`, the letters in `title.go` and the equalizer in `music.go` are new. The text with the keys, Ctrl-A for the sound and the party when all five dance are new too.
 
 ### CPSnakeGame, CPSnakeTitleScene, CPSnakePlayScene
 
@@ -1262,7 +1263,9 @@ Added on 2027-01-01 for games that need held keys, such as shooters and platform
 
 ### CPMacarenaGame
 
-- `initDim` is left out, see CPGameInfo. The scenes are 100x23, as in Scala, and there is no minimum size of the terminal.
+- `initDim` is left out, see CPGameInfo. The scenes fill the terminal, which must be at least 100x23. In Scala they are always 100x23, and there is no minimum.
+- The title no longer uses `CPBeatShader`. Its letters hop on the beat, and get brighter with the tones of the music. The dancers stand further apart, and have colors.
+- Ctrl-A sets the volume to 0 and back, so that the lights stay in time with the music.
 - The sound is loaded before the game starts.
 - The exit code is 1 for all errors. In Scala it is 1 to 3, depending on the phase.
 - Ctrl-C also exits, see CPCanvasExample.

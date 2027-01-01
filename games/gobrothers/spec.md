@@ -13,4 +13,4 @@ Important links:
 - The game should demonstrate SOTA visual polish and be a showpiece of GhostPlay engine.
 - The game should faithfully retain original gameplay, mechanics, etc. 
 - Implementation should produce its own covers on all original audio soundtrack and sounds FX
-- The game should use Kitty Keyboard support for better high speed scrolling  experience
+- The game should use Kitty Keyboard support for better high speed scrolling experience

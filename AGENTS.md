@@ -37,7 +37,7 @@ go doc github.com/nivanov/ghostplay/prefabs/shaders            # One package.
 | `prefabs/fonts` | 277 FIGlet fonts for titles. They add about 3 MB to the program. |
 | `prefabs/images`, `prefabs/images/ani`, `prefabs/videos` | Ready-made art |
 | `examples/*` | One small program for each feature |
-| `games/snake`, `games/pong`, `games/bird` | Small games with one sprite for each thing, and with the light and effects of the large ones |
+| `games/snake`, `games/pong`, `games/bird`, `games/macarena` | Small games with one sprite for each thing, and with the light and effects of the large ones |
 | `games/{yamdigger,godash,bombergo,deepgo}` | Large games. Each has a `spec.md` with its rules, design and file list. |
 | `internal/` | Terminal, audio, layout parser. Not for games. |
 
@@ -601,6 +601,8 @@ Paths are below `games/`.
 | Falling things, liquids, fire that spreads | `godash/world.go`, `yamdigger/lava.go`, `deepgo/hazard.go` |
 | Sky with clouds and a time of the day, parallax | `bird/world.go` |
 | Ball with a tail of light | `trail` in `pong/court.go` |
+| Effects in time with the music, equalizer | `macarena/music.go`, `drawBars` in `macarena/club.go` |
+| Floor in perspective, mirror ball, reflections | `macarena/club.go` |
 | Smooth movement between cells | `offset` in `godash/cave_sprite.go` |
 | Art with 2 colored dots per character (`▀` and `▄`) | `bombergo/art.go` |
 | Textures and ragged edges from noise | `fray` in `godash/cave_sprite.go`, `hash` and `noise` in `godash/light.go` |

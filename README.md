@@ -230,7 +230,7 @@ This builds the same six archives as for Yam Digger, about 10 MB each, with all 
 </tr>
 <tr>
 <td><img src="docs/media/pong.webp" alt="Ascii Pong: two paddles, a ball with a tail of light and a boost that sets it on fire"></td>
-<td><img src="docs/media/macarena.webp" alt="ASCII Macarena: five stick figures dance below a title that flashes to the beat"></td>
+<td><img src="docs/media/macarena.webp" alt="ASCII Macarena: five stick figures dance in spotlights below a mirror ball, with an equalizer behind them"></td>
 </tr>
 <tr>
 <td align="center"><b>Pong</b><br><code>go run ./games/pong</code></td>
@@ -251,7 +251,7 @@ All of them have sound too. These are the goals and keys of all eight games:
 | Pong | Get 10 points before the computer does | <kbd>Enter</kbd> start, <kbd>Space</kbd> serve, <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd> move | 80x24 |
 | Macarena | Get everybody dancing | <kbd>1</kbd> to <kbd>5</kbd> start and stop a dancer | 100x23 |
 
-<kbd>Q</kbd> quits every game. In Bird, Snake, Pong, Yam Digger, GoDash, BomberGo and DeepGo, <kbd>Ctrl</kbd>+<kbd>A</kbd> turns the sound on and off.
+<kbd>Q</kbd> quits every game. <kbd>Ctrl</kbd>+<kbd>A</kbd> turns the sound on and off.
 
 > [!TIP]
 > Press <kbd>Ctrl</kbd>+<kbd>Q</kbd> in any game or example to see the frame rate, and <kbd>F12</kbd> to save the screen as a [REXPaint](https://www.gridsagegames.com/rexpaint/) `.xp` file.

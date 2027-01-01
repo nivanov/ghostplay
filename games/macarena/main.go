@@ -15,27 +15,23 @@
  * limitations under the License.
  */
 
-// Command macarena shows five stick figures that dance the Macarena. Run it in a terminal of at
+// Command macarena shows five stick figures that dance the Macarena in a club. Run it in a terminal of at
 // least 100x23:
 //
 //	go run ./games/macarena
 //
-// The keys 1 to 5 make a figure start and stop dancing, and Q exits.
+// The keys 1 to 5 make a figure start and stop dancing, and there is a party when all of them dance. Ctrl-A
+// turns the sound on and off, and Q exits.
 package main
 
 import (
 	"embed"
 	"fmt"
-	"math/rand/v2"
 	"os"
 	"slices"
-	"time"
 
 	gp "github.com/nivanov/ghostplay"
-	"github.com/nivanov/ghostplay/prefabs/fonts"
-	"github.com/nivanov/ghostplay/prefabs/images/ani"
 	"github.com/nivanov/ghostplay/prefabs/scenes"
-	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -53,19 +49,6 @@ import (
 
 //go:embed sounds/macarena.wav
 var assets embed.FS
-
-const (
-	frameDur = time.Second / 5 // Duration of one frame of a dance.
-	idleID   = "idle"
-	danceID  = "dance"
-)
-
-var (
-	blueBlack = gp.NewColor(0, 0, 15)
-	bgPx      = gp.NewPixelBg(' ', blueBlack, blueBlack)
-	shimmers  = slices.Concat(gp.ColorsX11Oranges, gp.ColorsX11Blues)
-	sceneDim  = gp.MustDim(100, 23)
-)
 
 func main() {
 	if err := run(); err != nil {
@@ -85,7 +68,9 @@ func run() error {
 		return err
 	}
 
-	eng, err := gp.NewEngine(gp.NewGameInfo("ASCII Macarena"))
+	info := gp.NewGameInfo("ASCII Macarena")
+	info.MinDim = gp.MustDim(100, 23)
+	eng, err := gp.NewEngine(info)
 	if err != nil {
 		return err
 	}
@@ -93,110 +78,10 @@ func run() error {
 
 	return eng.StartGame(
 		scenes.NewSlideShimmerLogoScene("logo", scenes.SlideShimmerLogoOptions{
-			Dim:       sceneDim,
 			BgPx:      bgPx,
-			Colors:    shimmers,
+			Colors:    slices.Concat(gp.ColorsX11Oranges, gp.ColorsX11Blues),
 			NextScene: dance.ID(),
 		}),
 		dance,
 	)
-}
-
-// newDanceScene returns the dance floor.
-func newDanceScene(music *gp.Sound) (*gp.BaseScene, error) {
-	const x, y = 34, 13
-
-	beat := shaders.NewBeatShader(music, shaders.BeatOptions{})
-	title := fonts.BigMoneyNE().WithFullWidth().Render("MACARENA", gp.ColorRed3A).TrimBg().
-		Skin(func(px gp.Pixel, _, _ int) gp.Pixel {
-			return px.WithFg(shimmers[rand.IntN(len(shimmers))])
-		}).Copy()
-
-	objs := []gp.SceneObject{
-		gp.NewCenteredImageSprite(title, gp.CenterHor, gp.SpriteOptions{
-			Y:       3,
-			Shaders: []gp.Shader{beat},
-		}),
-	}
-	for i, d := range []struct {
-		img  *gp.Image
-		h, y int // Height of a frame, and position of the top side.
-		key  gp.KeyboardKey
-	}{
-		{ani.Macarena1, 3, y, gp.Key1},
-		{ani.Macarena2, 3, y, gp.Key2},
-		{ani.Macarena3, 4, y - 1, gp.Key3},
-		{ani.Macarena4, 3, y, gp.Key4},
-		{ani.Macarena5, 3, y, gp.Key5},
-	} {
-		frames, err := d.img.TrimBg().Split(3, d.h)
-		if err != nil {
-			return nil, err
-		}
-		objs = append(objs, newDancer(fmt.Sprint(i+1), frames, x+7*i, d.y, d.key))
-	}
-
-	start := &starter{gp.NewOffScreenSprite("", nil), music, beat}
-	objs = append(objs,
-		gp.NewLabelSprite("[1]    [2]    [3]    [4]    [5]", gp.ColorDarkCyan,
-			gp.LabelOptions{}, gp.SpriteOptions{X: x, Y: 18}),
-		gp.NewKeySprite(
-			gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC,
-		),
-		start,
-	)
-	return gp.NewScene("danceFloor", sceneDim, bgPx, objs...), nil
-}
-
-// dancer is a stick figure that starts and stops dancing when its key is pressed.
-type dancer struct {
-	*gp.AnimationSprite
-	key gp.KeyboardKey
-}
-
-func newDancer(id string, frames []*gp.Image, x, y int, key gp.KeyboardKey) *dancer {
-	idle := frames[0].Skin(func(px gp.Pixel, _, _ int) gp.Pixel {
-		return px.WithFg(gp.ColorGray5)
-	})
-	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
-		Duration:  time.Second,
-		BgPx:      bgPx,
-		AutoStart: true,
-	})
-	return &dancer{
-		AnimationSprite: gp.NewAnimationSprite(
-			[]gp.Animation{
-				gp.NewFilmStrip(idleID, frameDur, gp.LoopForward, idle),
-				gp.NewFilmStrip(danceID, frameDur, gp.LoopForward, frames...),
-			},
-			idleID,
-			gp.SpriteOptions{ID: "spr-" + id, X: x, Y: y, Shaders: []gp.Shader{fadeIn}},
-		),
-		key: key,
-	}
-}
-
-// Update toggles between dancing and idling.
-func (d *dancer) Update(ctx gp.SceneObjectContext) {
-	d.AnimationSprite.Update(ctx)
-	if e, ok := ctx.KeyboardEvent(); ok && e.Key == d.key {
-		if d.Animation().ID() == idleID {
-			d.ChangeNow(danceID)
-		} else {
-			d.ChangeNow(idleID)
-		}
-	}
-}
-
-// starter starts the music and the beat of the title with the scene.
-type starter struct {
-	*gp.OffScreenSprite
-	music *gp.Sound
-	beat  *shaders.BeatShader
-}
-
-// OnStart implements [gp.SceneObject].
-func (s *starter) OnStart() {
-	s.music.Loop(1500 * time.Millisecond)
-	s.beat.Start()
 }
