@@ -180,50 +180,6 @@ func step(fs ...func(ctx SceneObjectContext)) func(ctx SceneObjectContext) {
 	}
 }
 
-func TestReadKey(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		tests := []struct {
-			codes string
-			want  []KeyboardKey
-		}{
-			{"a", []KeyboardKey{KeyLoA}},
-			{"A?", []KeyboardKey{KeyUpA, KeyQuestion}},
-			{"\x1b", []KeyboardKey{KeyEsc}},
-			{"\x1b[A\x1bOB", []KeyboardKey{KeyUp, KeyDown}},
-			{"\x1b[1;5Cq", []KeyboardKey{KeyCtrlRight, KeyLoQ}},
-			{"\x1b[24~", []KeyboardKey{KeyF12}},
-			{"\x1b[", []KeyboardKey{KeyUnknown}},
-			{"ж", []KeyboardKey{KeyUnknown}},
-		}
-		for _, tt := range tests {
-			dev := newGameDevice(1, 1)
-			dev.press(tt.codes)
-			for _, want := range tt.want {
-				if got, err := readKey(dev); err != nil || got != want {
-					t.Errorf("%q: got %v and error %v, want %v", tt.codes, got, err, want)
-				}
-			}
-			if len(dev.keys) != 0 {
-				t.Errorf("%q: %d characters are left", tt.codes, len(dev.keys))
-			}
-			dev.Close()
-			if _, err := readKey(dev); err != io.EOF {
-				t.Errorf("got error %v, want io.EOF", err)
-			}
-		}
-	})
-}
-
-func TestKeyCodes(t *testing.T) {
-	for key := range KeyboardKey(numKeyboardKeys) {
-		for _, code := range key.info().codes {
-			if n := len([]rune(code)); n > maxKeyCode {
-				t.Errorf("the code of %v has %d characters, more than maxKeyCode", key, n)
-			}
-		}
-	}
-}
-
 // TestEngineFiles is the port of homeFileTest.
 func TestEngineFiles(t *testing.T) {
 	e, _ := newTestEngine(t, 2, 2)

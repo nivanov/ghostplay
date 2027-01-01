@@ -258,7 +258,7 @@ All of them have sound too. These are the goals and keys of all eight games:
 
 ## Explore the examples
 
-There are 17 small programs in [`examples/`](examples). Each one is about one part of the engine, and is a good place to copy code from.
+There are 18 small programs in [`examples/`](examples). Each one is about one part of the engine, and is a good place to copy code from.
 
 <table>
 <tr>
@@ -288,7 +288,7 @@ There are 17 small programs in [`examples/`](examples). Each one is about one pa
 </table>
 
 <details>
-<summary><b>The other 11 examples</b></summary>
+<summary><b>The other 12 examples</b></summary>
 <br>
 
 | Command | What you see | Terminal size |
@@ -296,6 +296,7 @@ There are 17 small programs in [`examples/`](examples). Each one is about one pa
 | `go run ./examples/animation` | A player that walks around with synchronized step sounds | 100x40 |
 | `go run ./examples/dialog` | A yes/no question, a login form and a confirmation | 100x40 |
 | `go run ./examples/fonts` | Multi-line text and a FIGlet font with three kinds of spacing | 100x36 |
+| `go run ./examples/heldkeys` | A ship that moves while a key is held, in terminals that report key releases | 80x24 |
 | `go run ./examples/imagecarousel` | The built-in images, one at a time | 100x45 |
 | `go run ./examples/imageformats` | Images from code, REXPaint files, text files and markup | 100x42 |
 | `go run ./examples/layout` | Panels that are placed relative to each other | 100x40 |
@@ -421,6 +422,7 @@ When you want to see a whole game, start with [`games/snake`](games/snake), whic
 | **Scenes** | Scene switching, collision detection, keyboard focus, layouts and tile maps |
 | **Camera** | Scenes bigger than the screen, and a camera that follows any object |
 | **Sound** | WAV, MP3, OGG and FLAC, many at once, with fades, loops, volume, balance and speed |
+| **Keyboard** | Key presses in every terminal. Held keys and key releases are optional, in terminals with the [Kitty keyboard protocol](https://sw.kovidgoyal.net/kitty/keyboard-protocol/), such as iTerm2 and kitty |
 | **Images** | REXPaint `.xp` and `.csv`, plain text, or art in your Go code |
 | **Debugging** | A log file for each game in `~/.ghostplay`, an FPS overlay and screenshots |
 

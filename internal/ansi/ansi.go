@@ -72,6 +72,17 @@ const (
 	WindowTitleSave    = CSI + "22t"
 	WindowTitleRestore = CSI + "23t"
 
+	// Kitty keyboard protocol, see https://sw.kovidgoyal.net/kitty/keyboard-protocol/. Each screen
+	// buffer has its own stack of modes. The mode is the sum of: 1 for codes without ambiguity,
+	// 2 for repeats and releases, 4 for the key on a US keyboard, 8 for codes in place of
+	// characters, and 16 for the character that the key types.
+	KeyboardModePush  = CSI + ">31u"
+	KeyboardModePop   = CSI + "<u"
+	KeyboardModeQuery = CSI + "?u" // The terminal answers with CSI ? mode u, or not at all.
+
+	FocusEventsOn  = CSI + "?1004h" // The terminal sends CSI I and CSI O when it gets and loses the focus.
+	FocusEventsOff = CSI + "?1004l"
+
 	WindowsTermReset = Esc + "!p" // Windows only.
 )
 

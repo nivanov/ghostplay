@@ -59,9 +59,10 @@ type terminal struct {
 }
 
 // openTerminal opens the terminal of the process. The background color is for the area
-// around the camera frame, if the terminal is bigger. Call Close to restore the terminal.
-func openTerminal(bg Color) (*terminal, error) {
-	dev, err := term.Open()
+// around the camera frame, if the terminal is bigger. If keyReleases
+// is true, the terminal is asked to report key releases. Call Close to restore the terminal.
+func openTerminal(bg Color, keyReleases bool) (*terminal, error) {
+	dev, err := term.Open(keyReleases)
 	if err != nil {
 		return nil, err
 	}

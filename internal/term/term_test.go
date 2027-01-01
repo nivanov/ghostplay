@@ -52,7 +52,7 @@ func TestOpen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tm, err := Open()
+	tm, err := Open(true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +89,7 @@ func TestOpenNotTerminal(t *testing.T) {
 	}
 	defer r.Close()
 	defer w.Close()
-	if _, err := open(r, w); err == nil {
+	if _, err := open(r, w, false); err == nil {
 		t.Error("open should fail if the files are not a terminal")
 	}
 }

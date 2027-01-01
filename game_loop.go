@@ -68,6 +68,8 @@ type game struct {
 
 	kbEvent, lastKbEvent       KeyboardEvent
 	hasKbEvent, hasLastKbEvent bool
+	heldKeys                   []KeyboardKey // Keys that are down, in the order they were pressed.
+	hasKeyReleases             bool
 	focusOwner                 string // Empty if no object has the keyboard focus.
 
 	messages      map[string][]any // By ID of the receiver.
@@ -222,14 +224,11 @@ func (g *game) trackedObject() (SceneObject, bool) {
 	return sc.objects.get(id)
 }
 
-// pollKeyboard sets the keyboard event of the frame.
+// pollKeyboard sets the keyboard event of the frame and the keys that are down.
 func (g *game) pollKeyboard() {
 	var key KeyboardKey
-	pressed := g.eng.pressed.Swap(nil)
-	if pressed != nil {
-		key = *pressed
-	}
-	ok := pressed != nil
+	var ok bool
+	key, ok, g.heldKeys, g.hasKeyReleases = g.eng.keys.take()
 
 	fromInput := false
 	for _, in := range copyOf(g.eng, &g.eng.inputs) {

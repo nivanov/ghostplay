@@ -180,6 +180,27 @@ func (c *gameContext) IsKeyPressed(key KeyboardKey) bool {
 
 func (c *gameContext) ConsumeKeyboardEvent() { c.kbEvent, c.hasKbEvent = KeyboardEvent{}, false }
 
+func (c *gameContext) HasKeyReleases() bool { return c.hasKeyReleases }
+
+func (c *gameContext) IsKeyDown(key KeyboardKey) bool {
+	_, ok := c.LastKeyDown(key)
+	return ok
+}
+
+func (c *gameContext) LastKeyDown(keys ...KeyboardKey) (KeyboardKey, bool) {
+	if c.focusOwner != "" && c.focusOwner != c.ID() {
+		return KeyUnknown, false
+	}
+	for _, held := range slices.Backward(c.heldKeys) {
+		for _, key := range keys {
+			if key.withoutModifiers() == held {
+				return key, true
+			}
+		}
+	}
+	return KeyUnknown, false
+}
+
 func (c *gameContext) FocusOwner() (string, bool) { return c.focusOwner, c.focusOwner != "" }
 func (c *gameContext) IsFocusOwner() bool         { return c.focusOwner != "" && c.focusOwner == c.ID() }
 

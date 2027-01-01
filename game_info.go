@@ -48,10 +48,16 @@ type GameInfo struct {
 	// MinDim is the smallest terminal that the game can run in. In a smaller one it doesn't
 	// start. The zero value is no minimum.
 	MinDim Dim
+
+	// KeyReleases asks the terminal to report when keys are released, so that the game can use
+	// [SceneObjectContext.IsKeyDown] and [SceneObjectContext.LastKeyDown]. Not all terminals can
+	// do it, so the game also needs controls for the others. See
+	// [SceneObjectContext.HasKeyReleases].
+	KeyReleases bool
 }
 
 // NewGameInfo returns a game with the given name, version 1.0.0, the color [ColorDfltBg]
-// and no minimum dimension.
+// no minimum dimension and no key releases.
 func NewGameInfo(name string) GameInfo {
 	return GameInfo{Name: name, Version: "1.0.0", TermBg: ColorDfltBg}
 }

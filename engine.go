@@ -27,8 +27,6 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
-
-	"github.com/nivanov/ghostplay/internal/term"
 )
 
 /*
@@ -86,7 +84,7 @@ type Engine struct {
 	log  *Log
 	home string // Folder of the game.
 
-	pressed atomic.Pointer[KeyboardKey] // Last key since the previous frame, or nil.
+	keys    keyState
 	exited  atomic.Bool
 	showFPS atomic.Bool
 	ctrlFPS atomic.Bool
@@ -122,7 +120,7 @@ func NewEngine(info GameInfo) (*Engine, error) {
 	if err != nil {
 		return nil, err
 	}
-	t, err := openTerminal(info.TermBg)
+	t, err := openTerminal(info.TermBg, info.KeyReleases)
 	if err != nil {
 		return nil, err
 	}
@@ -389,61 +387,13 @@ func (e *Engine) setTitle(dim Dim) error {
 // readKeys reads the keyboard until the terminal is closed.
 func (e *Engine) readKeys() {
 	for {
-		key, err := readKey(e.term)
+		evt, err := readKey(e.term)
 		if err != nil {
 			if !errors.Is(err, io.EOF) {
 				e.log.Errorf("Can't read the keyboard: %v", err)
 			}
 			return
 		}
-		e.pressed.Store(&key)
+		e.keys.handle(evt)
 	}
-}
-
-// keyCodeTimeout is how long to wait for the next character of a key with several characters.
-// They are sent together, so a longer pause after an escape means that Esc was pressed.
-const keyCodeTimeout = 10 * time.Millisecond
-
-const maxKeyCode = 6 // Characters in the longest code, such as "\x1b[1;5A".
-
-var keysByCode = newKeysByCode()
-
-func newKeysByCode() map[string]KeyboardKey {
-	m := map[string]KeyboardKey{}
-	for key := range KeyboardKey(numKeyboardKeys) {
-		for _, code := range key.info().codes {
-			m[code] = key
-		}
-	}
-	return m
-}
-
-// readKey waits for a key press. It returns [KeyUnknown] for a key that is not in the list.
-func readKey(dev terminalDevice) (KeyboardKey, error) {
-	const esc = '\x1b'
-	ch, err := dev.ReadChar(0)
-	if err != nil {
-		return KeyUnknown, err
-	}
-	if ch != esc {
-		return keysByCode[string(ch)], nil
-	}
-	code := []rune{esc}
-	for len(code) < maxKeyCode {
-		ch, err := dev.ReadChar(keyCodeTimeout)
-		if errors.Is(err, term.ErrTimeout) {
-			break
-		}
-		if err != nil {
-			return KeyUnknown, err
-		}
-		code = append(code, ch)
-		if key, ok := keysByCode[string(code)]; ok {
-			return key, nil
-		}
-	}
-	if len(code) == 1 {
-		return KeyEsc, nil
-	}
-	return KeyUnknown, nil
 }

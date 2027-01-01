@@ -759,7 +759,7 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 ### CPEngine
 
 - `CPEngine` is a singleton in Scala. In Go it is a struct, created with `NewEngine(info)`. A process can have only one, because there is one terminal and one log file.
-- `engine.go` has the public API and the keyboard reader, `game_loop.go` the loop (`gameLoop`), and `game_context.go` the `SceneObjectContext`.
+- `engine.go` has the public API, `keyboard_reader.go` the keyboard reader, `game_loop.go` the loop (`gameLoop`), and `game_context.go` the `SceneObjectContext`.
 
 | Scala | Go |
 | --- | --- |
@@ -788,6 +788,17 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
   - A failed screenshot ends the game. In Go it is logged.
 - Different from Scala: a panic in `OnStop` is not caught. In Scala it is logged.
 - Not ported: `openLog`, `enableCtrlLog`, `isCtrlLog`, `debugStep` and `startDebug`, which are only for the log window, the startup logo, `isInit`, which only `CPSound` and the tests use, the setting `COSPLAY_KB_LOG`, and the global helpers at the top of the file, such as `x.?` and `x.seq`.
+
+### Key releases (not in Scala)
+
+Added on 2027-01-01 for games that need held keys, such as shooters and platformers. CosPlay has no such feature.
+
+- `GameInfo.KeyReleases` turns on the Kitty keyboard protocol with all five of its flags, and focus events. `HasKeyReleases`, `IsKeyDown` and `LastKeyDown` are in `SceneObjectContext`. Without `KeyReleases`, the terminal gets the same codes as before.
+- The code is in `keyboard_reader.go` and `internal/term`. The example is `examples/heldkeys`.
+- `HasKeyReleases` is true only after the first repeat or release. If the user has turned off the setting for it, iTerm2 says that it reports releases, but doesn't.
+- All keys are released when the window loses the focus or Cmd is pressed or released, because the terminal may not report releases then.
+- `Close` waits for 50 ms after it has turned the protocol off. Otherwise the release of the key that ended the game could end up in the shell as text.
+- For all games: an unknown code that starts with `ESC [` is now read up to its end. Before, the rest of a long one could arrive as other keys.
 
 ### CPSound
 

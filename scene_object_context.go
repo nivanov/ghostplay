@@ -128,6 +128,35 @@ type SceneObjectContext interface {
 	// returns false from now on.
 	ConsumeKeyboardEvent()
 
+	// HasKeyReleases reports whether the terminal reports key releases, so that IsKeyDown and
+	// LastKeyDown work. It is always false without [GameInfo.KeyReleases]. It becomes
+	// true when the terminal reports the first release. This is usually the Enter key that started
+	// the game, but can also be the first key that the player presses. So call it on each frame,
+	// and use other controls while it is false.
+	HasKeyReleases() bool
+
+	// IsKeyDown reports whether the key is held down. A key that was pressed and released between
+	// two frames is down for one frame. If another scene object has the keyboard focus, or
+	// HasKeyReleases is false, no key is down. Keys from an [Input] are never down.
+	//
+	// Shift, Ctrl and Caps Lock make no difference: [KeyLoA], [KeyUpA] and [KeyCtrlA] are the same
+	// key, and so are [KeyLeft] and [KeyCtrlLeft]. For other characters with Shift, use the key
+	// without it, such as [Key1] in place of [KeyExcl].
+	IsKeyDown(key KeyboardKey) bool
+
+	// LastKeyDown returns the one of the given keys that is down and was pressed last, or false if
+	// none is down. The keys are the same as in IsKeyDown. Use it for opposite directions, so that
+	// a player who holds both goes in the newer one, and back in the older one after the newer
+	// key is released:
+	//
+	//	switch key, _ := ctx.LastKeyDown(gp.KeyLeft, gp.KeyRight); key {
+	//	case gp.KeyLeft:
+	//		x--
+	//	case gp.KeyRight:
+	//		x++
+	//	}
+	LastKeyDown(keys ...KeyboardKey) (KeyboardKey, bool)
+
 	// FocusOwner returns the ID of the scene object that has the keyboard focus, or false if none
 	// has it. Without a focus owner all objects get the key presses.
 	FocusOwner() (string, bool)

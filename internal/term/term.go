@@ -60,6 +60,8 @@ type Terminal struct {
 	keys    chan rune
 	done    chan struct{} // Closed by Close.
 
+	keyReleases bool // Whether Open asked for key releases.
+
 	mu     sync.Mutex // Guards closed and writing to out.
 	closed bool
 }
@@ -71,13 +73,18 @@ type Terminal struct {
 // Call Close to restore the terminal. If the process gets an interrupt, SIGTERM or SIGHUP
 // before that, the terminal is restored and the process exits. In raw mode Ctrl-C is an
 // ordinary key and doesn't send an interrupt.
-func Open() (*Terminal, error) { return open(os.Stdin, os.Stdout) }
+//
+// If keyReleases is true, Open also asks the terminal to report key releases with the Kitty
+// keyboard protocol, and to report when its window gets and loses the focus. A terminal without
+// the protocol ignores it. One with the protocol sends its mode, and then other codes for the keys.
+func Open(keyReleases bool) (*Terminal, error) { return open(os.Stdin, os.Stdout, keyReleases) }
 
-func open(in, out *os.File) (*Terminal, error) {
+func open(in, out *os.File, keyReleases bool) (*Terminal, error) {
 	if !term.IsTerminal(int(in.Fd())) || !term.IsTerminal(int(out.Fd())) {
 		return nil, errors.New("stdin and stdout must be a terminal")
 	}
 	t := newTerminal(in, out)
+	t.keyReleases = keyReleases
 	if _, _, err := t.Size(); err != nil {
 		return nil, err
 	}
@@ -97,8 +104,11 @@ func open(in, out *os.File) (*Terminal, error) {
 	}
 	go t.exitOnSignal()
 
-	_, err = io.WriteString(t, ansi.WindowTitleSave+ansi.CursorSave+ansi.UseAltScreen+ansi.CursorHide+ansi.ClearScreen)
-	if err != nil {
+	seq := ansi.WindowTitleSave + ansi.CursorSave + ansi.UseAltScreen + ansi.CursorHide + ansi.ClearScreen
+	if keyReleases { // After the switch, because each screen has its own keyboard mode.
+		seq += ansi.KeyboardModePush + ansi.KeyboardModeQuery + ansi.FocusEventsOn
+	}
+	if _, err := io.WriteString(t, seq); err != nil {
 		t.Close()
 		return nil, err
 	}
@@ -167,6 +177,10 @@ func (t *Terminal) ReadChar(timeout time.Duration) (rune, error) {
 	}
 }
 
+// closeDelay is how long Close waits for the last key releases. Without it the release of the key
+// that ended the game could end up as text in the shell.
+const closeDelay = 50 * time.Millisecond
+
 // Close restores the screen, the window title, the cursor and the mode of the terminal.
 // Calling it again does nothing.
 //
@@ -179,6 +193,11 @@ func (t *Terminal) Close() error {
 		return nil
 	}
 	t.closed = true
+	var keysErr error
+	if t.keyReleases { // Before the switch to the primary screen.
+		_, keysErr = t.out.WriteString(ansi.FocusEventsOff + ansi.KeyboardModePop)
+		time.Sleep(closeDelay)
+	}
 	close(t.done)
 
 	seq := ansi.WindowTitleRestore + ansi.UsePrimaryScreen + ansi.ResetAll + ansi.CursorRestore + ansi.CursorShow
@@ -188,7 +207,7 @@ func (t *Terminal) Close() error {
 	_, writeErr := t.out.WriteString(seq)
 	restoreErr := errors.Join(t.restore(), term.Restore(int(t.in.Fd()), t.state))
 	signal.Stop(t.signals)
-	return errors.Join(writeErr, restoreErr)
+	return errors.Join(keysErr, writeErr, restoreErr)
 }
 
 func (t *Terminal) readKeys(in io.Reader) {

@@ -249,7 +249,7 @@ func art(s string, fg gp.Color) *gp.Image {
 type playScene struct {
 	*gp.BaseScene
 	world    *world
-	dir      pos     // The player runs until another key is pressed: terminals report no key releases.
+	dir      pos     // The player runs until another key is pressed, which works in all terminals.
 	progress float32 // Part of the current tick that is over, from 0 to 1.
 	paused   bool
 	won      bool
@@ -428,7 +428,7 @@ func TestPlay(t *testing.T) {
 
 ## Keys
 
-A terminal reports key presses, no releases, and repeats a held key only after a delay. The engine passes on only the last key of each frame. So you can't ask if a key is down, and two keys can't be held together.
+By default a terminal reports key presses, no releases, and repeats a held key only after a delay. The engine passes on only the last key of each frame. So you can't ask if a key is down, and two keys can't be held together. Choose one of these, or [held keys](#held-keys) for a game that needs them:
 
 | Approach | Good for | Code |
 | --- | --- | --- |
@@ -443,6 +443,36 @@ A terminal reports key presses, no releases, and repeats a held key only after a
 - The engine uses Ctrl-Q (FPS overlay) and F12 (screenshot). Ctrl-H, Ctrl-I and Ctrl-M arrive as Backspace, Tab and Enter.
 - A key that is held down goes on into the next scene. Wait for about half a second before a key ends a screen.
 - While an object has the focus (`ctx.AcquireFocus(id)`), no other object gets keys, including the quit sprite. See `examples/textinput` and `examples/dialog`.
+
+### Held keys
+
+Shooters, platformers and other games where the player moves while a key is down can ask for key releases. This is optional, and works only in terminals with the Kitty keyboard protocol, such as iTerm2 3.5.6 or newer, kitty, Ghostty and WezTerm (where the user has to turn it on). It doesn't work in Terminal.app and `tmux`. So always write a fallback. Mazes, puzzles and turn-based games don't need this.
+
+```go
+info.KeyReleases = true // Before NewEngine.
+
+func (s *playScene) Update(ctx gp.SceneObjectContext) {
+	if ctx.HasKeyReleases() { // Ask on each frame: it is false until the first release.
+		dx := 0
+		switch key, _ := ctx.LastKeyDown(gp.KeyLeft, gp.KeyLoA, gp.KeyRight, gp.KeyLoD); key {
+		case gp.KeyLeft, gp.KeyLoA:
+			dx = -1
+		case gp.KeyRight, gp.KeyLoD:
+			dx = 1
+		}
+		s.move(dx, ctx.IsKeyDown(gp.KeySpace))
+		return
+	}
+	// The fallback: one of the approaches in the table above.
+}
+```
+
+- `LastKeyDown` returns the key that was pressed last. If Left and Right are both down, the newer one wins, and after its release the older one is back. Don't calculate `right - left`: then the player stops while both are down. For 8 directions, call it once for Left and Right and once for Up and Down.
+- `IsKeyDown(gp.KeyLoA)` is also true with Shift, Ctrl or Caps Lock. There is no need to check `gp.KeyUpA` too.
+- `KeyboardEvent` and `IsKeyPressed` work as before, including the repeats of held keys. Use them for menus and the quit key. For a jump or a single shot, keep `wasDown` and compare it with `IsKeyDown`.
+- Use the fallback in `tmux`, which drops key releases. To test held keys, define `HasKeyReleases`, `IsKeyDown` and `LastKeyDown` in the test context, as in `examples/heldkeys/main_test.go`.
+- `examples/heldkeys` is a small ship with both kinds of controls. It also shows if a terminal reports releases.
+- In iTerm2, the setting "Apps can change how keys are reported" (Profiles > Keys) has to be on, which is the default.
 
 ## Camera, status line and dialogs
 
@@ -543,6 +573,7 @@ If the session ends at once, the program has failed. Start it as `'/tmp/mygame; 
 | Nothing is drawn | The z-index is too low, the object is outside of the camera frame, `Rect` is empty, or the character is 0 |
 | A box of spaces around an image | Images and fonts have spaces as background. Call `.TrimBg()`. |
 | Particles don't appear | The emitter is paused. Call `Resume()`. |
+| `IsKeyDown` is always false | `GameInfo.KeyReleases` is not set, or the terminal reports no releases. Check `ctx.HasKeyReleases()`. |
 | An effect doesn't start | Call `Start()` or set `AutoStart` |
 | `RunLater` runs too early | It is called at once when the scene switches |
 | A cache has the old value | Changes to caches are made at the end of the frame |
@@ -573,6 +604,7 @@ Paths are below `games/`.
 | Textures and ragged edges from noise | `fray` in `godash/cave_sprite.go`, `hash` and `noise` in `godash/light.go` |
 | Round lights | `godash/light.go` |
 | Lights with shadows | `deepgo/shadow.go`, `bombergo/light.go` |
+| Movement while a key is held | `../examples/heldkeys/main.go` |
 | Fire as a heat field | `bombergo/fire.go` |
 | Shaking, shock waves, closing circle | `waveShader` and `irisShader` in `godash/light.go` |
 | Slow motion and short stops | `tickClock` in `deepgo/play_scene.go`, `runTicks` in `bombergo/arena_view.go` |
