@@ -113,7 +113,7 @@ Read the code in [`games/godash`](games/godash) to see how to do these things in
 ./games/godash/packaging/package.sh 1.0.0
 ```
 
-This builds the same six archives as for Yam Digger, about 10 MB each, with all caves and sounds inside the executable. The [GoDash packaging guide](games/godash/packaging/README.md) also says what to check about the caves before you publish them.
+This builds six archives of about 10 MB each: macOS, Linux and Windows, for both Intel/AMD and ARM processors. Each one has a single executable with all caves and sounds inside. The [GoDash packaging guide](games/godash/packaging/README.md) also says what to check about the caves before you publish them.
 
 ## BomberGo: a complete game
 
@@ -165,7 +165,7 @@ Read the code in [`games/bombergo`](games/bombergo) to see how to do these thing
 ./games/bombergo/packaging/package.sh 1.0.0
 ```
 
-This builds the same six archives as for Yam Digger, about 20 MB each, with all music and sounds inside the executable. The [BomberGo packaging guide](games/bombergo/packaging/README.md) also says what to decide before you publish them.
+This builds six archives of about 20 MB each: macOS, Linux and Windows, for both Intel/AMD and ARM processors. Each one has a single executable with all music and sounds inside. The [BomberGo packaging guide](games/bombergo/packaging/README.md) also says what to decide before you publish them.
 
 ## DeepGo: a complete game
 
@@ -215,7 +215,7 @@ Read the code in [`games/deepgo`](games/deepgo) to see how to do these things in
 ./games/deepgo/packaging/package.sh 1.0.0
 ```
 
-This builds the same six archives as for Yam Digger, about 10 MB each, with all rounds, music and sounds inside the executable. The [DeepGo packaging guide](games/deepgo/packaging/README.md) has the details.
+This builds six archives of about 10 MB each: macOS, Linux and Windows, for both Intel/AMD and ARM processors. Each one has a single executable with all rounds, music and sounds inside. The [DeepGo packaging guide](games/deepgo/packaging/README.md) has the details.
 
 ## Play more games - in your terminal...
 
