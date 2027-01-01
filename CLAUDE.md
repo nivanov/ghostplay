@@ -8,6 +8,7 @@ Port of CosPlay, the Scala 3 ASCII game engine in ../cosplay, to Go.
 - Read the Scala file and its tests before porting. Match its behavior.
 - This is an engine for games that are not written yet. Port the whole public API and all built-in assets of a file, also those without callers in the Scala code. "No callers" is never a reason to leave something out.
 - Leave something out only if Go or the engine already has an equivalent, it is a Scala or JVM detail, it is private code that nothing needs, or the user decided it. Write the reason in MIGRATION.md.
+- Before you write or change a game, read AGENTS.md. It explains how to use the engine and where the four large games solve which problem.
 - Update MIGRATION.md after each file (Scala file -> Go file -> status). Create it if it is missing.
 
 ## Layout
