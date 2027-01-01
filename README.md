@@ -8,7 +8,7 @@
 [![No cgo](https://img.shields.io/badge/cgo-not%20needed-b79cff?style=flat-square)](#requirements)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-ff7ac6?style=flat-square)](LICENSE)
 
-[Yam Digger](#yam-digger-a-complete-game) · [GoDash](#godash-a-complete-game) · [BomberGo](#bombergo-a-complete-game) · [DeepGo](#deepgo-a-complete-game) · [More games](#play-more-games) · [Examples](#explore-the-examples) · [Your first game](#write-your-first-game) · [What's in the engine](#whats-in-the-engine)
+[Yam Digger](#yam-digger-a-complete-game) · [GoDash](#godash-a-complete-game) · [BomberGo](#bombergo-a-complete-game) · [DeepGo](#deepgo-a-complete-game) · [More games](#play-more-games) · [Your first game](#write-your-first-game) · [What's in the engine](#whats-in-the-engine)
 
 </div>
 
@@ -255,60 +255,6 @@ All of them have sound too. These are the goals and keys of all eight games:
 
 > [!TIP]
 > Press <kbd>Ctrl</kbd>+<kbd>Q</kbd> in any game or example to see the frame rate, and <kbd>F12</kbd> to save the screen as a [REXPaint](https://www.gridsagegames.com/rexpaint/) `.xp` file.
-
-## Explore the examples
-
-There are 18 small programs in [`examples/`](examples). Each one is about one part of the engine, and is a good place to copy code from.
-
-<table>
-<tr>
-<td width="50%"><img src="docs/media/camera.webp" alt="A UFO flies past palm trees and mountains while the camera follows it"></td>
-<td width="50%"><img src="docs/media/video.webp" alt="An ASCII video of a tunnel that changes colors with the music"></td>
-</tr>
-<tr>
-<td align="center">A camera that follows a UFO, with parallax mountains<br><code>go run ./examples/camera</code></td>
-<td align="center">ASCII video with colors that follow the music<br><code>go run ./examples/video</code></td>
-</tr>
-<tr>
-<td><img src="docs/media/particle.webp" alt="A TNT barrel explodes into colored characters"></td>
-<td><img src="docs/media/canvas.webp" alt="Filled shapes, a circle with a rotating radius, flickering text and a panel"></td>
-</tr>
-<tr>
-<td align="center">Particles. Press <kbd>Space</kbd> to blow up the TNT<br><code>go run ./examples/particle</code></td>
-<td align="center">Lines, fills, circles, text and borders on a canvas<br><code>go run ./examples/canvas</code></td>
-</tr>
-<tr>
-<td><img src="docs/media/shader.webp" alt="A lamp moves around and lights up the dots of the background"></td>
-<td><img src="docs/media/slideshader.webp" alt="A block of characters slides in and out in different directions"></td>
-</tr>
-<tr>
-<td align="center">A lamp with a custom light shader<br><code>go run ./examples/shader</code></td>
-<td align="center">Slide transitions in 13 directions<br><code>go run ./examples/slideshader</code></td>
-</tr>
-</table>
-
-<details>
-<summary><b>The other 12 examples</b></summary>
-<br>
-
-| Command | What you see | Terminal size |
-| --- | --- | --- |
-| `go run ./examples/animation` | A player that walks around with synchronized step sounds | 100x40 |
-| `go run ./examples/dialog` | A yes/no question, a login form and a confirmation | 100x40 |
-| `go run ./examples/fonts` | Multi-line text and a FIGlet font with three kinds of spacing | 100x36 |
-| `go run ./examples/heldkeys` | A ship that moves while a key is held, in terminals that report key releases | 80x24 |
-| `go run ./examples/imagecarousel` | The built-in images, one at a time | 100x45 |
-| `go run ./examples/imageformats` | Images from code, REXPaint files, text files and markup | 100x42 |
-| `go run ./examples/layout` | Panels that are placed relative to each other | 100x40 |
-| `go run ./examples/listbox` | A file chooser | 100x40 |
-| `go run ./examples/preview alien` | Any built-in image, animation or video. Run it without a name for the list | depends on the image |
-| `go run ./examples/sound` | A small music player | 85x11 |
-| `go run ./examples/textinput` | A login panel with a username and a password | 100x40 |
-| `go run ./examples/tilemapper` | A level that is built from a tile map | 80x42 |
-
-</details>
-
-The six examples with pictures need up to 100x50 characters. If something is cut off, make the window bigger or the font smaller.
 
 ## Write your first game
 
