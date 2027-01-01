@@ -8,7 +8,7 @@
 [![No cgo](https://img.shields.io/badge/cgo-not%20needed-b79cff?style=flat-square)](#requirements)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-ff7ac6?style=flat-square)](LICENSE)
 
-[Yam Digger](#yam-digger-a-complete-game) · [GoDash](#godash-a-complete-game) · [BomberGo](#bombergo-a-complete-game) · [DeepGo](#deepgo-a-complete-game) · [More games](#play-more-games) · [Your first game](#write-your-first-game) · [What's in the engine](#whats-in-the-engine)
+[Yam Digger](#yam-digger-a-complete-game) · [GoDash](#godash-a-complete-game) · [BomberGo](#bombergo-a-complete-game) · [DeepGo](#deepgo-a-complete-game) · [More games](#play-more-games---in-your-terminal) · [Your first game](#write-your-first-game) · [What's in the engine](#whats-in-the-engine)
 
 </div>
 
