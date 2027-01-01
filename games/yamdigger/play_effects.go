@@ -44,6 +44,22 @@ func (s *playScene) isWall(x, y int) bool {
 	return x >= 0 && x < fieldW && y >= 0 && y < fieldH && s.world.cells[x/cellW][y/cellH].is(isWall)
 }
 
+// hidesDots reports whether something of the map is at a character of the field. Dots fly behind it, because
+// a dot would be a hole in it: a character has room for only one of them.
+func (s *playScene) hidesDots(x, y int) bool {
+	if x < 0 || x >= fieldW || y < 0 || y >= fieldH {
+		return false
+	}
+	switch c := s.world.cells[x/cellW][y/cellH]; c {
+	case cellFloor:
+		return y%cellH == 0
+	case cellYam:
+		return true
+	default:
+		return c.is(isWall | isLadder)
+	}
+}
+
 // showEffects adds the effects for an event.
 func (s *playScene) showEffects(e event) {
 	fx := s.fx
@@ -53,7 +69,7 @@ func (s *playScene) showEffects(e event) {
 		for range 12 {
 			fx.add(particle{
 				x: x + random(-1, 3), y: y + 0.6, vx: random(-0.5, 0.5), vy: random(-0.1, 0), drag: 0.08,
-				life: int(random(8, 18)), chars: ":..", colors: dustColors, z: fxZ, hit: hitEnd,
+				life: int(random(8, 18)), chars: "+..", colors: dustColors, z: fxZ, hit: hitEnd,
 			})
 		}
 	case evShot:
@@ -62,40 +78,40 @@ func (s *playScene) showEffects(e event) {
 			vx = -vx
 		}
 		fx.flash(x, y-1, 16, shotLight, 6)
-		fx.burst(9, 0.14, particle{x: x, y: y - 0.5, vx: vx, life: 8, chars: "*+.", colors: shotColors, z: fxZ, hit: hitEnd})
+		fx.burst(9, 0.14, particle{x: x, y: y - 0.5, vx: vx, life: 8, chars: "++.", colors: shotColors, z: fxZ, hit: hitEnd})
 	case evBrickHit:
 		fx.flash(x, y, 20, shotLight, 9)
 		fx.wave(x, y, 9, shotLight.scale(0.6), 0, 9)
 		fx.burst(16, 0.4, particle{
-			x: x, y: y, vy: -0.15, gravity: 0.04, life: 40, chars: "#%=;,.", colors: debrisColors, z: fxZ, hit: hitBounce,
+			x: x, y: y, vy: -0.15, gravity: 0.04, life: 40, chars: "##++..", colors: debrisColors, z: fxZ, hit: hitBounce,
 		})
-		fx.burst(10, 0.12, particle{x: x, y: y, drag: 0.05, life: 26, chars: "%:..", colors: dustColors, z: fxZ})
+		fx.burst(10, 0.12, particle{x: x, y: y, drag: 0.05, life: 26, chars: "#+..", colors: dustColors, z: fxZ})
 	case evHoleClosed:
-		fx.burst(10, 0.15, particle{x: x, y: y, drag: 0.05, life: 18, chars: ":'.", colors: debrisColors, z: fxZ})
+		fx.burst(10, 0.15, particle{x: x, y: y, drag: 0.05, life: 18, chars: "+..", colors: debrisColors, z: fxZ})
 	case evYam:
 		fx.flash(x, y, 18, yamLight.scale(2), 12)
 		fx.wave(x, y, 12, yamLight.scale(1.5), 0, 12)
-		fx.burst(22, 0.3, particle{x: x, y: y, vy: -0.05, gravity: 0.01, drag: 0.04, life: 28, chars: "*+*+.", colors: goldColors, z: fxZ})
+		fx.burst(22, 0.3, particle{x: x, y: y, vy: -0.05, gravity: 0.01, drag: 0.04, life: 28, chars: "++++.", colors: goldColors, z: fxZ})
 	case evGuardYam, evGuardDrop:
-		fx.burst(8, 0.15, particle{x: x, y: y, life: 14, chars: "+*.", colors: goldColors, z: fxZ})
+		fx.burst(8, 0.15, particle{x: x, y: y, life: 14, chars: "++.", colors: goldColors, z: fxZ})
 	case evGuardKilled:
 		if s.world.cells[e.x][e.y].is(isLava) {
 			s.splash(x+1, y)
 		}
 		fx.breakArt(runRightArt[0], int(e.x)*cellW, int(e.y)*cellH, guardColors, 0.25)
-		fx.burst(24, 0.4, particle{x: x + 1, y: y, drag: 0.05, life: 32, chars: "@*+..", colors: guardColors, z: fxZ})
+		fx.burst(24, 0.4, particle{x: x + 1, y: y, drag: 0.05, life: 32, chars: "#++..", colors: guardColors, z: fxZ})
 		fx.flash(x+1, y, 24, guardLight.scale(3), 14)
 		fx.wave(x+1, y, 18, guardLight.scale(2), 1.5, 14)
 	case evDoorOpen:
 		fx.flash(x+1, y, 60, doorLight, 24)
 		fx.wave(x+1, y, 90, doorLight.scale(0.7), 0, 32)
-		fx.burst(40, 0.6, particle{x: x + 1, y: y, vy: 0.2, drag: 0.04, life: 40, chars: "*+*+.", colors: doorColors, z: fxZ})
+		fx.burst(40, 0.6, particle{x: x + 1, y: y, vy: 0.2, drag: 0.04, life: 40, chars: "++++.", colors: doorColors, z: fxZ})
 	case evLevelDone:
 		fx.flash(x+1, y, 80, doorLight.add(yamLight), 28)
 		fx.wave(x+1, y, 110, yamLight.scale(2.5), 2, 28)
 		for _, colors := range [][]gp.Color{goldColors, doorColors, guardColors, soulColors} {
 			fx.burst(24, 0.9, particle{
-				x: x + 1, y: y, vy: 0.3, gravity: 0.01, drag: 0.03, life: 40, chars: "@*o+*+.", colors: colors, z: fxZ,
+				x: x + 1, y: y, vy: 0.3, gravity: 0.01, drag: 0.03, life: 40, chars: "#+++++.", colors: colors, z: fxZ,
 			})
 		}
 	}
@@ -105,7 +121,7 @@ func (s *playScene) showEffects(e event) {
 func (s *playScene) splash(x, y float32) {
 	s.fx.flash(x, y, 26, lavaLight, 14)
 	s.fx.burst(36, 0.35, particle{
-		x: x, y: y, vy: -0.4, gravity: 0.035, life: 44, chars: "@O*o+.", colors: emberColors, z: fxZ, hit: hitEnd,
+		x: x, y: y, vy: -0.4, gravity: 0.035, life: 44, chars: "##+++.", colors: emberColors, z: fxZ, hit: hitEnd,
 	})
 }
 
@@ -120,11 +136,14 @@ func (s *playScene) explodePlayer() {
 	}
 	fx.shake = 10
 	fx.breakArt(actorArt(&p.actor, p.pose()), p.px, p.py, playerColors, 0.3)
-	fx.burst(36, 0.6, particle{x: x, y: y, drag: 0.05, life: 36, chars: "#@*+..", colors: playerColors, z: fxZ})
+	fx.burst(36, 0.6, particle{x: x, y: y, drag: 0.05, life: 36, chars: "##++..", colors: playerColors, z: fxZ})
 	fx.flash(x, y, 60, bloodLight, 20)
 	fx.wave(x, y, 70, bloodLight, 4, 24)
-	for dy, row := range fallArt {
-		for dx, ch := range row {
+	for dy, row := range fallArt.glyphs {
+		for dx, ch := range []rune(row) {
+			if fallArt.bg[dy][dx] != '.' { // The head.
+				ch = '█'
+			}
 			if ch != ' ' {
 				fx.add(particle{
 					x: float32(p.px+dx) + 0.5, y: float32(p.py + dy), vy: -0.14, life: 42,
@@ -158,7 +177,7 @@ func (s *playScene) animate() {
 		if _, isClosing := h.closing(); isClosing && chance(0.4) {
 			fx.gather(1, 2, particle{
 				x: float32(int(h.x)*cellW) + 1, y: float32(int(h.y)*cellH) + 1.5,
-				life: 10, chars: ".:", colors: debrisColors[1:3], z: emberZ,
+				life: 10, chars: ".+", colors: debrisColors[1:3], z: emberZ,
 			})
 		}
 	}
@@ -170,7 +189,7 @@ func (s *playScene) animate() {
 		if chance(0.5) { // Sparks fly up into the door.
 			y := random(4, 11)
 			fx.add(particle{
-				x: x + random(0, doorW), y: y, vy: -0.25, life: int(y / 0.25), chars: ".:'", colors: doorColors[:2], z: emberZ, hit: hitEnd,
+				x: x + random(0, doorW), y: y, vy: -0.25, life: int(y / 0.25), chars: ".+.", colors: doorColors[:2], z: emberZ, hit: hitEnd,
 			})
 		}
 	}
@@ -186,7 +205,7 @@ func (s *playScene) animate() {
 		x, y := float32(g.px)+actorW/2, float32(g.py)+actorH/2
 		switch {
 		case g.reborn > 0 && w.ticks > 0:
-			fx.gather(2, 5, particle{x: x, y: y, life: 10, chars: ".+*", colors: guardColors[1:3], z: fxZ})
+			fx.gather(2, 5, particle{x: x, y: y, life: 10, chars: ".++", colors: guardColors[1:3], z: fxZ})
 		case g.hasYam && chance(0.2):
 			fx.sparkle(x+random(-2, 2), y-random(0, 1), goldColors, emberZ)
 		}
@@ -196,17 +215,17 @@ func (s *playScene) animate() {
 			continue
 		}
 		fx.add(particle{
-			x: float32(b.x*cellW) + random(0, cellW), y: float32(b.y * cellH), life: 7, chars: "=-.", colors: shotColors, z: trailZ, hit: hitEnd,
+			x: float32(b.x*cellW) + random(0, cellW), y: float32(b.y * cellH), life: 7, chars: "━──", colors: shotColors, z: trailZ, hit: hitEnd,
 		})
 	}
 	p := &w.player
 	switch {
 	case p.falling && fx.tick%2 == 0:
-		fx.add(particle{x: float32(p.px) + random(0, actorW), y: float32(p.py) - 1, life: 9, chars: "|:.", colors: windColors, z: emberZ, hit: hitEnd})
+		fx.add(particle{x: float32(p.px) + random(0, actorW), y: float32(p.py) - 1, life: 9, chars: "││·", colors: windColors, z: emberZ, hit: hitEnd})
 	case p.px != s.lastX && !p.falling && chance(0.35):
 		fx.add(particle{
 			x: float32(p.px) + actorW/2 + float32(s.lastX-p.px), y: float32(p.py) + 1.5,
-			vx: float32(s.lastX-p.px) * random(0.05, 0.2), vy: random(-0.06, 0), life: 12, chars: ",..", colors: dustColors, z: emberZ, hit: hitEnd,
+			vx: float32(s.lastX-p.px) * random(0.05, 0.2), vy: random(-0.06, 0), life: 12, chars: "...", colors: dustColors, z: emberZ, hit: hitEnd,
 		})
 	}
 	s.lastX = p.px

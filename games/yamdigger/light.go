@@ -153,12 +153,13 @@ func noise(x, y float32) float32 {
 
 // caveColor returns the color of the wall behind everything. It is so dark that the game stays easy to
 // read. Lights in front of it make it brighter, but warm ones don't change its color, see [wallLight].
-// glow is how much of the light is added to the wall in the color of the light.
+// glow is how much of the light is added to the wall in the color of the light. y is in half rows, because
+// a character shows 2 dots of the wall.
 func caveColor(x, y int, tint, ambient, light rgb, glow float32) rgb {
 	if gp.Uses8BitColors() { // They have no such dark colors.
 		return rgb{}
 	}
-	n := 0.35 + 0.9*noise(float32(x)*0.16, float32(y)*0.34) + 0.35*hash(x/2, y)
+	n := 0.35 + 0.95*noise(float32(x)*0.13, float32(y)*0.15) + 0.35*noise(float32(x)*0.45, float32(y)*0.6) + 0.15*hash(x, y)
 	extra := wallLight(rgb{max(light.r-ambient.r, 0), max(light.g-ambient.g, 0), max(light.b-ambient.b, 0)})
 	light = ambient.add(extra)
 	light = rgb{min(light.r, maxLight), min(light.g, maxLight), min(light.b, maxLight)}
@@ -187,6 +188,18 @@ var caveTints = []gp.Color{
 // caveTint returns the color of the cave in a level. The level is from 1.
 func caveTint(level int) rgb { return toRGB(caveTints[(level-1)%len(caveTints)]) }
 
+// rimColors are the colors of the upper edges of stones in the caves of caveTints.
+var rimColors = []gp.Color{
+	gp.ColorFromRGB(0x88a4d0), // Frost.
+	gp.ColorFromRGB(0xc88ca4), // Rose quartz.
+	gp.ColorFromRGB(0x74a850), // Moss.
+	gp.ColorFromRGB(0xa08cd0), // Amethyst.
+	gp.ColorFromRGB(0x64b0a4), // Verdigris.
+}
+
+// rimColor returns the color of the upper edge of stones in a level. The level is from 1.
+func rimColor(level int) rgb { return toRGB(rimColors[(level-1)%len(rimColors)]) }
+
 var lavaColors = []gp.Color{
 	gp.ColorFromRGB(0x5a0c00),
 	gp.ColorFromRGB(0xb82800),
@@ -194,13 +207,28 @@ var lavaColors = []gp.Color{
 	gp.ColorFromRGB(0xffa010),
 }
 
-// lavaLook returns the colors of a character of lava. depth is 0 at the surface and 1 deep down.
-func lavaLook(x, y, tick int, depth float32) (fg, bg rgb) {
-	fx, fy, t := float32(x), float32(y), float32(tick/lightTicks*lightTicks)
-	heat := 0.52 + 0.2*sin(fx*0.21+t*0.05+2*sin(fy*0.6-t*0.03)) + 0.16*sin(fx*0.47-t*0.08+fy) + 0.12*sin(t*0.1+fx*0.09)
-	heat -= 0.5 * depth
-	bg = toRGB(gradient(lavaColors, heat))
-	return bg.mix(rgb{1, 0.95, 0.35}, 0.25+0.6*min(max(heat, 0), 1)), bg
+// lavaColor returns the color of a dot of lava. y is in rows. depth is 0 at the surface and 1 deep down.
+func lavaColor(x int, y float32, tick int, depth float32) rgb {
+	fx, t := float32(x), float32(tick/lightTicks*lightTicks)
+	heat := 0.52 + 0.2*sin(fx*0.21+t*0.05+2*sin(y*0.6-t*0.03)) + 0.16*sin(fx*0.47-t*0.08+y) + 0.12*sin(t*0.1+fx*0.09)
+	// Crusts that drift to the right.
+	heat += 0.5 * (noise(fx*0.3-t*0.035, y*0.9+t*0.01) - 0.5)
+	return toRGB(gradient(lavaColors, heat-0.5*depth))
+}
+
+// hotColor returns the color of something that glows like lava.
+func hotColor(x, y, tick int, depth float32) rgb {
+	return lavaColor(x, float32(y), tick, depth).mix(rgb{1, 0.95, 0.35}, 0.5)
+}
+
+// lavaPixel returns a character that is full of lava, with 2 dots. depth is the one at its top, in rows,
+// and deep is the depth at which the lava is the darkest.
+func lavaPixel(x, y, tick int, depth, deep float32) gp.Pixel {
+	dot := func(part float32) gp.Color {
+		d := depth + part
+		return lavaColor(x, float32(y)+part, tick, min(d/deep, 1)).add(surfaceGlow(d)).color()
+	}
+	return gp.NewPixelBg('▀', dot(0), dot(0.5))
 }
 
 // shadedPixel returns px with other colors. The color of a space stays, because nobody sees it.
@@ -255,52 +283,58 @@ func (s *fieldShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 		mapX, mapY := x/cellW, y/cellH
 		cl := w.cells[mapX][mapY]
 		light := s.light.at(x, y)
-		cave := func() rgb {
-			bg := caveColor(x, y, tint, ambientLight, s.light.at(x, y), 0.10)
-			if mapY > 0 && y%cellH == 0 && w.cells[mapX][mapY-1].is(isWall) {
-				bg = bg.scale(0.55) // The shadow of the ceiling.
-			}
-			return bg
+		cave := func(half int) rgb {
+			bg := caveColor(x, 2*y+half, tint, ambientLight, s.light.at(x, y), 0.10)
+			return bg.scale(caveShade(w, x, 2*y+half))
 		}
 		light = rgb{min(light.r, maxLight), min(light.g, maxLight), min(light.b, maxLight)}
 		fg, bg := toRGB(zpx.Px.Fg), bgOf(zpx.Px)
 		lit := fg.mul(light)
+		isActor := zpx.Z == guardZ || zpx.Z == playerZ
+		isFront := zpx.Z > 0 // The z-index is below 0 where nothing was drawn.
 		switch {
+		case cl.is(isWall):
+			lit, bg = lit.scale(wallGain), bg.mul(light).scale(wallGain)
+		case isActor && bg != (rgb{}): // A part of the actor.
 		case cl.is(isLava):
-			fill := lavaFill(w, x, y, tick)
+			fill, depth := lavaFill(w, x, y, tick), float32(0)
 			if mapY > 0 && w.cells[mapX][mapY-1].is(isLava) {
-				lit, bg = lavaLook(x, y, tick, 0.4+0.2*float32(y%cellH))
-				break
+				depth = 1.5 + float32(y%cellH)
+			} else {
+				depth = max(float32(fill)/8-1, 0)
 			}
-			depth := max(float32(fill)/8-1, 0) // Of the top of the row, in rows.
-			lit, bg = lavaLook(x, y, tick, 0.2*depth)
-			bg = bg.add(surfaceGlow(depth))
+			lava := lavaPixel(x, y, tick, depth, lavaDeep)
 			switch {
 			case fill >= 8:
-			case zpx.Z > 0: // Something is in front of the surface, so there is only one color for the row.
-				if fill < 4 {
-					bg = cave()
+				lit, bg = toRGB(lava.Fg), bgOf(lava)
+				if !isFront {
+					zpx.Px = lava
+				}
+			case isFront: // Something is in front of the surface, so there is only one color for the row.
+				if bg = bgOf(lava); fill < 4 {
+					bg = cave(1)
 				}
 			case fill > 0:
 				zpx.Px = zpx.Px.WithChar(lowerBlocks[fill-1])
-				lit, bg = bg, cave()
+				lit, bg = toRGB(lava.Fg), cave(0)
 			default:
-				zpx.Px = zpx.Px.WithChar(' ')
-				bg = cave()
+				zpx.Px = zpx.Px.WithChar('▀')
+				lit, bg = cave(0), cave(1)
 			}
-		case cl.is(isWall):
-			shade := wallShade(w, mapX, mapY, y%cellH)
-			lit, bg = lit.scale(min(shade, 1.1)), bg.mul(light).scale(shade)
 		default:
-			bg = cave()
-			if cl == cellYam {
-				lit = lit.scale(0.95 + 0.1*sin(float32(tick/lightTicks)*0.4+6*hash(mapX, mapY)))
+			bg = cave(1)
+			switch {
+			case !isFront && zpx.Px.Char == ' ' && !gp.Uses8BitColors():
+				zpx.Px = zpx.Px.WithChar('▀')
+				lit = cave(0)
+			case cl == cellYam:
+				lit = lit.scale(1.05 + 0.1*sin(float32(tick/lightTicks)*0.4+6*hash(mapX, mapY)))
 				if (tick+int(100*hash(mapX, mapY))+x%cellW*3)%100 < 5 { // A glint from left to right.
 					lit = rgb{1, 1, 1}
 				}
 			}
 		}
-		if zpx.Z == 0 {
+		if !isFront {
 			fg = lit
 		} // Everything above the cells shines by itself.
 		c.DrawPixel(shadedPixel(zpx.Px, fg.scale(dim), bg.scale(dim)), cx, cy, zpx.Z)
@@ -338,14 +372,33 @@ func lavaFill(w *world, x, y, tick int) int {
 	return max(height-below, 0)
 }
 
-// wallShade returns the brightness of a row of a wall. The upper edge gets more light, and no two
-// stones look the same.
-func wallShade(w *world, x, y, row int) float32 {
-	shade := 0.86 + 0.28*hash(x, y)
+const (
+	wallGain = 1.05 // Walls are a bit brighter than their light, so that they stand out from the cave.
+	lavaDeep = 5    // Depth in rows at which lava is the darkest.
+)
+
+// caveShade returns the brightness of a dot of the cave. Walls and floors throw a shadow on it. y is in
+// half rows.
+func caveShade(w *world, x, y int) float32 {
+	const dots = 2 * cellH // Of a cell.
+	mapX, mapY, row := x/cellW, y/dots, y%dots
+	isWallAt := func(x, y int) bool { return x >= 0 && x < mapW && y >= 0 && w.cells[x][y].is(isWall) }
+	shade, below := float32(1), dots // Dots below a wall or a floor.
 	switch {
-	case row == 0 && y > 0 && !w.cells[x][y-1].is(isWall):
-		shade *= 1.3
-	case row == cellH-1 && y+1 < mapH && !w.cells[x][y+1].is(isWall):
+	case w.cells[mapX][mapY] == cellFloor:
+		below = row - 1
+	case isWallAt(mapX, mapY-1):
+		below = row
+	}
+	switch below {
+	case 0:
+		shade = 0.4
+	case 1:
+		shade = 0.65
+	case 2:
+		shade = 0.85
+	}
+	if x%cellW == 0 && isWallAt(mapX-1, mapY) || x%cellW == cellW-1 && isWallAt(mapX+1, mapY) {
 		shade *= 0.7
 	}
 	return shade

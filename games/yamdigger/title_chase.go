@@ -126,7 +126,7 @@ func (c *chase) update(w, y int) {
 	}
 	if p.dir != dirNone && chance(0.25) {
 		c.fx.add(particle{
-			x: p.x + 1, y: float32(c.y) - 0.5, vy: random(-0.06, 0), life: 14, chars: ",..", colors: dustColors, z: emberZ,
+			x: p.x + 1, y: float32(c.y) - 0.5, vy: random(-0.06, 0), life: 14, chars: "...", colors: dustColors, z: emberZ,
 		})
 	}
 	if len(c.yams) > 0 && p.x+actorW/2 >= float32(c.yams[0]) {
@@ -134,7 +134,7 @@ func (c *chase) update(w, y int) {
 		c.yams = c.yams[1:]
 		c.fx.flash(x, float32(c.y)-1, 16, yamLight.scale(2), 12)
 		c.fx.burst(18, 0.25, particle{
-			x: x, y: float32(c.y) - 1, vy: -0.08, gravity: 0.01, life: 24, chars: "*+*+.", colors: goldColors, z: bulletZ,
+			x: x, y: float32(c.y) - 1, vy: -0.08, gravity: 0.01, life: 24, chars: "++++.", colors: goldColors, z: bulletZ,
 		})
 	}
 	if isOver {
@@ -158,7 +158,7 @@ func (c *chase) updateWall() {
 			c.bricks[c.shots-1] = false
 			c.fx.flash(x+1, floorY-1, 24, shotLight, 9)
 			c.fx.burst(20, 0.4, particle{
-				x: x + 1, y: floorY - 1, vy: -0.2, gravity: 0.035, life: 36, chars: "#%=;,.", colors: debrisColors, z: bulletZ, hit: hitBounce,
+				x: x + 1, y: floorY - 1, vy: -0.2, gravity: 0.035, life: 36, chars: "##++..", colors: debrisColors, z: bulletZ, hit: hitBounce,
 			})
 		}
 	}
@@ -171,7 +171,7 @@ func (c *chase) updateWall() {
 			c.wait = chaseReload
 			c.bullet, c.hasBullet = p.x+actorW, true
 			c.fx.flash(c.bullet, floorY-2, 14, shotLight, 6)
-			c.fx.burst(7, 0.12, particle{x: c.bullet, y: floorY - 1.5, vx: 0.6, life: 8, chars: "*+.", colors: shotColors, z: bulletZ})
+			c.fx.burst(7, 0.12, particle{x: c.bullet, y: floorY - 1.5, vx: 0.6, life: 8, chars: "++.", colors: shotColors, z: bulletZ})
 		}
 	case c.shots == chaseBricks && !c.hasBullet:
 		p.dir = dirRight
@@ -183,7 +183,7 @@ func (c *chase) updateWall() {
 		x := wallX + chaseBricks
 		c.fx.flash(x, floorY-1, 26, guardLight.scale(3), 14)
 		c.fx.breakArt(runRightArt[0], floor(g.x), c.y-actorH-1, guardColors, 0.3)
-		c.fx.burst(26, 0.4, particle{x: x, y: floorY - 2, vy: -0.1, drag: 0.04, life: 34, chars: "@*+..", colors: guardColors, z: bulletZ})
+		c.fx.burst(26, 0.4, particle{x: x, y: floorY - 2, vy: -0.1, drag: 0.04, life: 34, chars: "#++..", colors: guardColors, z: bulletZ})
 	}
 }
 
@@ -207,11 +207,12 @@ func (c *chase) addLights(m *lightMap) {
 func (c *chase) draw(canv *gp.Canvas) {
 	y := c.y - actorH
 	for _, x := range c.yams {
-		drawArt(canv, cellArt[cellYam], yamPx, x, y, 0)
+		drawArt(canv, yamArt, yamLook, x, y, 0)
 	}
 	for i, ok := range c.bricks {
 		if ok {
-			drawArt(canv, cellArt[cellBrick], brickPx, c.wallX+i*cellW, y, 0)
+			e := edges{top: true, left: i == 0 || !c.bricks[i-1], right: i == chaseBricks-1 || !c.bricks[i+1]}
+			drawWall(canv, cellBrick, i*cellW, 0, e, rgb{}, c.wallX+i*cellW, y, 0)
 		}
 	}
 	for i := range c.guards {
@@ -219,7 +220,7 @@ func (c *chase) draw(canv *gp.Canvas) {
 			drawGuard(canv, runnerArt(g), g.hasYam, floor(g.x), y, guardZ)
 		}
 	}
-	drawArt(canv, runnerArt(&c.player), playerPx, floor(c.player.x), y, playerZ)
+	drawArt(canv, runnerArt(&c.player), playerLook, floor(c.player.x), y, playerZ)
 	if c.hasBullet {
 		canv.DrawPixel(bulletPx, floor(c.bullet), y, bulletZ)
 	}

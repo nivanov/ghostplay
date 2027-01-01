@@ -45,6 +45,7 @@ const (
 var (
 	textColor     = gp.ColorFromRGB(0xd0d0d0)
 	keyColor      = gp.ColorFromRGB(0xffb040)
+	hudLineColor  = gp.ColorFromRGB(0x5c3028) // Without the glow that runs along it.
 	lostColor     = gp.ColorFromRGB(0xff6050)
 	dialogColor   = gp.ColorFromRGB(0x141a30)
 	dialogBorders = gp.ColorFromRGB(0xc08040)

@@ -47,7 +47,7 @@ var (
 		{'╭', ' ', 'E', 'X', 'I', 'T', ' ', '╮'},
 		{'╰', 'L', 'O', 'C', 'K', 'E', 'D', '╯'},
 	}
-	openSign = [cellH]string{"  EXIT  ", " <<<<<< "}
+	openSign = [cellH]string{"  EXIT  ", " ◄◄◄◄◄◄ "}
 )
 
 var (
@@ -80,7 +80,7 @@ func doorLook(x, y, frames, tick int) (ch rune, fg, bg rgb) {
 	fx, fy, ft := float32(x), float32(y), float32(t)
 	heat := 0.5 + 0.3*sin(fy*1.6+ft*0.5) + 0.2*sin(fx*1.3-ft*0.35)
 	portal := toRGB(gradient(portalColors, heat))
-	ch, fg, bg = rune(" /\\ "[x]), portal.mix(glowColor, 0.25), portal
+	ch, fg, bg = []rune(" ▞▚ ")[x], portal.mix(glowColor, 0.25), portal
 	if t/2%3 == cellH-1-y {
 		fg = glowColor
 	}
@@ -101,7 +101,7 @@ func doorLook(x, y, frames, tick int) (ch rune, fg, bg rgb) {
 			return leftBlocks[n], portal, panelBg
 		}
 	}
-	ch, fg = rune("=][="[x]), panelFg
+	ch, fg = []rune("▏▐▌▕")[x], panelFg
 	if x == 1 || x == 2 { // The lock.
 		fg = lampColor(frames, 0, tick)
 	}
@@ -182,13 +182,13 @@ func (s *fieldShader) drawDoor(c *gp.Canvas, dim float32) {
 		}
 		for _, x := range []int{-1, doorW} {
 			if isSolid(x) {
-				draw(x, y, '*', lampColor(s.doorFrames, y, tick), frameBg)
+				draw(x, y, '●', lampColor(s.doorFrames, y, tick), frameBg)
 			}
 		}
 		if !hasSign {
 			continue
 		}
-		for i, ch := range openSign[y] {
+		for i, ch := range []rune(openSign[y]) {
 			fg := lampColor(s.doorFrames, i, tick)
 			if y == 0 { // Only the arrows run.
 				fg = exitColor

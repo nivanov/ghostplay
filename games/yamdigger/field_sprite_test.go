@@ -63,11 +63,11 @@ func TestRenderCells(t *testing.T) {
 	for _, tt := range []struct{ width, height, x, y int }{{100, 34, 0, 0}, {120, 40, 10, 3}} {
 		c := render(w, tt.width, tt.height)
 		wantArea(t, c, tt.x, tt.y+26,
-			"::_|::==  |--|~^^~~~^^::",
-			"::|_::  ()|--|^~~~^^~^::",
-			":: o-                 ::",
-			":: |\\                 ::")
-		wantArea(t, c, tt.x+30, tt.y, ":@-:", ":|\\:") // In a wall, because the map has no gaps.
+			"▀▀▁▁▀▀▀▀ ▖▐▂▂▌        ▀▀",
+			"▀▀▁▁▀▀  ▟▛▐▂▂▌        ▀▀",
+			"▀▀ ▀▀▘                ▀▀",
+			"▀▀ ▛▜                 ▀▀")
+		wantArea(t, c, tt.x+30, tt.y, "▀▗▗▀", "▀▛▜▀") // In a wall, because the map has no gaps.
 	}
 
 	c := render(w, 100, 34)
@@ -76,18 +76,66 @@ func TestRenderCells(t *testing.T) {
 		x, y int
 		want gp.Pixel
 	}{
-		{"brick", 2, 26, brickPx.WithChar('_')},
-		{"solid", 0, 26, solidPx.WithChar(':')},
-		{"lava", 14, 26, lavaPx.WithChar('~')},
-		{"yam", 8, 27, yamPx.WithChar('(').WithBg(gp.ColorBlack)},
+		{"brick", 2, 26, brickPixel(brickPx, 2, 26)},
+		{"stone", 23, 26, stonePixel(23, 26, 0, false, false, rgb{})},
+		{"lava", 14, 26, bgPx}, // The shader draws it.
+		{"yam", 8, 27, gp.NewPixelBg('▟', yamLook['y'], gp.ColorBlack)},
 		{"below the floor", 6, 27, bgPx},
 		{"beside the head", 2, 28, bgPx},
-		{"player", 3, 28, playerPx.WithChar('o').WithBg(gp.ColorBlack)},
+		{"head", 3, 28, gp.NewPixelBg('▀', playerLook['h'], playerLook['d'])},
+		{"body", 3, 29, gp.NewPixelBg('▛', playerLook['b'], gp.ColorBlack)},
 	} {
 		if got := c.ZPixel(tt.x, tt.y).Px; got != tt.want {
 			t.Errorf("%s = %v, want %v", tt.name, got, tt.want)
 		}
 	}
+}
+
+// TestBricksAndStones checks that the player can tell bricks from stones everywhere.
+func TestBricksAndStones(t *testing.T) {
+	for x := range fieldW {
+		for y := range fieldH {
+			for row := range cellH {
+				brick, stone := bgOf(brickPixel(brickPx, x, y)), bgOf(stonePixel(x, y, row, true, true, rimColor(1)))
+				if brick.r < 2*brick.b || stone.r > 1.2*stone.b {
+					t.Fatalf("(%d, %d): brick = %v, stone = %v", x, y, brick, stone)
+				}
+			}
+		}
+	}
+}
+
+// TestArtKeys checks that each picture has all its rows, columns and colors.
+func TestArtKeys(t *testing.T) {
+	arts := []art{
+		standRightArt, standLeftArt, fallArt, shootRightArt, shootLeftArt,
+		runRightArt[0], runRightArt[1], runLeftArt[0], runLeftArt[1], climbArt[0], climbArt[1],
+	}
+	check := func(a art, w int, looks ...artColors) {
+		t.Helper()
+		for y, row := range a.glyphs {
+			runes := []rune(row)
+			if len(runes) != w || len(a.fg[y]) != w || len(a.bg[y]) != w {
+				t.Fatalf("%q has a wrong size: %q %q", a.glyphs, a.fg, a.bg)
+			}
+			for x, ch := range runes {
+				for _, look := range looks {
+					_, hasFg := look[a.fg[y][x]]
+					_, hasBg := look[a.bg[y][x]]
+					if ch != ' ' && !hasFg || !hasBg && a.bg[y][x] != '.' {
+						t.Errorf("%q has no color at (%d, %d)", a.glyphs, x, y)
+					}
+				}
+			}
+		}
+	}
+	for _, a := range arts {
+		check(a, actorW, playerLook, soulLook(soulColors[0]))
+	}
+	for _, a := range rebornArt {
+		check(a, actorW, guardLook)
+	}
+	check(yamArt, cellW, yamLook)
 }
 
 func TestDoorLook(t *testing.T) {
@@ -99,7 +147,7 @@ func TestDoorLook(t *testing.T) {
 		}
 		return sb.String()
 	}
-	const closed, open = "=][=", ` /\ `
+	const closed, open = "▏▐▌▕", " ▞▚ "
 	for _, tt := range []struct {
 		frames int
 		want   string
@@ -117,13 +165,13 @@ func TestDoorOnScreen(t *testing.T) {
 	s, ctx := newTestScene(t)
 	lockGuards(s.world)
 	ctx.wait(second)
-	wantArea(t, ctx.canvas, 0, 0, "╭ EXIT ╮::", "╰LOCKED╯::") // Without a door.
+	wantArea(t, ctx.canvas, 0, 0, "╭ EXIT ╮▀▀", "╰LOCKED╯▀▀") // Without a door.
 	s.world.doorOpen = true
 	ctx.wait(1)
-	wantArea(t, ctx.canvas, 0, 0, ":*=][=*:  EXIT  :", ":*=][=*: <<<<<< :")
-	ctx.wantText(t, ": <<<<<< :")
+	wantArea(t, ctx.canvas, 0, 0, "▀●▏▐▌▕●▀  EXIT  ▀", "▀●▏▐▌▕●▀ ◄◄◄◄◄◄ ▀")
+	ctx.wantText(t, "▀ ◄◄◄◄◄◄ ▀")
 	ctx.wait(unlockTime + slideTime)
-	if line := canvasText(ctx.canvas)[0]; strings.Contains(line, "][") {
+	if line := canvasText(ctx.canvas)[0]; strings.Contains(line, "▐▌") {
 		t.Errorf("the door is still closed: %q", line)
 	}
 	s.startLevel()
@@ -136,13 +184,14 @@ func TestRenderBetweenCells(t *testing.T) {
 	w := newTestWorld(t, "PP   ")
 	rows := func() [2]string {
 		lines := canvasText(render(w, 100, 34))
-		return [2]string{lines[28][2:12], lines[29][2:12]}
+		cut := func(line string) string { return string([]rune(line + strings.Repeat(" ", fieldW))[2:12]) }
+		return [2]string{cut(lines[28]), cut(lines[29])}
 	}
 	for i, want := range [][2]string{
-		{"  o-      ", "  |\\      "}, // 1 column to the right.
-		{"   o/     ", "   />     "},
-		{"    o/    ", "    />    "},
-		{"     o-   ", "     |\\   "},
+		{"  ▀▀▘     ", "  ▜▛▘     "}, // 1 column to the right.
+		{"   ▀▀▘    ", "  ▗▛▜▖    "},
+		{"    ▀▀▘   ", "   ▗▛▜▖   "},
+		{"     ▀▀▘  ", "     ▜▛▘  "},
 	} {
 		in := actNone
 		if i == 0 {
@@ -158,10 +207,10 @@ func TestRenderBetweenCells(t *testing.T) {
 	w.cells[1][14], w.cells[2][14] = cellLadderL, cellLadderR
 	play(w, actUp, 2)
 	wantArea(t, render(w, 100, 34), 0, 26,
-		"::|--|::",
-		`::\o-|::`,
-		`::||\|::`,
-		"::|--|::")
+		"▀▀▐▂▂▌▀▀",
+		"▀▀▐▀▀▌▀▀",
+		"▀▀▐▛▀▘▀▀",
+		"▀▀▐▂▂▌▀▀")
 }
 
 func TestLadderShades(t *testing.T) {
@@ -183,21 +232,21 @@ func TestRenderPoses(t *testing.T) {
 		pose pose
 		want art
 	}{
-		{"run right A", actor{px: 4, dir: dirRight}, poseRun, art{" o/ ", " /> "}},
-		{"run right B", actor{px: 6, dir: dirRight}, poseRun, art{" o- ", " |\\ "}},
-		{"run left A", actor{px: 4, dir: dirLeft}, poseRun, art{" \\o ", " <\\ "}},
-		{"run left B", actor{px: 6, dir: dirLeft}, poseRun, art{" -o ", " /| "}},
-		{"climb A", actor{px: 4, dir: dirUp}, poseClimb, art{"\\o  ", " |\\ "}},
-		{"climb B", actor{px: 4, py: 2, dir: dirDown}, poseClimb, art{" o/ ", "/|  "}},
-		{"fall", actor{px: 4, dir: dirDown, falling: true}, poseFall, art{"\\o/ ", " || "}},
-		{"shoot right", actor{px: 4, last: dirRight}, poseShoot, art{" o__", " |\\ "}},
-		{"shoot left", actor{px: 4, last: dirLeft}, poseShoot, art{"__o ", " /| "}},
-		{"stand", actor{px: 4}, poseStand, art{" o- ", " |\\ "}},
-		{"stand left", actor{px: 4, last: dirLeft}, poseStand, art{" -o ", " /| "}},
-		{"stand on a ladder", actor{px: 4, last: dirUp}, poseStand, art{" o/ ", "/|  "}},
+		{"run right A", actor{px: 4, dir: dirRight}, poseRun, runRightArt[0]},
+		{"run right B", actor{px: 6, dir: dirRight}, poseRun, runRightArt[1]},
+		{"run left A", actor{px: 4, dir: dirLeft}, poseRun, runLeftArt[0]},
+		{"run left B", actor{px: 6, dir: dirLeft}, poseRun, runLeftArt[1]},
+		{"climb A", actor{px: 4, dir: dirUp}, poseClimb, climbArt[0]},
+		{"climb B", actor{px: 4, py: 2, dir: dirDown}, poseClimb, climbArt[1]},
+		{"fall", actor{px: 4, dir: dirDown, falling: true}, poseFall, fallArt},
+		{"shoot right", actor{px: 4, last: dirRight}, poseShoot, shootRightArt},
+		{"shoot left", actor{px: 4, last: dirLeft}, poseShoot, shootLeftArt},
+		{"stand", actor{px: 4}, poseStand, standRightArt},
+		{"stand left", actor{px: 4, last: dirLeft}, poseStand, standLeftArt},
+		{"stand on a ladder", actor{px: 4, last: dirUp}, poseStand, climbArt[1]},
 	} {
 		if got := actorArt(&tt.a, tt.pose); got != tt.want {
-			t.Errorf("%s = %q, want %q", tt.name, got, tt.want)
+			t.Errorf("%s = %q, want %q", tt.name, got.glyphs, tt.want.glyphs)
 		}
 	}
 }
@@ -205,8 +254,8 @@ func TestRenderPoses(t *testing.T) {
 func TestRenderShot(t *testing.T) {
 	w := newTestWorld(t, "PP  %")
 	play(w, actShootRight, 2)
-	wantArea(t, render(w, 100, 34), 2, 28, " o_-    _|", " |\\     |_")
-	wants := [][2]string{{"**", "**"}, {"**", "**"}, {"''", "''"}, {"''", "''"}, {"  ", "  "}}
+	wantArea(t, render(w, 100, 34), 2, 28, " ▀▀▂    ▁▁", " ▛▜▘    ▁▁")
+	wants := [][2]string{{"██", "██"}, {"██", "██"}, {"▚▞", "▞▚"}, {"▚▞", "▞▚"}, {"  ", "  "}}
 	for w.numHoles == 0 {
 		w.tick(actNone)
 	}
@@ -216,45 +265,42 @@ func TestRenderShot(t *testing.T) {
 	}
 	for _, tt := range []struct {
 		left uint16
-		want art
-		px   gp.Pixel
+		want [2]string
 	}{
-		{37, art{"", ""}, holePx},
-		{36, art{"  ", ".."}, holePx},
-		{25, art{"  ", ".."}, holePx},
-		{24, art{"::", "::"}, holePx},
-		{13, art{"::", "::"}, holePx},
-		{12, art{"_|", "|_"}, dimBrickPx},
-		{1, art{"_|", "|_"}, dimBrickPx},
+		{37, [2]string{"  ", "  "}},
+		{36, [2]string{"  ", "▁▁"}},
+		{25, [2]string{"  ", "▇▇"}},
+		{24, [2]string{"  ", "██"}},
+		{13, [2]string{"▇▇", "██"}},
+		{12, [2]string{"▁▁", "▁▁"}},
+		{1, [2]string{"▁▁", "▁▁"}},
 	} {
-		if got, px := holeLook(hole{left: tt.left}); got != tt.want || px != tt.px {
-			t.Errorf("%d ticks left: %q %v, want %q %v", tt.left, got, px, tt.want, tt.px)
-		}
+		c := gp.NewCanvas(gp.MustDim(fieldW, cellH), bgPx)
+		drawHole(c, hole{left: tt.left}, 0, 0, 0, 0, 0)
+		wantArea(t, c, 0, 0, tt.want[:]...)
 	}
 }
 
 func TestRenderGuards(t *testing.T) {
 	w := newTestWorld(t, "GG  PP")
 	g := &w.guards[0]
-	head := func(want gp.Pixel) {
+	body := func(want gp.Color) {
 		t.Helper()
-		if got := render(w, 100, 34).ZPixel(3, 28).Px; got != want.WithBg(gp.ColorBlack) {
-			t.Errorf("head = %v, want %v", got, want)
+		if got, want := render(w, 100, 34).ZPixel(3, 29).Px, gp.NewPixelBg('▛', want, gp.ColorBlack); got != want {
+			t.Errorf("body = %v, want %v", got, want)
 		}
 	}
-	head(guardPx.WithChar('@'))
+	body(guardLook['b'])
+	wantArea(t, render(w, 100, 34), 2, 28, " ▗▗ ", " ▛▜ ")
 	g.hasYam = true
-	head(thiefPx.WithChar('%'))
-	wantArea(t, render(w, 100, 34), 2, 28, " %- ", " |\\ ")
-	if got, want := render(w, 100, 34).ZPixel(3, 29).Px, thiefPx.WithChar('|').WithBg(gp.ColorBlack); got != want {
-		t.Errorf("body with a yam = %v, want %v", got, want)
-	}
+	body(thiefLook['b'])
+	wantArea(t, render(w, 100, 34), 2, 28, "▄▗▗ ", " ▛▜ ")
 	for reborn := rebornTicks; reborn > 0; reborn-- {
 		g.reborn = reborn
-		want := []string{"    ", " @  "}
-		if reborn <= 2 {
-			want = []string{" @  ", " |  "}
+		want := rebornArt[0].glyphs
+		if reborn <= rebornLast {
+			want = rebornArt[1].glyphs
 		}
-		wantArea(t, render(w, 100, 34), 2, 28, want...)
+		wantArea(t, render(w, 100, 34), 2, 28, want[:]...)
 	}
 }

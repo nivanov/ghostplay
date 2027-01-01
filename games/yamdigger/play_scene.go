@@ -140,7 +140,7 @@ func newPlayScene(levels []*level, first int, snd *audio) *playScene {
 		OnFinish: func(ctx gp.SceneObjectContext) { s.afterFade(ctx) },
 	})
 	s.shown = s.round
-	s.fx.wall = s.isWall
+	s.fx.wall, s.fx.hides = s.isWall, s.hidesDots
 	s.sparks = s.fx.newSprite()
 	s.iris = &irisShader{fx: s.fx}
 	s.end = newEndSprite(s.fx)
@@ -196,6 +196,7 @@ func (s *playScene) startLevel() {
 	}
 	s.number = s.round.level + 1
 	s.field.world = s.world
+	s.field.rim = rimColor(s.number)
 	s.phase = phaseReady
 	s.keys = nil
 	s.elapsed = 0
@@ -204,7 +205,7 @@ func (s *playScene) startLevel() {
 	s.fx.clear()
 	x, y := playerCenter(s.world)
 	s.iris.open(x, y, int(irisTime/gp.FrameTime))
-	s.fx.gather(30, 9, particle{x: x, y: y, life: 22, chars: ".+*", colors: soulColors[:3], z: fxZ})
+	s.fx.gather(30, 9, particle{x: x, y: y, life: 22, chars: ".++", colors: soulColors[:3], z: fxZ})
 	s.fadeIn.Start()
 }
 
@@ -466,7 +467,7 @@ func (s *playScene) showEnd(isWon bool) {
 	s.snd.music.Stop(fadeTime) // It starts again after the win or game over sound.
 	s.field.SetVisible(false)
 	s.fx.clear()
-	s.fx.wall = nil
+	s.fx.wall, s.fx.hides = nil, nil
 	s.iris.stop()
 	s.end.show(isWon)
 	title, color := "GAME OVER", lostColor
@@ -508,7 +509,7 @@ func (s *playScene) drawHUD(ctx gp.SceneObjectContext) {
 	drawLine := func(z int, parts ...part) {
 		const gap = 4 // So narrow that all parts fit on the line.
 		if !s.snd.on {
-			parts = append(parts, part{"", "Sound off", solidPx.Fg})
+			parts = append(parts, part{"", "Sound off", labelPx.Fg})
 		}
 		w := gap * (len(parts) - 1)
 		for _, p := range parts {
@@ -516,7 +517,7 @@ func (s *playScene) drawHUD(ctx gp.SceneObjectContext) {
 		}
 		px := x + (fieldW-w)/2
 		for _, p := range parts {
-			c.DrawPixels(gp.StyledString(p.label, solidPx.Fg), px, y+1, z)
+			c.DrawPixels(gp.StyledString(p.label, labelPx.Fg), px, y+1, z)
 			px += len(p.label)
 			c.DrawPixels(gp.StyledString(p.value, p.color), px, y+1, z)
 			px += len(p.value) + gap
@@ -529,7 +530,7 @@ func (s *playScene) drawHUD(ctx gp.SceneObjectContext) {
 	tick := s.fx.tick / lightTicks
 	for i := range fieldW { // A glow runs along the line.
 		glow := 0.5 + 0.5*sin(float32(i)*0.12-float32(tick)*0.25)
-		c.DrawPixel(gp.NewPixel('-', gp.MixColors(brickPx.Fg.Darker(0.6), keyColor, glow*glow)), x+i, y, 0)
+		c.DrawPixel(gp.NewPixel('━', gp.MixColors(hudLineColor, keyColor, glow*glow)), x+i, y, 0)
 	}
 	if s.phase == phaseReady {
 		verb := "start"

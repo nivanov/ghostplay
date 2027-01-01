@@ -211,7 +211,7 @@ Terminals report key presses but no key releases, and the engine passes on only 
 
 The engine uses Ctrl-Q and F12. A key that is pressed between two ticks is kept until the next tick, so that quick presses are not lost.
 
-## From graphics to ASCII
+## From graphics to characters
 
 ### Size and movement
 
@@ -222,48 +222,47 @@ The engine uses Ctrl-Q and F12. A key that is pressed between two ticks is kept 
 
 ### Cells
 
-First draft. `.` is a transparent cell here. Ladder and door are 2 cells wide. The sign of the locked exit is 4 cells wide, with the place of the door in the center. Brick, solid and lava cells also have a background color.
+The map is drawn with block characters as pixel art, without letters and punctuation. A `▀` has one color for its upper and one for its lower half, so a character has 2 square dots, and a cell has 2x4. Before, all cells were ASCII characters such as `_|`, `::` and `()`. Changed after the play tests, because the map looked like text.
 
 ```
-brick   solid   floor   yam    lava    ladder   exit locked   door open
-_|      ::      ==      ..     ~^      |--|     ╭ EXIT ╮      ./\.
-|_      ::      ..      ()     ^~      |--|     ╰LOCKED╯      ./\.
+brick   solid   floor   yam    ladder   exit locked   door open
+▁▁      ▀▀      ▀▀       ▖     ▐▂▂▌     ╭ EXIT ╮       ▞▚
+▁▁      ▀▀              ▟▛     ▐▂▂▌     ╰LOCKED╯       ▞▚
 ```
 
-The 4 lava phases are `~^`, `^~`, `~~` and `^^` in the upper row, and the next phase in the lower row.
+| Element | Look |
+| --- | --- |
+| Brick | Red bricks, 2 columns wide and 1 row high, each in its own shade. `▁` is the dark mortar. |
+| Solid | Gray blocks of stone with joints. The upper edge has the color of the cave: frost, rose quartz, moss, amethyst or verdigris. |
+| Floor | Planks, half a row thick |
+| Ladder | Nearly white left rail, darker right rail, darkest rungs |
+| Lava | 2 dots in each character, with dark crusts that drift. The surface has the characters `▁` to `▇`. |
+| Yam | Yellow and orange tuber with a green stem |
+| Exit | Red neon sign when locked, white and green door when open |
+| Cave | 2 dots in each character. Walls and floors throw a shadow on it. |
+| Bullet | Bright red `▂`, with a white and yellow trail |
 
-| Element | Foreground | Background |
-| --- | --- | --- |
-| Brick | light red | dark red |
-| Solid | light gray | dark gray |
-| Floor | light brown | none |
-| Ladder | nearly white left rail, darker right rail, darkest rungs | none |
-| Lava | yellow | orange red |
-| Yam | bright yellow | none |
-| Exit | red neon sign when locked, white and green door when open | very dark red when locked, green when open |
-| Player | white | none |
-| Guard | light magenta | none |
-| Guard with a yam | violet, also its light | none |
-| Bullet | bright red, with a white and yellow trail | none |
+Edges of walls that are next to a free cell are lighter at the top and on the left, and darker at the bottom and on the right.
 
 Use fixed colors. `games/yamdigger/palette` picks random colors at each start, and the player must always recognize a brick. Only the GhostPlay logo scene uses `games/yamdigger/palette`.
 
 ### Player and guards
 
-The guards have the same shapes as the player, with `@` as the head. A guard with a yam has `%` as the head. `.` is transparent.
+The player has a yellow helmet with a lamp on the side where they look, a face, and blue clothes. The guards have the same bodies in magenta, and a head with two white eyes that look to where they go. A guard with a yam is violet, also its light, and has the yam on its back. The shapes are in `art.go`, with a key for the color of each glyph and of its background.
 
 ```
           run right    run left     climb        fall    shoot right  shoot left
-frame A   .o/.         .\o.         \o..         \o/.    .o__         __o.
-          ./>.         .<\.         .|\.         .||.    .|\.         ./|.
+frame A    ▀▀▘         ▝▀▀          ▐▀▀          ▐▀▀▌     ▀▀▂          ▂▀▀
+          ▗▛▜▖         ▗▛▜▖          ▛▀▘          ▛▜      ▛▜▘          ▝▛▜
 
-frame B   .o-.         .-o.         .o/.
-          .|\.         ./|.         ./|.
+frame B    ▀▀▘         ▝▀▀           ▀▀▌
+           ▜▛▘         ▝▜▛          ▝▀▜
 ```
 
-- Standing: frame B of the last direction.
-- Bullet: `-` in the upper row of its cell.
-- Reborn guard: `....` and `.@..` for 6 ticks, then `.@..` and `.|..` for 2 ticks.
+- Standing: both legs on the ground, and the head looks in the last direction.
+- Reborn guard: the lower half of a body for 6 ticks, then a body without a face for 2 ticks.
+
+To look at the art without a terminal, `go test ./games/yamdigger -run TestSnap -snap <folder>` writes the characters and colors of several screens to files.
 
 ### Effects
 
@@ -274,8 +273,9 @@ frame B   .o-.         .-o.         .o/.
 | Yam | Glints and sparkles |
 | Yam taken | `+250` moves up, with `BubbleSprite`, a gold burst and a light |
 | Shot | Muzzle flash, and a trail behind the bullet |
-| Brick hit | `**`, then `''`, then empty, 2 ticks each. Pieces of the brick fly away and bounce off the walls. |
-| Hole closing, 36 ticks | `..` in the lower row, then `::` in both rows, then the brick in a dim color, 12 ticks each, with crumbs |
+| Particles | Small squares in a half or a quarter of a character, so that they move in smaller steps than characters. They fly behind ladders, floors, yams and walls. |
+| Brick hit | A bright block, then a checkered one, then empty, 2 ticks each. Pieces of the brick fly away and bounce off the walls. |
+| Hole closing, 36 ticks | A brick grows from the bottom for 24 ticks. Then it has the pattern of a brick in a dim color for 12 ticks. With crumbs. |
 | Player runs, falls, lands | Dust, wind, dust |
 | Guard dies | It flies apart, with a wave. Particles gather where it is reborn. |
 | Player dies | The actors stop. The player flies apart with a wave that bends the picture, and the soul goes up. After 900 ms the level closes in a circle. |

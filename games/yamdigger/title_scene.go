@@ -109,6 +109,7 @@ func newTitleScene(levels []*level, first int, snd *audio) *titleScene {
 	s.sparks = s.fx.newSprite()
 	s.chase = newChase(s.fx)
 	s.fx.wall = func(_, y int) bool { return y == s.chase.y }
+	s.fx.hides = s.fx.wall
 	s.fadeIn = shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true, Duration: time.Second, BgPx: bgPx,
 	})
@@ -192,7 +193,7 @@ func (s *titleScene) start(isNewGame bool) {
 		px, py := float32(left+x)+0.5, float32(top+y)+0.5
 		s.fx.add(particle{
 			x: px, y: py, vx: (px-cx)*0.03 + random(-0.4, 0.4), vy: (py-cy)*0.08 + random(-0.4, 0.2), gravity: 0.03,
-			life: int(random(12, 26)), chars: "#@*+.", colors: emberColors, z: fxZ,
+			life: int(random(12, 26)), chars: "##++.", colors: emberColors, z: fxZ,
 		})
 	}
 	s.fx.flash(cx, cy, 80, shotLight, 14)
@@ -226,13 +227,13 @@ func (s *titleScene) update(c *gp.Canvas) {
 	}
 	if chance(0.03) { // Crystals in the wall.
 		fx.add(particle{
-			x: random(0, w), y: random(0, h-titleLavaH), life: 30, chars: ".+*+.", colors: soulColors[1:], z: emberZ,
+			x: random(0, w), y: random(0, h-titleLavaH), life: 30, chars: ".+++.", colors: soulColors[1:], z: emberZ,
 		})
 	}
 	if logoX := x0 + (fieldW-s.logo.Width())/2; !s.isStarted && chance(0.1) { // The logo melts.
 		fx.add(particle{
 			x: float32(logoX) + random(0, float32(s.logo.Width())), y: float32(y0 + titleLogoY + s.logo.Height()),
-			gravity: 0.012, life: 60, chars: "'|", colors: emberColors[1:3], z: emberZ, hit: hitEnd,
+			gravity: 0.012, life: 60, chars: ".│", colors: emberColors[1:3], z: emberZ, hit: hitEnd,
 			onEnd: func(x, y float32) {
 				fx.burst(4, 0.12, particle{x: x, y: y - 0.3, vy: -0.12, gravity: 0.03, life: 12, chars: "+.", colors: emberColors[1:], z: emberZ})
 			},
@@ -258,7 +259,7 @@ func (s *titleScene) updateBats(w, h float32) {
 }
 
 // batArt are the frames of a bat.
-var batArt = [...]string{`\v/`, "-v-", "/v\\", "-v-"}
+var batArt = [...][]rune{[]rune("▚▄▞"), []rune("▀█▀"), []rune("▞▀▚"), []rune("▀█▀")}
 
 func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 	c := ctx.Canvas()
@@ -283,8 +284,7 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 	}
 	if !s.isStarted {
 		drawLogo(c, s.logo, x0+(fieldW-s.logo.Width())/2, y0+titleLogoY, age, func(x, y int) gp.Color {
-			_, hot := lavaLook(x, y, tick, 0)
-			return toRGB(yamPx.Fg).mix(hot, 0.15+0.85*float32(y)/float32(s.logo.Height())).add(rgb{0.1, 0.05, 0}).color()
+			return toRGB(yamPx.Fg).mix(lavaColor(x, float32(y), tick, 0), 0.15+0.85*float32(y)/float32(s.logo.Height())).add(rgb{0.1, 0.05, 0}).color()
 		})
 	}
 
@@ -314,40 +314,38 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 		draw(x0+x, y0+y)
 		text(name, textColor, x+actorW+2, y+1)
 	}
-	cells := func(left, right cell, change func(px gp.Pixel) gp.Pixel) func(x, y int) {
+	wall := func(cl cell) func(x, y int) {
 		return func(x, y int) {
-			for i, cl := range []cell{left, right} {
-				a, px := cellLook(cl)
-				drawArt(c, a, change(px), x+i*cellW, y, textZ)
+			for i := range 2 {
+				e := edges{top: true, bottom: true, left: i == 0, right: i == 1}
+				drawWall(c, cl, i*cellW, 0, e, rimColor(1), x+i*cellW, y, textZ)
 			}
 		}
 	}
-	same := func(px gp.Pixel) gp.Pixel { return px }
-	pulse := func(px gp.Pixel) gp.Pixel {
-		return px.WithLighterFg(0.3 + 0.3*sin(float32(tick/lightTicks)*0.5))
-	}
 	frame := tick / 6 % 2
-	item("You", 0, 0, func(x, y int) { drawArt(c, runRightArt[frame], playerPx, x, y, textZ) })
+	item("You", 0, 0, func(x, y int) { drawArt(c, runRightArt[frame], playerLook, x, y, textZ) })
 	item("Guard", 1, 0, func(x, y int) { drawGuard(c, runLeftArt[frame], false, x, y, textZ) })
-	item("Yams", 0, 1, cells(cellYam, cellYam, pulse))
-	item("Guard with a yam", 1, 1, func(x, y int) { drawGuard(c, runLeftArt[frame], true, x, y, textZ) })
-	item("Bricks", 0, 2, cells(cellBrick, cellBrick, same))
-	item("Solid wall", 1, 2, cells(cellSolid, cellSolid, same))
-	item("Lava", 0, 3, func(x, y int) {
+	item("Yams", 0, 1, func(x, y int) {
+		glow := 0.15 + 0.15*sin(float32(tick/lightTicks)*0.5)
+		colors := artColors{}
+		for key, color := range yamLook {
+			colors[key] = color.Lighter(glow)
+		}
 		for i := range 2 {
-			a := cellArt[cellLava1+cell((tick/8+i)%4)]
-			for dx, dy := range gp.NewRect(0, 0, gp.MustDim(cellW, cellH)).Points() {
-				cx, cy := x+i*cellW+dx, y+dy
-				fill := poolHeight(cx, tick) - 8*(cellH-1-dy)
-				depth := max(float32(fill)/8-1, 0)
-				fg, bg := lavaLook(cx, cy, tick, 0.2*depth)
-				bg = bg.add(surfaceGlow(depth))
-				px := gp.NewPixelBg(rune(a[dy][dx]), fg.color(), bg.color())
-				if fill < 8 { // The surface, with the cave above it.
-					px = gp.NewPixel(lowerBlocks[fill-1], bg.color())
-				}
-				c.DrawPixel(px, cx, cy, textZ)
+			drawArt(c, yamArt, colors, x+i*cellW, y, textZ)
+		}
+	})
+	item("Guard with a yam", 1, 1, func(x, y int) { drawGuard(c, runLeftArt[frame], true, x, y, textZ) })
+	item("Bricks", 0, 2, wall(cellBrick))
+	item("Solid wall", 1, 2, wall(cellSolid))
+	item("Lava", 0, 3, func(x, y int) {
+		for dx, dy := range gp.NewRect(0, 0, gp.MustDim(2*cellW, cellH)).Points() {
+			fill := poolHeight(x+dx, tick) - 8*(cellH-1-dy)
+			px := lavaPixel(x+dx, y+dy, tick, max(float32(fill)/8-1, 0), lavaDeep)
+			if fill < 8 { // The surface, with the cave above it.
+				px = gp.NewPixel(lowerBlocks[fill-1], px.Fg)
 			}
+			c.DrawPixel(px, x+dx, y+dy, textZ)
 		}
 	})
 	item("Open door", 1, 3, func(x, y int) {
@@ -358,7 +356,7 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 	})
 
 	if !s.snd.on {
-		center("Sound off", solidPx.Fg, 27)
+		center("Sound off", labelPx.Fg, 27)
 	}
 	blink := 0.5 + 0.5*sin(float32(tick)*0.2)
 	prompt := "Press ENTER to start"
@@ -366,5 +364,5 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 		prompt = "Press ENTER to continue the game or N to start a new one"
 	}
 	center(prompt, gp.MixColors(keyColor.Darker(0.4), yamPx.Fg, blink), 28)
-	center("Maps from LAND, 1986", solidPx.Fg, 29)
+	center("Maps from LAND, 1986", labelPx.Fg, 29)
 }

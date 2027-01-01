@@ -56,12 +56,13 @@ type particle struct {
 	drag    float32 // Part of the speed that is lost on each frame.
 	sway    float32 // How far it swings to the sides.
 	life    int     // In frames.
-	chars   string  // Only ASCII.
+	chars   string  // '#', '+' and '.' are a large, a small and a tiny dot, see [dotChar].
 	colors  []gp.Color
 	z       int
 	hit     wallHit
 	onEnd   func(x, y float32) // Called at the end of its life or when it hits a wall. Can be nil.
 
+	runes []rune // chars.
 	fx    *effects
 	round int // Round of fx in which it was made.
 	age   int
@@ -110,7 +111,36 @@ func (p *particle) Pixel() gp.Pixel {
 	if p.age >= p.life || !p.fx.area.Contains(p.X(), p.Y()) {
 		return gp.XRayPixel
 	}
-	return gp.NewPixel(rune(p.chars[age*len(p.chars)/p.life]), gradient(p.colors, float32(age)/float32(p.life)))
+	ch := p.runes[age*len(p.runes)/p.life]
+	dot := dotChar(ch, p.x, p.y)
+	if dot != ch && p.fx.hides != nil && p.fx.hides(floor(p.x), floor(p.y)) {
+		return gp.XRayPixel
+	}
+	return gp.NewPixel(dot, gradient(p.colors, float32(age)/float32(p.life)))
+}
+
+// dotChar returns the character for a dot at a position. Large and small dots are in one of the halves or
+// quarters of the character, so that they move in smaller steps than characters. Other characters stay.
+func dotChar(ch rune, x, y float32) rune {
+	isRight, isLower := x-float32(floor(x)) >= 0.5, y-float32(floor(y)) >= 0.5
+	switch {
+	case ch == '.':
+		return '·'
+	case ch == '#' && isLower:
+		return '▄'
+	case ch == '#':
+		return '▀'
+	case ch != '+':
+		return ch
+	case isRight && isLower:
+		return '▗'
+	case isRight:
+		return '▝'
+	case isLower:
+		return '▖'
+	default:
+		return '▘'
+	}
 }
 
 // IsAlive implements [gp.Particle].
@@ -137,6 +167,7 @@ type effects struct {
 	gp.BaseParticleEmitter
 	area    gp.Rect             // Where the particles are visible. (0, 0) of a particle is its corner.
 	wall    func(x, y int) bool // Whether there is a wall in the area. Can be nil.
+	hides   func(x, y int) bool // Whether dots are behind something in the area. Can be nil.
 	tick    int                 // Frames since the start.
 	round   int                 // Changes when all effects are deleted.
 	queue   []gp.Particle       // For the next frame.
@@ -187,7 +218,7 @@ func (fx *effects) isWall(x, y float32) bool { return fx.wall != nil && fx.wall(
 
 // add adds a particle.
 func (fx *effects) add(p particle) {
-	p.fx, p.round = fx, fx.round
+	p.fx, p.round, p.runes = fx, fx.round, []rune(p.chars)
 	p.phase = random(0, 2*math.Pi)
 	fx.queue = append(fx.queue, &p)
 }
@@ -216,10 +247,10 @@ func (fx *effects) gather(n int, dist float32, p particle) {
 	}
 }
 
-// breakArt lets the characters of a shape fly apart.
+// breakArt lets the parts of a shape fly apart.
 func (fx *effects) breakArt(a art, x, y int, colors []gp.Color, speed float32) {
-	for dy, row := range a {
-		for dx, ch := range row {
+	for dy, row := range a.glyphs {
+		for dx, ch := range []rune(row) {
 			if ch == ' ' {
 				continue
 			}
@@ -227,7 +258,7 @@ func (fx *effects) breakArt(a art, x, y int, colors []gp.Color, speed float32) {
 				fx.add(particle{
 					x: float32(x+dx) + 0.5, y: float32(y+dy) + 0.5,
 					vx: speed * random(-2, 2), vy: speed * random(-1.6, 0.3), gravity: 0.035,
-					life: int(random(20, 40)), chars: string(ch), colors: colors, z: fxZ, hit: hitBounce,
+					life: int(random(20, 40)), chars: "##+", colors: colors, z: fxZ, hit: hitBounce,
 				})
 			}
 		}
@@ -253,18 +284,18 @@ func (fx *effects) addFlashes(m *lightMap) {
 func (fx *effects) ember(x, y float32) {
 	fx.add(particle{
 		x: x, y: y, vx: random(-0.03, 0.03), vy: random(-0.22, -0.08), sway: random(0, 0.12),
-		life: int(random(30, 60)), chars: "*+*+''..", colors: emberColors, z: emberZ, hit: hitEnd,
+		life: int(random(30, 60)), chars: "++++....", colors: emberColors, z: emberZ, hit: hitEnd,
 	})
 }
 
 // lavaBubble adds a bubble on the lava that grows and bursts.
 func (fx *effects) lavaBubble(x, y float32) {
 	fx.add(particle{
-		x: x, y: y, life: 15, chars: ".ooOO", colors: emberColors[:2], z: emberZ,
+		x: x, y: y, life: 15, chars: ".++##", colors: emberColors[:2], z: emberZ,
 		onEnd: func(x, y float32) {
 			fx.flash(x, y, 10, lavaLight.scale(0.6), 8)
 			fx.burst(6, 0.2, particle{
-				x: x, y: y - 0.5, vy: -0.3, gravity: 0.03, life: 24, chars: "**+'.", colors: emberColors, z: emberZ, hit: hitEnd,
+				x: x, y: y - 0.5, vy: -0.3, gravity: 0.03, life: 24, chars: "+++..", colors: emberColors, z: emberZ, hit: hitEnd,
 			})
 		},
 	})
@@ -272,7 +303,7 @@ func (fx *effects) lavaBubble(x, y float32) {
 
 // sparkle adds a star that twinkles once.
 func (fx *effects) sparkle(x, y float32, colors []gp.Color, z int) {
-	fx.add(particle{x: x, y: y, vy: -0.04, life: 14, chars: ".+*+.", colors: colors, z: z})
+	fx.add(particle{x: x, y: y, vy: -0.04, life: 14, chars: ".+++.", colors: colors, z: z})
 }
 
 // firework adds a rocket that explodes after some time.
@@ -282,11 +313,11 @@ func (fx *effects) firework(x, y float32) {
 	colors := []gp.Color{playerPx.Fg, c, c, c.Darker(0.8)}
 	fx.add(particle{
 		x: x, y: y, vx: random(-0.15, 0.15), vy: random(-1.1, -0.8), drag: 0.02, life: int(random(16, 26)),
-		chars: "|", colors: []gp.Color{yamPx.Fg, lostColor}, z: emberZ,
+		chars: "│", colors: []gp.Color{yamPx.Fg, lostColor}, z: emberZ,
 		onEnd: func(x, y float32) {
 			fx.flash(x, y, 36, toRGB(c).scale(0.9), 14)
 			fx.burst(46, 0.55, particle{
-				x: x, y: y, gravity: 0.008, drag: 0.05, life: 44, chars: "@**++..", colors: colors, z: emberZ,
+				x: x, y: y, gravity: 0.008, drag: 0.05, life: 44, chars: "#++++..", colors: colors, z: emberZ,
 			})
 		},
 	})

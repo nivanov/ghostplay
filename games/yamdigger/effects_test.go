@@ -72,6 +72,36 @@ func TestEmber(t *testing.T) {
 	}
 }
 
+// TestDots checks that dots move in steps of half a character, and that they fly behind the map.
+func TestDots(t *testing.T) {
+	for _, tt := range []struct {
+		ch   rune
+		x, y float32
+		want rune
+	}{
+		{'#', 3.9, 2.1, '▀'}, {'#', 3.1, 2.5, '▄'},
+		{'+', 3.1, 2.1, '▘'}, {'+', 3.5, 2.1, '▝'}, {'+', 3.1, 2.5, '▖'}, {'+', 3.5, 2.5, '▗'}, {'+', -0.2, -0.2, '▗'},
+		{'.', 3.1, 2.1, '·'}, {'│', 3.1, 2.1, '│'},
+	} {
+		if got := dotChar(tt.ch, tt.x, tt.y); got != tt.want {
+			t.Errorf("%c at (%g, %g) = %c, want %c", tt.ch, tt.x, tt.y, got, tt.want)
+		}
+	}
+
+	for _, tt := range []struct {
+		chars  string
+		isSeen bool
+	}{{"#", false}, {"+", false}, {".", false}, {"█", true}} {
+		fx, _ := newTestEffects()
+		fx.hides = func(x, y int) bool { return x == 5 && y == 5 }
+		fx.add(particle{x: 5, y: 5, life: 9, chars: tt.chars, colors: goldColors})
+		fx.add(particle{x: 6, y: 5, life: 9, chars: tt.chars, colors: goldColors})
+		if got := !fx.queue[0].Pixel().IsXRay(); got != tt.isSeen || fx.queue[1].Pixel().IsXRay() {
+			t.Errorf("%q is visible: %t, want %t", tt.chars, got, tt.isSeen)
+		}
+	}
+}
+
 func TestParticleHitsWall(t *testing.T) {
 	const wallY = 10
 	for _, tt := range []struct {
@@ -186,7 +216,7 @@ func TestEndScreens(t *testing.T) {
 				t.Errorf("%v: no particles, or not on the whole screen: %v", dim, s.fx.area)
 			}
 			px := ctx.canvas.ZPixel(0, dim[1]-1).Px
-			if isWon && px.Char != '=' {
+			if isWon && px.Char != '▀' {
 				t.Errorf("%v: no floor at the bottom: %v", dim, px)
 			}
 			if !isWon && bgOf(px).r < 0.3 {
@@ -280,11 +310,12 @@ func TestLavaOnScreen(t *testing.T) {
 	partial := 0
 	for x, y := range gp.NewRect(0, 0, gp.MustDim(fieldW, fieldH)).Points() {
 		zpx := ctx.canvas.ZPixel(s.fieldX+x, s.fieldY+y)
-		if !slices.Contains(lowerBlocks, zpx.Px.Char) {
+		cl := s.world.cells[x/cellW][y/cellH]
+		if !slices.Contains(lowerBlocks, zpx.Px.Char) || zpx.Z > 0 || cl.is(isWall|isLadder) {
 			continue
 		}
 		partial++
-		if !s.world.cells[x/cellW][y/cellH].is(isLava) || y%cellH != 0 {
+		if !cl.is(isLava) || y%cellH != 0 {
 			t.Errorf("a surface at (%d, %d)", x, y)
 		}
 	}

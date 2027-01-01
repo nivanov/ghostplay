@@ -104,7 +104,7 @@ func (s *endSprite) animate() {
 		if chance(0.25) { // The title melts.
 			fx.add(particle{
 				x: float32(logoX) + random(0, float32(s.lost.Width())), y: float32(y0 + endLogoY + s.lost.Height()),
-				gravity: 0.02, life: 40, chars: "'|!.", colors: playerColors[1:], z: emberZ,
+				gravity: 0.02, life: 40, chars: ".│..", colors: playerColors[1:], z: emberZ,
 			})
 		}
 		return
@@ -114,7 +114,7 @@ func (s *endSprite) animate() {
 	}
 	if fx.tick%4 == 0 {
 		fx.add(particle{
-			x: random(0, w), y: 0, vy: random(0.12, 0.3), sway: 0.15, life: int(h / 0.12), chars: string("o*o+"[floor(random(0, 4))]),
+			x: random(0, w), y: 0, vy: random(0.12, 0.3), sway: 0.15, life: int(h / 0.12), chars: string("#+#+"[floor(random(0, 4))]),
 			colors: goldColors[1:3], z: emberZ,
 		})
 	}
@@ -154,10 +154,10 @@ func (s *endSprite) draw(ctx gp.SceneObjectContext) {
 			if jump > 0 {
 				a, y = fallArt, y-floor(jump*2.9)
 			}
-			drawArt(c, a, playerPx, x, y, playerZ)
+			drawArt(c, a, playerLook, x, y, playerZ)
 			for j := range 5 { // Heaps of yams.
 				for k := range 5 - j {
-					drawArt(c, cellArt[cellYam], yamPx, heapX+2*k+j, floorY-actorH-j, 0)
+					drawArt(c, yamArt, yamLook, heapX+2*k+j, floorY-actorH-j, 0)
 				}
 			}
 		}
@@ -169,13 +169,12 @@ func (s *endSprite) draw(ctx gp.SceneObjectContext) {
 	drawCave(c, m, rgb{0.18, 0.04, 0.11}) // Bordeaux.
 	drawLavaSea(c, area.Width(), top, area.Height(), tick)
 	drawLogo(c, logo, logoX, logoY, age, func(x, y int) gp.Color {
-		fg, _ := lavaLook(x, y, tick*2, float32(y)*0.1)
-		return fg.mix(rgb{1, 0.25, 0.15}, 0.5).color()
+		return hotColor(x, y, tick*2, float32(y)*0.1).mix(rgb{1, 0.25, 0.15}, 0.5).color()
 	})
 	ledgeY := area.Height() - endLavaH - 2
 	for i, x := range []int{left, right} {
 		for dx := -4; dx < actorW+4; dx++ {
-			c.DrawPixel(brickPx.WithChar([]rune("_|")[(x+dx)&1]), x+dx, ledgeY, 0)
+			c.DrawPixel(brickPixel(brickPx, x+dx, ledgeY), x+dx, ledgeY, 0)
 		}
 		beat := (tick/6 + i) % 4
 		a, y := [...]art{runLeftArt[0], fallArt, runRightArt[0], fallArt}[beat], ledgeY-actorH
@@ -187,7 +186,7 @@ func (s *endSprite) draw(ctx gp.SceneObjectContext) {
 	// The soul of the player flies over the lava.
 	soulX := area.Width()/2 + floor(float32(area.Width())*0.3*sin(float32(tick)*0.02))
 	soulY := ledgeY + floor(1.4*sin(float32(tick)*0.11))
-	drawArt(c, fallArt, gp.NewPixel(' ', gradient(soulColors, 0.35+0.2*sin(float32(tick/lightTicks)*0.3))), soulX, soulY, playerZ)
+	drawArt(c, fallArt, soulLook(gradient(soulColors, 0.35+0.2*sin(float32(tick/lightTicks)*0.3))), soulX, soulY, playerZ)
 }
 
 // drawRays draws rays of light that turn slowly around the dialog.
@@ -209,8 +208,10 @@ func (s *endSprite) drawRays(c *gp.Canvas) {
 func drawCave(c *gp.Canvas, m *lightMap, tint rgb) {
 	for y := range m.h {
 		for x := range m.w {
-			bg := caveColor(x, y, tint, rgb{0.5, 0.5, 0.6}, m.at(x, y), 0.16)
-			c.DrawPixel(gp.NewPixelBg(' ', gp.ColorBlack, bg.color()), x, y, 0)
+			dot := func(half int) gp.Color {
+				return caveColor(x, 2*y+half, tint, rgb{0.5, 0.5, 0.6}, m.at(x, y), 0.16).color()
+			}
+			c.DrawPixel(gp.NewPixelBg('▀', dot(0), dot(1)), x, y, 0)
 		}
 	}
 }
@@ -243,15 +244,11 @@ func drawLavaSea(c *gp.Canvas, w, top, bottom, tick int) {
 				continue
 			}
 			depth := max(float32(fill)/8-1, 0) // Of the top of the row, in rows.
-			fg, bg := lavaLook(x, y, tick, depth/float32(bottom-top+1))
-			bg = bg.add(surfaceGlow(depth))
+			lava := lavaPixel(x, y, tick, depth, float32(bottom-top+1))
 			if fill < 8 {
-				px := gp.NewPixelBg(lowerBlocks[fill-1], bg.color(), bgOf(c.ZPixel(x, y).Px).color())
-				c.DrawPixel(px, x, y, 0)
-				continue
+				lava = gp.NewPixelBg(lowerBlocks[fill-1], lava.Fg, bgOf(c.ZPixel(x, y).Px).color())
 			}
-			ch := []rune("~^~-")[int(4*hash(x-tick/12, y))%4]
-			c.DrawPixel(gp.NewPixelBg(ch, fg.color(), bg.color()), x, y, 0)
+			c.DrawPixel(lava, x, y, 0)
 		}
 	}
 }
@@ -260,7 +257,8 @@ func drawLavaSea(c *gp.Canvas, w, top, bottom, tick int) {
 func drawLedge(c *gp.Canvas, w, y int, m *lightMap) {
 	for x := range w {
 		light := m.at(x, y)
-		c.DrawPixel(gp.NewPixel('=', toRGB(floorPx.Fg).mul(light.add(rgb{0.3, 0.3, 0.2})).color()), x, y, 0)
+		px := floorPixel(x, y)
+		c.DrawPixel(px.WithFg(toRGB(px.Fg).mul(light.add(rgb{0.3, 0.3, 0.2})).color()), x, y, 0)
 	}
 }
 
