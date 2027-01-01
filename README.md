@@ -217,7 +217,7 @@ Read the code in [`games/deepgo`](games/deepgo) to see how to do these things in
 
 This builds the same six archives as for Yam Digger, about 10 MB each, with all rounds, music and sounds inside the executable. The [DeepGo packaging guide](games/deepgo/packaging/README.md) has the details.
 
-## Play more games
+## Play more games - in your terminal...
 
 <table>
 <tr>
