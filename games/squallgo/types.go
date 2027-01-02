@@ -214,6 +214,10 @@ type threat struct {
 	warn     int // Ticks until it hits.
 	warnAll  int // Length of the warning.
 	left     int // Ticks until it ends, after the warning.
+	// A charge doesn't hurt between these columns of the field. A fan keeps the
+	// place where its middle shot reaches the skiff in vel.x, as an offset from
+	// pos, and the distance between two shots there in w.
+	gapLo, gapHi int
 }
 
 type phase uint8

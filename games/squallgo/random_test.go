@@ -72,6 +72,16 @@ func randomLimits(w *world) string {
 	if n := w.divers(); n > maxDivers(s) && n > fewLeft {
 		return fmt.Sprintf("%d divers", n)
 	}
+	for i, h := range w.health {
+		if h < 0 || h > w.healthAll[i] {
+			return fmt.Sprintf("boss health %v", w.health)
+		}
+	}
+	for _, p := range w.parts {
+		if p.alive && !inField(p.pos) {
+			return fmt.Sprintf("part %d at %d, %d", p.kind, p.pos.x.dots(), p.pos.y.dots())
+		}
+	}
 	for i := range w.creatures {
 		c := &w.creatures[i]
 		if c.state == stWaiting || c.state == stArriving {
@@ -107,6 +117,33 @@ func TestAlwaysTrue(t *testing.T) {
 				a.events, b.events = nil, nil
 				if !reflect.DeepEqual(a, b) {
 					t.Fatalf("seed %d: two runs differ", seed)
+				}
+			}
+		})
+	}
+}
+
+func TestAlwaysTrueEndless(t *testing.T) {
+	seeds := uint64(20)
+	if testing.Short() {
+		seeds = 5
+	}
+	for seed := range seeds {
+		t.Run(fmt.Sprint(seed), func(t *testing.T) {
+			t.Parallel()
+			for d := 1; d <= 40; d++ {
+				st, err := endlessStage(seed, d)
+				if err != nil {
+					t.Fatal(err)
+				}
+				a := randomRun(t, st, seed+uint64(d))
+				if d%10 != int(seed%10) && d%10 != 0 {
+					continue
+				}
+				b := randomRun(t, st, seed+uint64(d))
+				a.events, b.events = nil, nil
+				if !reflect.DeepEqual(a, b) {
+					t.Fatalf("stage %d: two runs differ", d)
 				}
 			}
 		})
