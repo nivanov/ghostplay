@@ -144,9 +144,9 @@ type creaturePic struct {
 	eyes []eyeAt
 }
 
-// creaturePics has 2 pictures for rest and 2 for a dive. Pictures with more than
-// 6 rows stick out at the top.
-var creaturePics = [creatureKinds][2][2]creaturePic{
+// creaturePics has the pictures for rest and for a dive, which take turns.
+// Pictures with more than 6 rows stick out at the top.
+var creaturePics = [creatureKinds][2][]creaturePic{
 	drizzlet: {
 		{
 			{[]string{"...a...", "..aaa..", ".acaaa.", "aaaaaaa", "aaaaaaa", ".ddddd."}, []eyeAt{{1, 3}, {4, 3}}},
@@ -158,13 +158,15 @@ var creaturePics = [creatureKinds][2][2]creaturePic{
 		},
 	},
 	gustling: {
-		{
-			{[]string{"daaa...", "..aaa..", ".aaaaaa", ".aaaaaa", ".aa...a", "aad...d"}, []eyeAt{{2, 2}}},
-			{[]string{"d...daa", "a...aa.", "aaaaaa.", "aaaaaa.", "..aaa..", "...aaad"}, []eyeAt{{2, 2}}},
+		{ // A pinwheel of three arms, a third of a turn in three pictures.
+			{[]string{".....dd", "ddaa.dd", "daaaaad", ".aaaaa.", "..aaa..", "..aa...", "..ddddd"}, []eyeAt{{2, 2}}},
+			{[]string{"dddd...", "d.aaa..", "..aaa.d", ".aaaaad", ".aaaaad", ".daa...", ".dd...."}, []eyeAt{{2, 2}}},
+			{[]string{"...ddd.", "...aad.", ".aaaaa.", "daaaaa.", "daaaa..", "d..aadd", "d...ddd"}, []eyeAt{{2, 2}}},
 		},
 		{
-			{[]string{"daaa..d", "d.aaa..", ".aaaaaa", ".aaaaaa", ".aa.d.a", "aad...d"}, []eyeAt{{2, 2}}},
-			{[]string{"d...daa", "a.d.aa.", "aaaaaa.", "aaaaaa.", "..aaa.d", "d..aaad"}, []eyeAt{{2, 2}}},
+			{[]string{"d....dd", "ddaa.dd", "daaaaad", ".aaaaa.", "..aaa.d", "d.aa...", "..ddddd"}, []eyeAt{{2, 2}}},
+			{[]string{"dddd..d", "d.aaa..", "..aaa.d", ".aaaaad", "daaaaad", ".daa...", ".dd..d."}, []eyeAt{{2, 2}}},
+			{[]string{"d..ddd.", "...aad.", ".aaaaa.", "daaaaa.", "daaaa.d", "d..aadd", "d...ddd"}, []eyeAt{{2, 2}}},
 		},
 	},
 	murk: {
@@ -212,13 +214,15 @@ type creatureLook struct {
 	style    artStyle
 }
 
-// drawCreature draws a creature with its center at the dot (x, y). frame is 0 or 1.
+// drawCreature draws a creature with its center at the dot (x, y). The pictures of
+// a pose take turns with frame.
 func drawCreature(c *gp.Canvas, kind creatureKind, frame, x, y, z int, l creatureLook) {
 	pose := 0
 	if l.dive {
 		pose = 1
 	}
-	pic := &creaturePics[kind][pose][frame&1]
+	pics := creaturePics[kind][pose]
+	pic := &pics[frame%len(pics)]
 	left, top := x-creatureW[kind]/2, y+creatureH[kind]/2-len(pic.rows)
 	body := creatureColors[kind]
 	st := l.style
@@ -265,11 +269,21 @@ func drawCreature(c *gp.Canvas, kind creatureKind, frame, x, y, z int, l creatur
 		for i, e := range pic.eyes {
 			drawEye(c, left+e.x, top+e.y, z, i, l.look, white, pupil)
 		}
-	case gustling: // One eye, 3 dots wide.
+	case gustling: // One round eye in the middle.
 		e := pic.eyes[0]
-		for dx := range 3 {
-			putDot(c, left+e.x+dx, top+e.y, z, white)
-			putDot(c, left+e.x+dx, top+e.y+1, z, white)
+		// Soft corners make the square of 3x3 dots round.
+		soft := blend(white, st.apply(body), 0.5)
+		if l.eyesOnly {
+			soft = white
+		}
+		for dy := range 3 {
+			for dx := range 3 {
+				col := white
+				if dx != 1 && dy != 1 {
+					col = soft
+				}
+				putDot(c, left+e.x+dx, top+e.y+dy, z, col)
+			}
 		}
 		putDot(c, left+e.x+1+l.look, top+e.y+1, z, pupil)
 	case murk: // Sleepy: the lids hang over half of the eyes.

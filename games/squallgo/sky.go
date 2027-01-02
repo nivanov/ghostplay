@@ -435,7 +435,12 @@ func (s *skyView) update(v fieldView) {
 			s.setRegion(s.next)
 		}
 	}
-	if !s.dirty && s.frame%skyStep != 0 {
+	// Slow clouds are calculated half as often, unless something moves fast.
+	step := skyStep
+	if len(s.glows) == 0 && s.next == 0 && s.open >= 1 && s.dark == s.darkTo && (s.gap == 0 || s.gap >= 1) {
+		step = 2 * skyStep
+	}
+	if !s.dirty && s.frame%step != 0 {
 		return
 	}
 	s.compute()
@@ -625,7 +630,17 @@ func (s *skyView) compute() {
 				half[h] = col
 			}
 			i := y*v.w + x
+			// A color that moved by one step only stays as it was, as in
+			// steadyShader. Here it also keeps the clouds cheap for the light on them.
+			oldTop := s.cells[i].Fg
+			oldBottom, had := s.cells[i].Bg()
+			if s.cells[i].Char == ' ' {
+				oldTop = oldBottom
+			}
 			a, b := half[0].color(), half[1].color()
+			if had && skyNear(a, oldTop) && skyNear(b, oldBottom) {
+				a, b = oldTop, oldBottom
+			}
 			if a == b {
 				s.cells[i] = gp.NewPixelBg(' ', b, b)
 			} else {
@@ -637,6 +652,12 @@ func (s *skyView) compute() {
 			}
 		}
 	}
+}
+
+// skyNear reports whether two colors are at most steadySteps apart.
+func skyNear(a, b gp.Color) bool {
+	d := func(x, y uint8) bool { return max(x, y)-min(x, y) <= steadySteps }
+	return d(a.R, b.R) && d(a.G, b.G) && d(a.B, b.B)
 }
 
 // wallAt mixes the wall of cloud of the Eyewall into a sky color. top is its top

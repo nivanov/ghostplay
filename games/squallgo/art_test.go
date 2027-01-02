@@ -97,12 +97,20 @@ func TestSquallArtShapesDifferInOneColor(t *testing.T) {
 
 func TestSquallArtFramesDiffer(t *testing.T) {
 	for k := range creatureKinds {
-		for _, dive := range []bool{false, true} {
-			a, b := squallBlank(), squallBlank()
-			drawCreature(a, k, 0, 20, 20, zCreature, creatureLook{dive: dive})
-			drawCreature(b, k, 1, 20, 20, zCreature, creatureLook{dive: dive})
-			if squallEqual(a, b) {
-				t.Errorf("kind %d, dive %v: both frames are the same", k, dive)
+		for i, dive := range []bool{false, true} {
+			var drawn []*gp.Canvas
+			for frame := range creaturePics[k][i] {
+				c := squallBlank()
+				drawCreature(c, k, frame, 20, 20, zCreature, creatureLook{dive: dive})
+				for _, before := range drawn {
+					if squallEqual(before, c) {
+						t.Errorf("kind %d, dive %v: frame %d is a repeat", k, dive, frame)
+					}
+				}
+				drawn = append(drawn, c)
+			}
+			if len(drawn) < 2 || k == gustling && len(drawn) < 3 {
+				t.Errorf("kind %d, dive %v: %d frames", k, dive, len(drawn))
 			}
 		}
 	}
@@ -264,6 +272,46 @@ func TestSquallArtPartSizes(t *testing.T) {
 	for kind := partBody; kind <= partIris; kind++ {
 		if w, h := bossPartSize(kind); w <= 0 || h <= 0 {
 			t.Errorf("part %d has no size", kind)
+		}
+	}
+}
+
+// A small danger is seen by its white core, a warning by its red on a dark
+// ground. The red alone has only 2.5 against the horizon of the Glass Shoals.
+func TestSquallArtDangerStandsOut(t *testing.T) {
+	if got := contrast(colDanger, colDangerEdge); got < 3 {
+		t.Errorf("the danger color on its rim: contrast %.2f", got)
+	}
+	for region := 1; region <= 5; region++ {
+		p := regionPalette(region)
+		for where, bg := range map[string]gp.Color{"top": p.skyTop, "horizon": p.skyHorizon, "cloud": p.cloud} {
+			if got := contrast(colDangerCore, bg); got < 3 {
+				t.Errorf("region %d, core on %s: contrast %.2f", region, where, got)
+			}
+		}
+	}
+	for name, mark := range map[string]struct {
+		draw  func(*gp.Canvas, int, int, int)
+		white int
+	}{"shot": {drawEnemyShot, 2}, "hail": {drawHail, 4}} {
+		c := squallBlank()
+		mark.draw(c, 20, 20, zShot)
+		white := 0
+		for d := range squallDots(c) {
+			switch col, _ := dotAt(c, d[0], d[1]); col {
+			case colDangerCore:
+				white++
+			case colDanger: // Only the mark and its rim are around it.
+				for _, n := range [...][2]int{{-1, 0}, {1, 0}, {0, -1}, {0, 1}} {
+					col, ok := dotAt(c, d[0]+n[0], d[1]+n[1])
+					if !ok || col != colDanger && col != colDangerCore && col != colDangerEdge {
+						t.Errorf("%s: no rim at %d, %d", name, d[0]+n[0], d[1]+n[1])
+					}
+				}
+			}
+		}
+		if white != mark.white {
+			t.Errorf("%s: %d white dots", name, white)
 		}
 	}
 }

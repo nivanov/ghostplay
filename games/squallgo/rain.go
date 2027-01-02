@@ -135,7 +135,9 @@ func (r *rainView) update(v fieldView, splash func(x float32)) {
 	}
 	r.wind = 0.22 + 0.16*skySin(float32(r.frame)*0.006) + 0.07*skySin(float32(r.frame)*0.023)
 	water := float32(v.water())
-	for i := range r.drops {
+	// Each half of the drops moves in every other frame, twice as far. The rain
+	// looks the same, and half as many cells change.
+	for i := r.frame & 1; i < len(r.drops); i += 2 {
 		d := &r.drops[i]
 		dx, dy := r.wind*d.speed*1.4, d.speed
 		for _, g := range r.gusts {
@@ -147,8 +149,8 @@ func (r *rainView) update(v fieldView, splash func(x float32)) {
 				dy += gx * f * 0.25
 			}
 		}
-		d.x += dx
-		d.y += dy
+		d.x += 2 * dx
+		d.y += 2 * dy
 		if d.x < 0 {
 			d.x += float32(v.w)
 		} else if d.x >= float32(v.w) {

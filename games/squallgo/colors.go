@@ -112,6 +112,9 @@ var (
 	// colDanger is the color of everything that can kill the player. Nothing else has it.
 	colDanger     = rgbHex(0xFF5577)
 	colDangerCore = rgbHex(0xFFFFFF)
+	// colDangerEdge is the dark rim of dangers. #FF5577 alone has only 2.1 against
+	// the horizon of the Glass Shoals.
+	colDangerEdge = rgbHex(0x05040A)
 
 	colWhite   = rgbHex(0xFFFFFF)
 	colBlack   = rgbHex(0x000000)

@@ -451,9 +451,12 @@ func (s *playScene) draw(ctx gp.SceneObjectContext) {
 	drawFieldEyes(c, s.w, x, y, s.intro > introFrames-introEyes)
 	s.look.drawFront(c)
 	for _, p := range s.pops {
-		n := len([]rune(p.text))
-		px := min(max(p.x-n/2, 0), c.Width()-n)
-		scText(c, px, max(p.y-p.age/8, 0), zEffects+1, p.text, p.color)
+		// With a blank at each side, and over the debris of the burst.
+		text := []rune(" " + p.text + " ")
+		px := min(max(p.x-len(text)/2, 0), c.Width()-len(text))
+		for i, r := range text {
+			putChar(c, px+i, 2*max(p.y-p.age/8, 0), zEffects+1, r, p.color) // p.y is a row.
+		}
 	}
 	drawStatus(c, y+fieldRows, s.hudValues(), s.w)
 	if s.paused {

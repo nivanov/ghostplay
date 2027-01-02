@@ -82,7 +82,7 @@ func (s *seaView) color(sky *skyView, row int) skyRGB {
 // and the buoys.
 func (s *seaView) draw(c *gp.Canvas, sky *skyView) {
 	v := s.view
-	slow := s.frame / 5
+	slow := s.frame / 8
 	for y := max(v.water(), 0); y < v.h; y++ {
 		row := y - v.water()
 		base := s.color(sky, row)
@@ -164,7 +164,7 @@ func (s *mirrorShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 	}
 	c, frame := ctx.Canvas(), ctx.CameraFrame()
 	v, sky := k.view, k.sky
-	t := float32(k.seaFrame() / 4)
+	t := float32(k.seaFrame() / 8)
 	water := v.water()
 	for row := range seaRows {
 		y := water + row

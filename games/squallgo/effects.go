@@ -649,5 +649,5 @@ func (k *stormLook) drawFront(c *gp.Canvas) {
 
 // shaders returns the light, the rays, the mirror, the bending air and the flash.
 func (k *stormLook) shaders() []gp.Shader {
-	return []gp.Shader{&lightShader{look: k}, &rayShader{k}, &mirrorShader{k}, k.warp, &flashShader{&k.fx.flasher}}
+	return []gp.Shader{&lightShader{look: k}, &rayShader{k}, &mirrorShader{look: k}, k.warp, &steadyShader{}, &flashShader{&k.fx.flasher}}
 }

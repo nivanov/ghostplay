@@ -38,17 +38,6 @@ var (
 	dialogText = rgbHex(0xE8ECF8)
 )
 
-// scText writes text with its first character at (x, y). Without a background
-// color it keeps the one that is there.
-func scText(c *gp.Canvas, x, y, z int, text string, fg gp.Color) {
-	for _, r := range text {
-		if r != ' ' {
-			putChar(c, x, y, z, r, fg)
-		}
-		x++
-	}
-}
-
 // scCentered writes text centered at column cx. A shadow of blanks of one column
 // on each side keeps it apart from what is behind it.
 func scCentered(c *gp.Canvas, cx, y, z int, text string, fg gp.Color) {

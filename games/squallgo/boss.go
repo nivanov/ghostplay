@@ -647,18 +647,22 @@ func (w *world) stepCoil(calm bool) {
 
 // eyeRings sends three new rings of Drizzlets to the Eye.
 func (w *world) eyeRings() {
-	left, _ := pathIndex("hook-left")
-	right, _ := pathIndex("hook-right")
+	// They come in two waves across the sky, one from each side, with a gap
+	// between two in a line.
+	left, _ := pathIndex("wave-left")
+	right, _ := pathIndex("wave-right")
+	k := 0
 	for ring, n := range eyeRingSlots {
 		for slot := range n {
 			c := w.addCreature(drizzlet, ring, slot, -1)
 			c.state = stWaiting
 			c.brain.path = left
-			if slot%2 == 1 {
+			if k%2 == 1 {
 				c.brain.path = right
 			}
-			c.brain.delay = ring*30 + slot*8
+			c.brain.delay = k * 6
 			c.pos = paths[c.brain.path].at(0)
+			k++
 		}
 	}
 	w.bossData.ringGone = [3]bool{}
@@ -701,7 +705,7 @@ func (w *world) stepEye(calm bool) {
 			b.timer = 0
 			if w.divers() < eyeDivers {
 				// Low ones stay: a dive from there leaves no time to step aside.
-				if i := w.pick(func(c *creature) bool { return c.pos.y < w.eye.y }); i >= 0 {
+				if i := w.pick(func(c *creature) bool { return c.pos.y < w.eye.y-8*fixOne }); i >= 0 {
 					w.warn(&w.creatures[i])
 				}
 			}

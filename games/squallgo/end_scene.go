@@ -153,7 +153,7 @@ func (s *endScene) update(ctx gp.SceneObjectContext) {
 // sun returns where the sun is, as it rises out of the sea.
 func (s *endScene) sun(view fieldView) (x, y float32) {
 	up := min(float32(s.age)/sunRise, 1)
-	return float32(view.x0 + fieldCols/2), float32(view.water()) + 3 - up*18
+	return float32(view.x0 + fieldCols/2), float32(view.water()) + 3 - up*13
 }
 
 func (s *endScene) draw(ctx gp.SceneObjectContext) {
@@ -172,7 +172,7 @@ func (s *endScene) draw(ctx gp.SceneObjectContext) {
 		s.drawRainbow(c, view)
 		lines = []string{fmt.Sprintf("Score %d     High score %d", s.score, s.game.save.HighScore),
 			"Enter  endless mode     Esc  title"}
-		row = view.water() - 7
+		row = view.water() + 1
 	} else {
 		bob := s.age / 20 % 2
 		drawSkiff(c, cx, 2*view.water()-2+bob, zSkiff, skiffLook{})
@@ -209,13 +209,21 @@ func (s *endScene) drawRainbow(c *gp.Canvas, view fieldView) {
 	cx, base := view.x0+fieldCols/2, 2*view.water()
 	grown := min(float64(s.age)/float64(skyTurn), 1)
 	const rx, ry = 44, 38
-	for band, col := range rainbow {
-		a, b := float64(rx-2*band), float64(ry-2*band)
-		for i := range int(400 * grown) {
-			t := float64(i) / 400
-			x, y := arcAt(t, a, b)
-			for d := range 2 {
-				putDot(c, cx+x, base-y-d, zBuoys, blend(col, colBlack, 0.2))
+	// Each dot takes the band that it lies in, so that the bow has no holes. The
+	// z-index keeps the lights of the sky off it, which would box its top.
+	inside := func(x, y, band int) bool {
+		a, b := float64(rx-2*band)+0.5, float64(ry-2*band)+0.5
+		return float64(x*x)/(a*a)+float64(y*y)/(b*b) <= 1
+	}
+	for y := 0; y <= ry; y++ {
+		for x := -rx; x <= rx; x++ {
+			if 1-math.Atan2(float64(y), float64(x))/math.Pi > grown {
+				continue
+			}
+			for band, col := range rainbow {
+				if inside(x, y, band) && !inside(x, y, band+1) {
+					putDot(c, cx+x, base-y-1, skyTopZ, blend(col, colBlack, 0.2))
+				}
 			}
 		}
 	}
@@ -229,7 +237,7 @@ func (s *endScene) drawRainbow(c *gp.Canvas, view fieldView) {
 		if (s.age/10+i*3)%7 == 0 {
 			hop = 2
 		}
-		drawCreature(c, kind, (s.age/15+i)%2, cx+x, base-y-creatureH[kind]/2-1-hop, zCreature,
+		drawCreature(c, kind, (s.age/15+i)%6, cx+x, base-y-creatureH[kind]/2-1-hop, skyTopZ+1,
 			creatureLook{look: 0, tick: s.age, points: 5})
 	}
 }
