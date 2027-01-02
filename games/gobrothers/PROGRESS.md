@@ -14,9 +14,14 @@ Read this first when you go on after a break. Delete it in the last milestone.
 
 ## Next
 
-- All 32 levels are in. 6-4 should become harder (24 and 26 lives lost, less than 6-1 to 6-3).
-- The reviews of rules, look, screens and writer are merged. The docs wait on branch `gb-rev-docs` (ef57187), to be merged now.
-- Left: review `bot.go`, `wins_test.go`, `maps_test.go`; all levels in both quests (wins, rule 4, worse bot), bytes and time on a quiet machine, whole repo tests, docs, delete this file and `levels/AUTHORS.md`, remove worktrees.
+Stopped on 2027-01-01 at the wish of the user. All 32 levels are in, and the reviews of rules, look, screens, writer and level checks are merged. Left, in this order:
+
+1. Branch `gb-rev-bot` (f349344): fixes of the bot review, committed but without a report, and not read or merged yet. The reviewer was stopped, so the questions may be only partly answered: are recorded wins real proof, what does rule 4 miss, is the demo safe.
+2. 6-4 should become harder: 24 and 26 lives lost, less than 6-1 to 6-3. Columns 90 to 165 are nearly empty.
+3. All levels in both quests: wins, `-rule4`, `-worse`. Rule 4 was last run on 5-3 before its last beetle.
+4. Bytes and time per frame on a quiet machine, `go vet` and `go test` for the whole repo.
+5. Branch `gb-rev-docs` (ef57187): `README.md`, `AGENTS.md`, `games/README.md`, read and ready to merge.
+6. Delete this file and `levels/AUTHORS.md`, remove the worktrees and branches, write the final report.
 
 ## Choices and deviations, for the final report
 
