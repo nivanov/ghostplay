@@ -1,0 +1,37 @@
+name: Gun Coast
+kind: surface
+time: 400
+next: 7-3
+flue: 70 room hold 3
+
+map:
+                                                                                                                                                                                                          
+                                                                                                                                                                                                          
+                                                                                                                                                                                                 |        
+                                                                            oooo                                                                              ooo                                |        
+                                                                                                                                     o                                                           |        
+                                                  o                                                                  o              o o                                                          |        
+                                                 o o                             t                                  o o            oR  o                            F    u              ooo      |        
+               BPB            o                 o   o    ??    o           ===========         u              ?B?  o   o                             BpB   ================         XXX          |        
+                      o      o o     R            u           o o                         R                        u             t           u                                     XXXX          |        
+                     o o    o   o                            o  Ro    []                []   XXXX                         u   XXXXXX        XX             R            R         XXXXX R        |        
+  @                 o   o     u            u  F                       ()       F      F ()   XXXX   t    :       F     XXXXX  XXXXXX  XXXX  XX         R      F  Ft           u  XXXXXX     Fu   |        
+####################################   #######################    #######################   #####    ################  XXXXX  XXXXXX  XXXX  XX   #########    #########   #############   ################
+####################################   #######################    #######################   #####    ################  XXXXX  XXXXXX  XXXX  XX   #########    #########   #############   ################
+
+room: hold underground
+lying: 13 9 3
+exit: 13 main 88
+X              X
+X              X
+X              X
+X              X
+X              X
+X              X
+X    oooooo    X
+X   BBBBBBBB   X
+X              X
+X               
+X   oooooooo    
+################
+################

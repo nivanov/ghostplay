@@ -1,0 +1,25 @@
+name: The Wreck
+kind: water
+time: 400
+next: 7-4
+current: 40 3
+current: 68 3
+current: 89 3
+current: 121 4
+current: 148 4
+current: 161 4
+
+map:
+                         XX                                                                                   XX                                             XX                                 
+                         XX                            ooooooo         oo   D                                 XX oooo       h      D                         XX                                 
+                         XX                                      j   d                      D                 XXBBBBBBBBBBBBBBBBBBBBBBBBBBB                  XX         d                   |   
+                         XX      o  j               BBBBBBBBBBBBBBBBBBBBBBBBBBBBB d ooo  j                    XX      XX           j    XX            j      XX   j                         |   
+                ooo      XX     o o           j     XX           XX            XX                             XX      XX   j      ooo   XX                            ooooo D               |   
+                         XX    o   o   ooooo                     XX oo     j       =======                    XX   j  XX                XX                 D                                |   
+             BpB         XX      XX         j                j   XX          d        X     =====                     XX oooo  XX       XX        BPB                  XX             XX    |   
+                                 XX                       XX     XX     XX            X       X          ?m?          XX       XX       XX   d               XX      j XX            XXX    |   
+                                 XX             d         XX     XX     XX            X       Xd            j                  XX                j j         XX  oooo  XX           XXXX    |   
+                                 XX                       XX  j         XX          j X       X               XX               XX    j                  j    XX        XX  j       XXXXX    |   
+  @                              XX                       XX          j XX            X       X      :        XX               XX                            XX        XX         XXXXXX    |   
+########################################   #########################   ##################   #############################    #######################    #########    ###########################
+########################################   #########################   ##################   #############################    #######################    #########    ###########################

@@ -1,0 +1,20 @@
+name: Storm Bridge
+kind: treetops
+time: 300
+next: 7-2
+lift: 177 10 3 falling
+
+map:
+                                                                          h                                                                                                                                                 
+                                                                                                                                                                                                                            
+                                                                           d                                                                                                                                        |       
+                                                                       ooooooo                                                                                                                                      |       
+                                                                      =========                                                                         oo    d                                                     |       
+                                                                                       o                                             oo        o  P    o Do       o          D        d       o            XXX      |       
+                    BpB      o       d                   oo                           oDo       d        d                    m     oD o      odo     o    o     odo         od      o       oDo          XXXX      |       
+                            o o                         od o             F           o   o                                         o    o    o   o              o   o       o o     o o     o   o        XXXXX      |       
+                           o   o                                    ==========                                                                             ======          o   o   o   o                XXXXXX      |       
+                                                    R            === XX     XX==                    F           :                           R    ======     XX XX        F                R            XXXXXXX      |       
+  @           ==============  ============   ===========    ===== XX XX     XXXX=====     ==============   XXXXXXXXXXXXXX   ========    ======    XX XX     XX XX   ========            =====         XXXXXXXX      |       
+############## XX      XX XX   XX      XXX    XX      XX     XXXX XX XX     XXXX XXXX      XX      XX XX   XXXXXXXXXXXXXX    XX   XX     XX XX    XX XX     XX XX    XX   XX             XXXX    ###########################
+############## XX      XX XX   XX      XXX    XX      XX     XXXX XX XX     XXXX XXXX      XX      XX XX   XXXXXXXXXXXXXX    XX   XX     XX XX    XX XX     XX XX    XX   XX             XXXX    ###########################

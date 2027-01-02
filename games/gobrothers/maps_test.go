@@ -86,10 +86,10 @@ var levelTable = []struct {
 // families gives each character of an enemy the name that the table uses.
 var families = map[enemyKind]string{
 	enemyClod: "Clod", enemyRolyAmber: "Roly", enemyRolySlate: "Roly", enemySkipAmber: "Skip",
-	enemySkipSlate: "Skip", enemyBeetle: "beetle", enemyEel: "eel", enemyTinker: "Tinker",
+	enemySkipSlate: "Skip", enemyBeetle: "beetle", enemyEel: "eel", enemyTinker: "Tinker", enemyMortar: "mortar",
 	enemyMagpie: "Magpie", enemyJelly: "jelly", enemyDartSlate: "dart", enemyDartAmber: "dart",
 	enemyEmber: "Ember", enemyWheel: "Sparkwheel", enemyWheelLong: "long Sparkwheel",
-	enemyWarden: "Warden", enemyMortar: "mortar",
+	enemyWarden: "Warden",
 }
 
 // mapFile is a level with its map, for the checks.
