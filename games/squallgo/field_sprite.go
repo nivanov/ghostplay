@@ -58,18 +58,18 @@ func newFieldSprite(w func() *world) *gp.CanvasSprite {
 	}, nil)
 }
 
-// fieldView draws a world. ox and oy are the dot of the canvas where the field starts.
-type fieldView struct {
+// fieldPainter draws a world. ox and oy are the dot of the canvas where the field starts.
+type fieldPainter struct {
 	c      *gp.Canvas
 	w      *world
 	ox, oy int
 }
 
 // at returns the dot of the canvas for a position of the world.
-func (f fieldView) at(p vec) (int, int) { return f.ox + p.x.dots(), f.oy + p.y.dots() }
+func (f fieldPainter) at(p vec) (int, int) { return f.ox + p.x.dots(), f.oy + p.y.dots() }
 
 // lookAt returns where the skiff is, seen from x: -1, 0 or 1.
-func (f fieldView) lookAt(x fix) int {
+func (f fieldPainter) lookAt(x fix) int {
 	switch d := f.w.skiff.x - x; {
 	case d < -toFix(6):
 		return -1
@@ -81,7 +81,7 @@ func (f fieldView) lookAt(x fix) int {
 
 // drawField draws a world with the top left of its field at the character (x, y).
 func drawField(c *gp.Canvas, w *world, x, y int) {
-	f := fieldView{c: c, w: w, ox: x, oy: 2 * y}
+	f := fieldPainter{c: c, w: w, ox: x, oy: 2 * y}
 	f.buoys(x, y)
 	for _, b := range w.fogs {
 		bx, by := f.at(b.pos)
@@ -104,7 +104,7 @@ func drawField(c *gp.Canvas, w *world, x, y int) {
 }
 
 // buoys marks the left and right edge of the field, if the screen is wider than it.
-func (f fieldView) buoys(x, y int) {
+func (f fieldPainter) buoys(x, y int) {
 	for row := range fieldRows {
 		ch, col := ':', blend(colBuoy, colBlack, 0.55)
 		if (row+f.w.time/40)%6 == 0 {
@@ -116,7 +116,7 @@ func (f fieldView) buoys(x, y int) {
 	}
 }
 
-func (f fieldView) creature(cr *creature) {
+func (f fieldPainter) creature(cr *creature) {
 	if cr.state == stWaiting {
 		return
 	}
@@ -149,7 +149,7 @@ func (f fieldView) creature(cr *creature) {
 	drawCreature(f.c, cr.kind, (t/period+cr.id)%2, x, y, zCreature, l)
 }
 
-func (f fieldView) skiff() {
+func (f fieldPainter) skiff() {
 	s := &f.w.skiff
 	// A safe skiff blinks.
 	if !s.alive || s.safe/6%2 == 1 {
@@ -166,7 +166,7 @@ func (f fieldView) skiff() {
 		skiffLook{sparks: s.sparks, dir: dir, tick: f.w.time, spray: true})
 }
 
-func (f fieldView) shots() {
+func (f fieldPainter) shots() {
 	for _, s := range f.w.shots {
 		x, y := f.at(s.pos)
 		drawShot(f.c, x, y, zShot)
@@ -255,7 +255,7 @@ func drawFog(c *gp.Canvas, cx, cy, w, h, z, tick int, col gp.Color, strength flo
 }
 
 // boss draws the parts: first the wire, then the bodies, then what is on them.
-func (f fieldView) boss() {
+func (f fieldPainter) boss() {
 	w := f.w
 	if w.boss == bossNone {
 		return
@@ -289,7 +289,7 @@ func (f fieldView) boss() {
 }
 
 // threat draws the warning of an attack, which shows where it will hit, or the attack.
-func (f fieldView) threat(t *threat) {
+func (f fieldPainter) threat(t *threat) {
 	box := boxAt(t.pos, t.w, t.h)
 	left, top := f.ox+box.x, f.oy+box.y
 	if t.warn > 0 {
@@ -353,7 +353,7 @@ func (f fieldView) threat(t *threat) {
 }
 
 // warning marks the box of a threat. It blinks faster shortly before it hits.
-func (f fieldView) warning(t *threat, left, top int) {
+func (f fieldPainter) warning(t *threat, left, top int) {
 	rate := 10
 	if t.warn*3 < t.warnAll {
 		rate = 4
