@@ -56,10 +56,10 @@ func drawScene(p *painter, w *world, fx *effects) view {
 	th := themeFor(w.lv.world, def.kind)
 	p.outline = outlineOf(th)
 	drawBackdrop(p, v, w, th, fx.columns())
-	drawWeather(p, v, w, fx.columns())
 	if lightning(w.lv.world, w.ticks) && (def.kind == kindSurface || def.kind == kindTreetops) {
-		flashSky(p, v)
+		flashSky(p, v, th)
 	}
+	drawWeather(p, v, w, fx.columns())
 
 	// Eels are behind the flues, and the player is behind them while in one.
 	drawEnemies(p, v, w, true)
@@ -82,6 +82,7 @@ func drawScene(p *painter, w *world, fx *effects) view {
 	// keeps its colors. Only with the lamps out it is dark, too.
 	if !w.dark() {
 		fx.illuminate(p, v, w)
+		drawUnlit(p, v, w)
 	}
 	for i := range a.items {
 		it := &a.items[i]
@@ -223,6 +224,48 @@ func drawEnemies(p *painter, v view, w *world, eels bool) {
 	}
 }
 
+// drawUnlit draws again what keeps its colors but was drawn before the light:
+// the chimes, which are tiles, and the eels, which are behind their flues and
+// would be washed out by their own lamps.
+func drawUnlit(p *painter, v view, w *world) {
+	a := w.here()
+	def := a.def
+	for col := max(v.left/tileCols, 0); col <= min((v.left+v.cols-1)/tileCols, def.width-1); col++ {
+		for row := range rows {
+			if a.tiles[row*def.width+col] == tileChime {
+				drawChime(p, v.x0+col*tileCols-v.left, v.top*2+row*tileDots, w.ticks)
+			}
+		}
+	}
+	tmp := painter{outline: p.outline}
+	for i := range a.enemies {
+		e := &a.enemies[i]
+		if e.kind != enemyEel || e.state == stateGone || e.hidden() {
+			continue
+		}
+		// A picture of its own around the eel.
+		const wide, high = 4 * tileCols, 4 * tileDots
+		x, feet := v.x(e.x), v.y(e.y)
+		left, top := x-tileCols, feet-high+tileDots/2
+		if left+wide < v.x0 || left >= v.x0+v.cols {
+			continue
+		}
+		tmp.reset(wide, high/2, gp.Color{})
+		drawEnemy(&tmp, e, x-left, feet-top, dotOf(e.w), w.ticks+i*3)
+		for j, c := range tmp.dots {
+			sx, sy := left+j%wide, top+j/wide
+			if c == (gp.Color{}) || sx < v.x0 || sx >= v.x0+v.cols || sy < hudRows*2 {
+				continue
+			}
+			// The flue stays in front.
+			row := floorDiv(sy-v.top*2, tileDots)
+			if row < 0 || !a.tileAt(floorDiv(sx-v.x0+v.left, tileCols), row).solid() {
+				p.dot(sx, sy, c)
+			}
+		}
+	}
+}
+
 // drawPlayer draws the brother, with the pose from the state of the world.
 func drawPlayer(p *painter, v view, w *world) {
 	pl := &w.p
@@ -266,12 +309,17 @@ func drawCurtains(p *painter, v view) {
 	}
 }
 
-// flashSky is the lightning of the storm: the sky is light for 2 frames.
-func flashSky(p *painter, v view) {
-	for y := hudRows * 2; y < horizonDot(v)-18; y++ {
+// flashSky is the lightning of the storm: the sky is light for 2 frames, and
+// the hills stand dark before it.
+func flashSky(p *painter, v view, th theme) {
+	horizon := (v.top + levelH) * 2
+	for y := hudRows * 2; y < p.h*2; y++ {
+		sky := skyColor(th, y, horizon)
+		light := gp.MixColors(sky, colorWhite, 0.35)
 		for x := v.x0; x < v.x0+v.cols; x++ {
-			c := &p.dots[y*p.w+x]
-			*c = gp.MixColors(*c, colorWhite, 0.35)
+			if c := &p.dots[y*p.w+x]; *c == sky {
+				*c = light
+			}
 		}
 	}
 }

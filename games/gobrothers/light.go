@@ -224,15 +224,32 @@ func darkLight(p *painter, v view, ambient float32, all []glow, buf *lightMap) {
 	}
 	var last rgb
 	var from, to gp.Color
+	// The brightest channel chooses the step and the others follow it, so that
+	// all change at the same place. Steps of their own would show as stripes of
+	// other hues.
+	least := quantize(ambient)
+	steps := func(l rgb) (r, g, b float32) {
+		lead := max(l.r, l.g, l.b)
+		k := quantize(lead)
+		if lead <= ambient {
+			return k, k, k
+		}
+		channel := func(f float32) float32 {
+			tint := float32(int((f-ambient)/(lead-ambient)*8+0.5)) / 8
+			return least + (k-least)*tint
+		}
+		return channel(l.r), channel(l.g), channel(l.b)
+	}
 	for y := hudRows * 2; y < p.h*2; y++ {
 		for x := v.x0; x < v.x0+v.cols; x++ {
 			i := y*p.w + x
 			if c, l := p.dots[i], m[i]; c != from || l != last {
 				from, last = c, l
+				r, g, b := steps(l)
 				to = gp.NewColor(
-					lightChannel(float32(c.R)*quantize(l.r)),
-					lightChannel(float32(c.G)*quantize(l.g)),
-					lightChannel(float32(c.B)*quantize(l.b)))
+					lightChannel(float32(c.R)*r),
+					lightChannel(float32(c.G)*g),
+					lightChannel(float32(c.B)*b))
 			}
 			p.dots[i] = to
 		}

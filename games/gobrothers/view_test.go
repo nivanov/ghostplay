@@ -18,6 +18,7 @@
 package main
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -106,5 +107,141 @@ func TestStatusLine(t *testing.T) {
 			}
 			rest = after
 		}
+	}
+}
+
+// lookWorld is a world of one view with the map lines at the bottom.
+func lookWorld(t *testing.T, world int, kind string, lower ...string) *world {
+	t.Helper()
+	all := make([]string, rows)
+	for i := range lower {
+		all[rows-len(lower)+i] = lower[i]
+	}
+	for i := range all {
+		all[i] += strings.Repeat(" ", 40-len(all[i]))
+	}
+	lv, err := parseLevel("levels/look.txt", fmt.Sprintf("name: Look\nkind: %s\ntime: 400\nworld: %d\n\nmap:\n%s\n",
+		kind, world, strings.Join(all, "\n")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return newWorld(lv, 1, newPlayerState(), 1)
+}
+
+// dotsOf returns the number of dots of a color below the status line.
+func dotsOf(p *painter, c gp.Color) int {
+	n := 0
+	for _, d := range p.dots[hudRows*2*p.w:] {
+		if d == c {
+			n++
+		}
+	}
+	return n
+}
+
+// The light of the caves and castles does not dim the chimes.
+func TestChimesKeepColorInTheDark(t *testing.T) {
+	for _, kind := range []string{"underground", "castle"} {
+		var p painter
+		p.reset(96, 41, colorDark)
+		drawScene(&p, lookWorld(t, 1, kind, "    o", "", "  @    |", "################"), newEffects())
+		if dotsOf(&p, colorGold) == 0 {
+			t.Errorf("%s: no dot of the chime has its color", kind)
+		}
+	}
+}
+
+// The light of an eel falls on what is around it, not on the eel.
+func TestEelKeepsColorInItsLight(t *testing.T) {
+	for _, kind := range []string{"surface", "castle"} {
+		w := lookWorld(t, 4, kind, "  @    |", "################")
+		e := w.newEnemy(spawn{kind: enemyEel, at: point{8, rows - 3}})
+		e.state, e.phase, e.n, e.y = stateWalking, eelUp, 16, (rows-1)*tileSize
+		w.here().enemies = []enemy{e}
+		var p painter
+		p.reset(96, 41, colorDark)
+		drawScene(&p, w, newEffects())
+		if dotsOf(&p, hex(enemyPictures[enemyEel].main)) == 0 {
+			t.Errorf("%s: no dot of the eel has its color", kind)
+		}
+	}
+}
+
+// A light on one color changes only its brightness from step to step, so that
+// the steps don't show as stripes of other hues.
+func TestLightMapHasNoStripesOfHues(t *testing.T) {
+	var p painter
+	stone := hex(0x4a4652)
+	p.reset(96, 41, stone)
+	v := newView(96, 41, 0, 40)
+	var buf lightMap
+	darkLight(&p, v, 0.76, []glow{{x: 48, y: 40, r: 20, power: 0.5, color: lightOf(colorBronze)}}, &buf)
+	byRed := map[uint8]gp.Color{}
+	for _, c := range p.dots[hudRows*2*p.w:] {
+		if o, ok := byRed[c.R]; ok && o != c {
+			t.Fatalf("red %d is lit as %s and as %s", c.R, o.Hex(), c.Hex())
+		}
+		byRed[c.R] = c
+	}
+}
+
+// The lines of a run keep away from the scarf: together they looked like a
+// sword.
+func TestSpeedLinesAreApartFromScarf(t *testing.T) {
+	for _, f := range []form{formSmall, formBig} {
+		w := lookWorld(t, 1, "surface", "  @                                  |", strings.Repeat("#", 40))
+		w.ps.form = f
+		steps(w, idle, 5)
+		w.p.vx = runSpeed
+		fx := newEffects()
+		for range 20 {
+			fx.scarf.update(scarfMotion(w, float32(runSpeed*ticksPerFrame*tileCols)/tileSize, 0, 0))
+		}
+		v := newView(96, 41, w.scroll, w.here().def.width)
+		draw := func(vx int) *painter {
+			w.p.vx = vx
+			var p painter
+			p.reset(96, 41, colorDark)
+			fx.behind(&p, v, w)
+			return &p
+		}
+		scarfOnly, both := draw(runSpeed-1), draw(runSpeed) // The same pose.
+		lines := 0
+		for i := range both.dots {
+			if both.dots[i] == scarfOnly.dots[i] {
+				continue
+			}
+			lines++
+			for dy := -1; dy <= 1; dy++ {
+				if c := scarfOnly.at(i%96, i/96+dy); c != colorDark {
+					t.Fatalf("form %d: a speed line at %d,%d touches the scarf", f, i%96, i/96)
+				}
+			}
+		}
+		if lines == 0 {
+			t.Errorf("form %d: no speed lines", f)
+		}
+	}
+}
+
+// Lightning lights the sky around the hills, without a straight edge across
+// them.
+func TestLightningLeavesHills(t *testing.T) {
+	w := lookWorld(t, 7, "surface", "  @                                  |", strings.Repeat("#", 40))
+	far := themeFor(7, kindSurface).hillNear
+	w.ticks = lightningTicks // After the flash.
+	var p painter
+	p.reset(96, 41, colorDark)
+	drawScene(&p, w, nil)
+	flashed := gp.MixColors(far, colorWhite, 0.35)
+	w.ticks = 0
+	var q painter
+	q.reset(96, 41, colorDark)
+	drawScene(&q, w, nil)
+	if dotsOf(&p, far) == 0 || dotsOf(&q, flashed) != 0 {
+		t.Errorf("%d dots of the cliffs are lit by the flash", dotsOf(&q, flashed))
+	}
+	if p.at(0, hudRows*2) == q.at(0, hudRows*2) {
+		t.Error("the sky does not flash")
 	}
 }

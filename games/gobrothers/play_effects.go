@@ -308,13 +308,19 @@ func (f *effects) behind(p *painter, v view, w *world) {
 	f.drawTail(p, v)
 	x, feet := v.x(pl.x)+floorDiv(dotOf(pl.w)-tileCols, 2), v.y(pl.y)
 	if pl.onGround && w.status == statusPlay && abs(pl.vx) >= runSpeed {
-		// Two short lines that follow.
+		// Two short faint lines that follow, above the head and at the heels,
+		// away from the scarf.
 		dir := sign(pl.vx)
 		back := x + 3 - dir*7
 		flick := f.frames / 2 % 2
-		for i, dy := range []int{dotOf(pl.h) - 2, 3} {
+		high := tileDots // Of the picture, which is taller than the box.
+		if w.ps.form != formSmall {
+			high *= 2
+		}
+		for i, dy := range []int{high, 1} {
 			for k := range 5 - i - flick {
-				p.dot(back-dir*(k+i*2), feet-dy, colorText)
+				sx := back - dir*(k+i*2)
+				p.dot(sx, feet-dy, gp.MixColors(p.at(sx, feet-dy), colorText, 0.45))
 			}
 		}
 	}
