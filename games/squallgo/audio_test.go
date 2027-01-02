@@ -74,7 +74,7 @@ func TestAudioEveryEvent(t *testing.T) {
 	for _, name := range trackFiles[1:] {
 		used[name] = true
 	}
-	for kind := evShot; kind <= evOver; kind++ {
+	for kind := evShot; kind < eventKinds; kind++ {
 		_, isSilent := eventSilent[kind]
 		isLoop := kind == evOverload || kind == evOverloadEnd
 		isHeard := false
