@@ -88,6 +88,10 @@ import (
 //     may also hang in the air.
 //   - 'u' is the top of a mortar. The cells below it down to the first solid
 //     cell belong to the mortar and have to be spaces; the parser fills them.
+//   - A 'd' or 'D' in a cell that is not under water is a dart that jumps out
+//     of the water again and again, from below the level up to its cell.
+//   - 'k' is an Ember. It jumps out of the first '^' in or below its cell, or
+//     else from below the level.
 //   - 'e' stands in the cell directly above a '['. In front of a lying flue it
 //     stands directly left of the upper mouth cell, and the eel comes out to
 //     the left.
@@ -139,9 +143,10 @@ import (
 //                       two lifts on one rope: this one and one at <col2>
 //                       <row2> with the same width. The rope runs over pulleys
 //                       in row <top>; a lift that reaches it breaks the rope.
-//   - wheel: <col> <row> [fast] [reverse]
+//   - wheel: <col> <row> [fast] [reverse] [second]
 //     Options of the 'w' or 'W' at <col> <row>. A wheel turns clockwise in 180
-//     ticks; fast takes 120 and reverse turns the other way.
+//     ticks; fast takes 120 and reverse turns the other way. A second one is
+//     there only in the second quest.
 //   - water: <from col> <to col> <row>
 //     Columns <from col> to <to col> (both included) are water from row <row>
 //     down. Areas of kind water are water everywhere, without such a line.
@@ -560,6 +565,9 @@ func (p *parser) maps() {
 				ch, at := s[c], point{c, r}
 				if t, ok := tileChars[ch]; ok {
 					a.tiles[r*a.width+c] = t
+					if t == tileMortar {
+						a.spawns = append(a.spawns, spawn{kind: enemyMortar, at: at})
+					}
 					continue
 				}
 				if k, ok := thingChars[ch]; ok {
@@ -821,6 +829,8 @@ func (p *parser) header(raw *rawArea, h headerLine) {
 				a.spawns[i].fast = true
 			case "reverse":
 				a.spawns[i].reverse = true
+			case "second":
+				a.spawns[i].quest2 = true
 			default:
 				p.fail(h.line, h.col, "wheel: unknown option %q", opt)
 			}
@@ -918,6 +928,9 @@ func (p *parser) loop(a *areaDef, h headerLine, f []string) {
 		if len(l.notes) != len(l.ways) {
 			p.fail(h.line, h.col, "loop: one note for each way")
 		}
+	}
+	if len(a.loops) == maxLoops {
+		p.fail(h.line, h.col, "loop: more than %d", maxLoops)
 	}
 	a.loops = append(a.loops, l)
 }

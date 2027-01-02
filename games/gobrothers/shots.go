@@ -72,7 +72,7 @@ func (w *world) throwSpark() {
 	}
 	s.y = p.y - p.h/2 + s.h/2
 	s.vx, s.vy = p.dir*sparkSpeed, sparkFall/2
-	if w.swimming() {
+	if a.inWater(&s.body) {
 		s.vy = 0
 	}
 	w.emit(evSpark, s.midX(), s.y, p.dir, 0)
@@ -102,7 +102,8 @@ func (w *world) updateShots() {
 	}
 }
 
-// updateSpark lets a spark bounce on the ground. It ends at a wall.
+// updateSpark lets a spark bounce on the ground. It ends at a wall. In water it
+// flies straight.
 func (w *world) updateSpark(s *shot) {
 	a := w.here()
 	if _, hit := a.moveX(&s.body); hit {
@@ -110,10 +111,11 @@ func (w *world) updateSpark(s *shot) {
 		w.emit(evSparkEnd, s.midX(), s.y, 0, 0)
 		return
 	}
-	landed, bumped := a.moveY(&s.body)
-	if w.swimming() {
+	if a.inWater(&s.body) {
+		s.vy = 0
 		return
 	}
+	landed, bumped := a.moveY(&s.body)
 	if bumped {
 		s.vy = 0
 	}
@@ -129,4 +131,25 @@ func (w *world) updateSpark(s *shot) {
 func (w *world) endSpark(s *shot) {
 	s.kind = shotGone
 	w.emit(evSparkEnd, s.midX(), s.y, 0, 0)
+}
+
+// throwSpanner throws a spanner in an arc. x is its middle and y its lower
+// edge.
+func (w *world) throwSpanner(x, y, dir int) {
+	s := shot{kind: shotSpanner}
+	s.w, s.h = shotSize, shotSize
+	s.x, s.y = x-s.w/2, y
+	s.vx, s.vy = dir*spannerSpeedX, -spannerJump
+	w.emit(evSpanner, x, y, dir, 0)
+	a := w.here()
+	a.shots = append(a.shots, s)
+}
+
+// updateSpanner lets a spanner fly in an arc, also through walls. s.timer is
+// its age, for the spin.
+func (w *world) updateSpanner(s *shot) {
+	s.timer++
+	s.x += s.vx
+	s.y += s.vy
+	s.fall(spannerGravity, enemyMaxFall)
 }

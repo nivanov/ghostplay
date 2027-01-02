@@ -17,6 +17,8 @@
 
 package main
 
+import "slices"
+
 /*
    ______________              ___________________
    __  ____/__  /________________  /___  __ \__  /_____ _____  __
@@ -67,6 +69,7 @@ const (
 	stateKicked                     // A shell that slides (shell.go).
 	stateFlipped                    // Falls out of the picture and hurts nobody.
 	stateGone                       // Removed at the end of the tick.
+	stateAway                       // A Magpie that was killed, until the next one comes.
 )
 
 // enemy is an enemy. Each kind uses the fields as it needs them.
@@ -74,12 +77,16 @@ type enemy struct {
 	body
 	kind         enemyKind
 	state        enemyState
-	dir          int // -1 or 1.
-	timer        int // Ticks of the state.
-	phase        int // Free for the kind: a counter or a step.
-	n            int // Shells: step of the series. Wardens: sparks taken.
-	grace        int // Ticks in which it does not touch the player.
-	homeX, homeY int // Where it started.
+	dir          int  // -1 or 1.
+	timer        int  // Ticks of the state. Tinkers: until the next spanner.
+	phase        int  // Free for the kind: a counter or a step.
+	n            int  // Shells: step of the series. Wardens: sparks taken. Else free for the kind.
+	clock        int  // A second counter for the kind.
+	age          int  // Tinkers: ticks since they woke.
+	pace         int  // Tinkers: direction of the walk, -1 or 1.
+	leaps        bool // A dart that jumps out of the water.
+	grace        int  // Ticks in which it does not touch the player.
+	homeX, homeY int  // Where it started.
 	fast         bool
 	reverse      bool
 	lying        bool // An eel in a lying flue.
@@ -146,7 +153,19 @@ func (e *enemy) info() *enemyInfo { return &enemyInfos[e.kind] }
 
 // alive reports whether the enemy is awake and in the game.
 func (e *enemy) alive() bool {
-	return e.state == stateWalking || e.state == stateShell || e.state == stateKicked
+	return (e.state == stateWalking || e.state == stateShell || e.state == stateKicked) && !e.hidden()
+}
+
+// hidden reports whether the enemy is in its flue, in the bronze or in the
+// water below the level, where nothing reaches it and it reaches nothing.
+func (e *enemy) hidden() bool {
+	switch {
+	case e.kind == enemyEel:
+		return e.n == 0 && e.state != stateFlipped
+	case e.kind == enemyEmber || e.leaps:
+		return e.phase == 0
+	}
+	return false
 }
 
 // newEnemy returns an enemy of a map, asleep.
@@ -166,9 +185,62 @@ func (w *world) newEnemy(s spawn) enemy {
 		e.x = s.at.col * tileSize
 	case enemyEel:
 		e.x = s.at.col*tileSize + tileSize - e.w/2 // The middle of the flue.
+		if s.lying {
+			// Its home is the mouth of the flue, and it comes out to the left.
+			e.w, e.h = e.h, eelLyingHeight
+			e.x, e.y = (s.at.col+1)*tileSize, (s.at.row+1)*tileSize+e.h/2
+		}
+	case enemyTinker:
+		e.pace = -1
 	}
 	e.homeX, e.homeY = e.x, e.y
+	if kind == enemyEel && !s.lying {
+		e.y += e.h // In the flue.
+	}
 	return e
+}
+
+// settle sets what depends on the area that an enemy of a map is in.
+func (w *world) settle(def *areaDef, e *enemy) {
+	switch e.kind {
+	case enemyDartSlate, enemyDartAmber:
+		if !def.waterAt(e.x>>16, (e.y-1)>>16) {
+			e.leaps = true
+			e.y = rows*tileSize + e.h
+			e.clock = leapPeriod - w.rng.between(30, leapPeriod)
+		}
+	case enemyEmber:
+		// The surface of the bronze in its column, or the lower edge of the area.
+		e.n = rows * tileSize
+		for row := (e.y - 1) >> 16; row < rows; row++ {
+			if def.tiles[row*def.width+e.x>>16] == tileBronze {
+				e.n = row * tileSize
+				break
+			}
+		}
+		e.y = e.n + e.h
+		e.homeY = e.y
+		e.clock = emberPeriod - w.rng.between(30, emberPeriod)
+	case enemyMagpie:
+		e.n = def.width * tileSize // The end of the level.
+		for i, t := range def.tiles {
+			if t == tileRope || t == tileLever {
+				e.n = min(e.n, i%def.width*tileSize)
+			}
+		}
+	case enemyMortar:
+		e.clock = w.rng.between(mortarMin, mortarMax)
+	case enemyTinker:
+		e.timer = w.rng.between(tinkerThrowMin, tinkerThrowMax)
+		e.clock = w.rng.between(tinkerHopMin, tinkerHopMax)
+	}
+}
+
+// waterAt reports whether a cell of the area is under water.
+func (d *areaDef) waterAt(col, row int) bool {
+	return d.kind == kindWater || slices.ContainsFunc(d.waters, func(w waterDef) bool {
+		return col >= w.from && col <= w.to && row >= w.row
+	})
 }
 
 // speed returns a walking speed, faster in the second quest.
@@ -216,13 +288,22 @@ func (w *world) updateEnemies() {
 			e.x += e.vx
 			e.y += e.vy
 			e.fall(enemyGravity, enemyMaxFall)
+			if e.kind == enemyMagpie {
+				e.timer--
+			}
+		case stateAway:
+			w.awaitMagpie(&e) // flyers.go
 		case stateShell, stateKicked:
 			w.updateShell(&e)
 		default:
 			w.updateKind(&e)
 		}
-		if e.state != stateGone && w.removable(&e) {
-			e.state = stateGone
+		if e.state != stateGone && e.state != stateAway && w.removable(&e) {
+			if e.kind == enemyMagpie && e.state == stateFlipped {
+				e.state = stateAway // Another one comes.
+			} else {
+				e.state = stateGone
+			}
 		}
 		a.enemies[i] = e
 	}
@@ -243,9 +324,16 @@ func (w *world) addEnemy(kind enemyKind, x, y, dir int) *enemy {
 // removable reports whether an enemy is far enough to the left or below the
 // level, and for a kicked shell far enough to the right.
 func (w *world) removable(e *enemy) bool {
-	return w.scroll-e.x > dropDistance ||
-		e.y-e.h > rows*tileSize && e.kind != enemyEmber ||
-		e.state == stateKicked && e.x-w.scroll > shellDrop
+	if e.kind == enemyMagpie && e.state == stateWalking && e.phase == 0 {
+		return false // It follows the player.
+	}
+	behind := dropDistance
+	if e.kind == enemyWheel || e.kind == enemyWheelLong {
+		behind += e.reach() // The chain is longer than that.
+	}
+	return w.scroll-e.x > behind ||
+		e.y-e.h > rows*tileSize && e.kind != enemyEmber && !e.leaps ||
+		(e.state == stateKicked || e.kind == enemyKettle) && e.x-w.scroll > shellDrop
 }
 
 // updateKind is the life of an enemy that is awake and not curled up, flat or
@@ -331,6 +419,9 @@ func (w *world) turnAtEachOther() {
 func (w *world) flip(e *enemy, dir int) {
 	e.state = stateFlipped
 	e.vx, e.vy = dir*flipSide, -flipJump
+	if e.kind == enemyMagpie {
+		e.timer = magpieReturn
+	}
 	w.emit(evFlip, e.midX(), e.y, int(e.kind), 0)
 }
 
@@ -353,7 +444,12 @@ func (w *world) hits() {
 	falling := !w.p.onGround && w.p.vy > 0 && !w.swimming()
 	feet := w.p.y - w.p.vy // About where the feet were before this tick.
 	for i := 0; i < len(a.enemies) && w.status != statusDying; i++ {
-		if e := &a.enemies[i]; e.alive() && w.p.overlaps(&e.body) {
+		e := &a.enemies[i]
+		switch {
+		case !e.alive():
+		case e.kind == enemyWheel || e.kind == enemyWheelLong:
+			w.wheelHits(e) // hazards.go
+		case w.p.overlaps(&e.body):
 			w.touch(e, falling && feet < e.y-e.h/2)
 		}
 	}
@@ -451,6 +547,10 @@ func (w *world) stomp(e *enemy) {
 			e.kind = enemyRolySlate
 		}
 		e.h = enemyInfos[e.kind].h * unit
+		// An amber one may have flown into a block.
+		for a := w.here(); e.y > e.h && a.solidIn(e.x, e.y, e.w, e.h); {
+			e.y = (e.y - 1) >> 16 << 16
+		}
 		e.vx, e.vy, e.phase, e.grace = 0, 0, 0, shellGraceTicks
 	case stompDrop:
 		w.flip(e, 0)

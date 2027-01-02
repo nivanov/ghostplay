@@ -82,10 +82,11 @@ const (
 // jumpClass holds the values of a jump, chosen by the speed at its start.
 type jumpClass struct{ speed, held, fall int }
 
-var jumpClasses = [3]jumpClass{
+var jumpClasses = [4]jumpClass{
 	{16384, 512, 1792},
 	{16384, 480, 1536},
 	{20480, 640, 2304},
+	{0, springGravity, springGravity}, // After a spring: the same with and without the key.
 }
 
 // The player. Sizes are in subs.
@@ -198,6 +199,23 @@ const (
 	longWheelSparks = 12
 	wheelSparkGap   = 8 * unit
 	wheelSparkSize  = 6 * unit
+	skipFlyPeak     = skipFlyTiles * tileSize
+	eelLyingHeight  = 12 * unit
+	tinkerHopMin    = 120 // Ticks between two hops.
+	tinkerHopMax    = 300
+	tinkerHopRows   = 5         // Highest hop up or down, in rows.
+	tinkerHopClear  = 12 * unit // A hop up goes this far above the platform.
+	tinkerHopDown   = 6144      // Speed of the small jump before a hop down.
+	magpieSpeed     = 11264     // Faster than a run, so that the player can't leave it behind.
+	magpieLead      = 40        // It aims where the player is in this many ticks.
+	magpieEase      = 32        // Part of the way that it flies in a tick.
+	magpieExitX     = 4096      // Speed when it leaves.
+	magpieExitY     = 2048
+	magpieBehind    = 2 * tileSize // Farthest that it stays left of the view.
+	jellySinkMin    = 30           // Ticks that a jelly sinks at least.
+	dartWaveTicks   = 128
+	leapPeriod      = 120 // A dart that jumps out of the water.
+	leapGravity     = 640 // Embers and leaping darts.
 	spannerSpeedX   = 4096
 	spannerJump     = 14336
 	spannerGravity  = 640
@@ -234,7 +252,13 @@ const (
 	springHighTiles = 9
 	springWindow    = 8 // Ticks around the lowest point in which jump gives the high throw.
 	springTicks     = 16
+	springJump      = 3     // Index in jumpClasses.
+	springGravity   = 1536  // With the two speeds it gives the two heights.
+	springLowSpeed  = 27648 // springLowTiles.
+	springHighSpeed = 41984 // springHighTiles.
 	liftHeight      = 8 * unit
+	liftSlowest     = 256 // At the ends of the way of a lift.
+	liftEase        = 32  // One sub per tick faster for this many subs from an end.
 	liftSpeed       = 2048
 	liftFallAccel   = 256
 	liftFallMax     = 8192

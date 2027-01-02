@@ -89,6 +89,8 @@ type area struct {
 	lifts   []lift
 	bumps   []bump
 	many    []manyBrick
+	boss    bossState
+	loops   [maxLoops]uint8 // Stages of def.loops (castle.go).
 }
 
 // setTile changes a tile, on a copy if the tiles are shared.
@@ -121,6 +123,9 @@ type world struct {
 	time   int // Units of time that are left.
 	scroll int // Left edge of the view in subs.
 
+	trip       trip // Through a flue (flues.go).
+	vine       vine // The vine that grows (flues.go).
+	warp       int  // World that a won level warps to, or 0.
 	chimeChain chain
 	end        ending
 	events     []event
@@ -141,7 +146,9 @@ func newWorld(lv *level, seed uint64, p playerState, quest int) *world {
 			if s.quest2 && quest != 2 {
 				continue
 			}
-			a.enemies = append(a.enemies, w.newEnemy(s))
+			e := w.newEnemy(s)
+			w.settle(def, &e)
+			a.enemies = append(a.enemies, e)
 		}
 		for _, d := range def.lifts {
 			a.lifts = append(a.lifts, w.newLifts(d)...)

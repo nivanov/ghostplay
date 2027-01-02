@@ -48,6 +48,10 @@ type player struct {
 	comet    int // Ticks of the comet.
 	series   int // Step of the series of stomps.
 	lift     int // Index+1 of the lift that the player stands on.
+
+	spring     int   // Ticks on a spring, from 1 (springs.go).
+	springAt   point // Its cell.
+	springHigh bool  // Jump was pressed in time.
 }
 
 // newPlayer returns a player that stands on the lower edge of a cell.
@@ -105,10 +109,17 @@ func (w *world) updatePlayer(in action) {
 	if w.updateFlue(in) || w.updateVine(in) {
 		return
 	}
-	if w.swimming() {
+	wet := w.swimming()
+	switch {
+	case w.updateSpring(jumpPressed):
+	case wet:
 		w.swim(in, jumpPressed)
-	} else {
+	default:
 		w.walkAndJump(in)
+	}
+	w.checkSpring()
+	if w.swimming() != wet {
+		w.crossSurface(in, !wet)
 	}
 	if runPressed && w.ps.form == formTinder && w.status == statusPlay {
 		w.throwSpark()

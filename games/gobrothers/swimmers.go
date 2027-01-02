@@ -30,10 +30,74 @@ package main
                         All rights reserved.
 */
 
-// Lamp jellies and darts. Stubs until their rules are written.
+// Lamp jellies and darts.
 
-// updateJelly: sinks, then pushes itself diagonally toward the player.
-func (w *world) updateJelly(e *enemy) {}
+// updateJelly sinks, then pushes itself diagonally up toward the player.
+// e.phase is 1 while it pushes.
+func (w *world) updateJelly(e *enemy) {
+	a := w.here()
+	e.clock++
+	if e.phase == 0 {
+		e.vx, e.vy = 0, jellySink
+		landed, _ := a.moveY(&e.body)
+		if landed || e.y >= rows*tileSize || e.clock >= jellySinkMin && e.y >= w.p.y {
+			e.y = min(e.y, rows*tileSize)
+			e.phase, e.clock = 1, 0
+			e.dir = 1
+			if w.p.midX() < e.midX() {
+				e.dir = -1
+			}
+			w.emit(evJelly, e.midX(), e.y, 0, 0)
+		}
+		return
+	}
+	e.vx, e.vy = e.dir*jellyPush, -jellyPush
+	a.moveX(&e.body)
+	// It stays below the surface.
+	if e.y-e.h+e.vy < surfaceRow*tileSize {
+		e.vy = min(surfaceRow*tileSize+e.h-e.y, 0)
+	}
+	a.moveY(&e.body)
+	if e.clock >= jellyPushTicks {
+		e.phase, e.clock = 0, 0
+	}
+}
 
-// updateDart: straight ahead, up and down by 8 units.
-func (w *world) updateDart(e *enemy) {}
+// updateDart swims straight ahead and up and down by 8 units. One that leaps
+// jumps out of the water below the level instead.
+func (w *world) updateDart(e *enemy) {
+	speed := dartSlate
+	if e.kind == enemyDartAmber {
+		speed = dartAmber
+	}
+	if e.leaps {
+		w.updateLeap(e, speed)
+		return
+	}
+	e.phase = (e.phase + 1) % dartWaveTicks
+	e.vx = e.dir * speed
+	e.x += e.vx
+	y := e.homeY + dartWave*sine(e.phase*360/dartWaveTicks)/sineOne
+	e.vy = y - e.y
+	e.y = y
+}
+
+// updateLeap is a dart that jumps in an arc. Its start is the highest point.
+// e.phase is 1 in the air and e.clock counts from jump to jump.
+func (w *world) updateLeap(e *enemy, speed int) {
+	rest := rows*tileSize + e.h
+	e.clock++
+	if e.phase == 0 {
+		if e.clock >= leapPeriod {
+			e.phase, e.clock = 1, 0
+			e.vx, e.vy = e.dir*speed, -jumpTo(rest-e.homeY, leapGravity)
+		}
+		return
+	}
+	e.x += e.vx
+	e.y += e.vy
+	e.vy += leapGravity
+	if e.vy > 0 && e.y >= rest {
+		e.phase, e.x, e.y, e.vx, e.vy = 0, e.homeX, rest, 0, 0
+	}
+}
