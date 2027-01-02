@@ -1,4 +1,3 @@
 seed 1
-.f36 .42 .f12 lf36 rf6 lf54 rf12 .f18 l18 .f6 rf24 .f24 lf12 rf18 .f54 rf12 lf36 .f6 rf30 .f6 rf6
-.f30 rf6 .f12 lf6 lb l5 lf6 .f30 rf18 .f36 rf42 .f6 lf12 rf18 .f12 lf6 rf6 .f24 lf12 .f54 rf12 .f24
-.24 .f42 .84 .f30 lf12 lb l23 lf24 .f42 .90 .f12 .30 .f12
+.f36 .24 lf36 .f6 lf6 .f42 rf18 .f6 lf6 rf18 .f6 rf6 .f6 lf6 rf6 .f6 rf12 .f6 lf24 .f12 rf18 .f6
+rf42 .f6 lf24 .f30 lf18 .f6 r18 rf12 r12 l30 lf12 .30 l6 lf24 .f6 rf96 l58

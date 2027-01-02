@@ -59,8 +59,7 @@ const (
 	skiffAccel    = 4 // Ticks to full speed.
 	shotSpeed     = 120
 	maxShots      = 3
-	shotGap       = 30 // Ticks between two shots in a storm, so that the rings can form.
-	bossShotGap   = 8  // A boss has much health, and no rings to keep.
+	shotGap       = 8 // Ticks between two shots.
 	shotW, shotH  = 1, 3
 	lostTicks     = 60  // The world goes on before a new skiff comes.
 	safeTicks     = 120 // Nothing can hit a new skiff.
@@ -91,7 +90,7 @@ const (
 // Order of a stage.
 const (
 	cardTicks   = 90
-	arriveTicks = 15 * tickRate // The storm attacks then at the latest.
+	arriveTicks = 3 * tickRate // The storm attacks then at the latest, also while squads still fly in.
 	clearTicks  = 120
 )
 
@@ -125,8 +124,9 @@ var (
 // Creatures and dives.
 const (
 	squadMin, squadMax = 3, 8
-	squadApart         = 60 // Ticks between two squads on the same path.
-	pathSpeed          = 64
+	squadApart         = 60           // Ticks between two squads on the same path.
+	pathSpeed          = 110          // At most, see path.speed.
+	pathTicks          = 2 * tickRate // The shortest time of a path on the field.
 	returnSpeed        = 48
 	flashTicks         = 4
 
@@ -167,8 +167,8 @@ var (
 )
 
 // Difficulty of stage s.
-func maxDivers(s int) int      { return min(2+s/6, 6) }
-func diveInterval(s int) int   { return max(110-3*s, 36) }
+func maxDivers(s int) int      { return min(3+s/5, 8) }
+func diveInterval(s int) int   { return max(70-3*s, 20) }
 func maxEnemyShots(s int) int  { return min(4+s/4, 10) }
 func enemyShotSpeed(s int) fix { return perTick(72+s) / 2 }
 func diveSpeed(base, s int) fix {
@@ -180,13 +180,13 @@ func diveSpeed(base, s int) fix {
 // diveShots is the number of shots of a dive.
 func diveShots(k creatureKind, s int) int {
 	if k == drizzlet {
-		return 1 + s/15
+		return 1 + (s+5)/10
 	}
 	return s / 15
 }
 
 // aimPercent is how far a shot may lean toward the skiff, as a part of its fall.
-func aimPercent(s int) int { return min(max(2*s-24, 0), 30) }
+func aimPercent(s int) int { return min(10+s, 40) }
 
 // Calms.
 const (

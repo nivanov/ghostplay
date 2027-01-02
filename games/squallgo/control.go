@@ -44,6 +44,7 @@ const (
 	ctlQuiet       = 500 * time.Millisecond // After a new screen, keys do nothing.
 	ctlRepeatGap   = 120 * time.Millisecond // A press this soon after the last one is a repeat.
 	ctlFirstRepeat = 600 * time.Millisecond // The first repeat can come this long after the press.
+	ctlTapping     = 400 * time.Millisecond // Space keeps firing while it is pressed again within this time.
 )
 
 var (
@@ -139,6 +140,7 @@ func (c *control) pressFrame(now time.Time, quiet bool, key gp.KeyboardKey) {
 	// A terminal only repeats the key that was pressed last, so another key is always a new press.
 	repeat := ctlLower(key) == ctlLower(c.last) &&
 		(now.Sub(c.eventAt) < ctlRepeatGap || !c.repeating && now.Sub(c.pressAt) <= ctlFirstRepeat)
+	tapping := ctlLower(key) == ctlLower(c.last) && now.Sub(c.eventAt) < ctlTapping
 	c.last, c.eventAt, c.repeating = key, now, repeat
 	if !repeat {
 		c.pressAt = now
@@ -148,7 +150,10 @@ func (c *control) pressFrame(now time.Time, quiet bool, key gp.KeyboardKey) {
 	}
 	switch ctlLower(key) {
 	case gp.KeySpace:
-		c.fire = c.fire != !repeat
+		// Somebody who taps Space wants to fire, and not to stop with every other tap.
+		if !repeat && !(c.fire && tapping) {
+			c.fire = !c.fire
+		}
 	case gp.KeyLoX, gp.KeyLoW, gp.KeyUp:
 		c.bolt = c.bolt || !repeat
 	case gp.KeyDown, gp.KeyLoS:

@@ -91,30 +91,20 @@ func TestRulesSkiffSpeedAndEdges(t *testing.T) {
 	}
 }
 
-// A storm allows a shot every shotGap ticks. In a boss fight the shots follow
-// faster, and no more than maxShots are in the air.
+// Held fire gives a shot every shotGap ticks, until maxShots are in the air.
 func TestRulesShotLimits(t *testing.T) {
-	for _, kind := range []stageKind{stageStorm, stageBoss} {
-		w := rulesWorld()
-		st := *w.st
-		st.kind = kind
-		w.st = &st
-		gap := w.shotPause()
-		var at []int
-		for i := range 4 * shotGap {
-			if rulesCount(w.tick(action{fire: true}), evShot) > 0 {
-				at = append(at, i)
-			}
-			if len(w.shots) > maxShots {
-				t.Fatalf("%d shots", len(w.shots))
-			}
+	w := rulesWorld()
+	var at []int
+	for i := range 2 * tickRate {
+		if rulesCount(w.tick(action{fire: true}), evShot) > 0 {
+			at = append(at, i)
 		}
-		if len(at) < 4 || at[1]-at[0] != gap || at[2]-at[1] != gap {
-			t.Errorf("kind %d: shots at ticks %v", kind, at)
+		if len(w.shots) > maxShots {
+			t.Fatalf("%d shots", len(w.shots))
 		}
-		if kind == stageBoss && at[3]-at[2] <= gap {
-			t.Errorf("a shot above %d: at ticks %v", maxShots, at)
-		}
+	}
+	if len(at) < 4 || at[1]-at[0] != shotGap || at[2]-at[1] != shotGap || at[3]-at[2] <= shotGap {
+		t.Errorf("shots at ticks %v", at)
 	}
 }
 

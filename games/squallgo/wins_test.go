@@ -434,13 +434,13 @@ func TestStormsFormAndDive(t *testing.T) {
 	seeds := 8
 	for s, r := range botMeasureStages(t, stages, seeds, []int{1}) {
 		n, a := stages[s], r[1]
-		// Players aim better in some stages, so the limits are below the means
-		// in testdata/wins/README.md.
-		slots, dives := 45.0, 2.0
+		// With fast fire, a player who aims like this one shoots most squads on
+		// their way in. The limits only find a storm that does not fight at all.
+		slots, dives := 10.0, 0.5
 		if n > 20 {
-			dives = 7
+			dives = 3
 		}
-		if a.inSlots < slots || a.late < 45 || a.dives < dives || a.bonus > 0.5 {
+		if a.inSlots < slots || a.late < 30 || a.dives < dives || a.bonus > 2.5 {
 			t.Errorf("stage %d: %.0f%% in slots, crown %.0f%%, %.0f%% late kills, %.1f dives, %.2f squad bonuses",
 				n, a.inSlots, a.crown, a.late, a.dives, a.bonus)
 		}

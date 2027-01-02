@@ -134,7 +134,7 @@ func TestKeysFallbackRepeats(t *testing.T) {
 			ctlCheck(t, "space held", r.press(ms, gp.KeySpace), action{fire: true})
 			ms += gap
 		}
-		ctlCheck(t, "space again", r.press(ms+200, gp.KeySpace), action{})
+		ctlCheck(t, "space again", r.press(ms+500, gp.KeySpace), action{})
 		for _, key := range []gp.KeyboardKey{gp.KeyLoX, gp.KeyUpX, gp.KeyUp, gp.KeyLoW, gp.KeyUpW} {
 			ms += 1000
 			r.c.resetKeys(r.at(ms - 600))
@@ -205,4 +205,13 @@ func TestKeysFromTheLastScreen(t *testing.T) {
 			t.Errorf("bolt at %d ms", ms)
 		}
 	}
+}
+
+// Without key releases, quick taps of Space keep firing. A tap after a pause stops.
+func TestKeysTapping(t *testing.T) {
+	r := newCtlRig()
+	for ms := 0; ms <= 2000; ms += 200 {
+		ctlCheck(t, "tap", r.press(ms, gp.KeySpace), action{fire: true})
+	}
+	ctlCheck(t, "tap after a pause", r.press(2700, gp.KeySpace), action{})
 }
