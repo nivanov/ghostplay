@@ -1,0 +1,22 @@
+name: Thresher's Keep
+kind: castle
+time: 300
+next: 5-1
+wheel: 69 7 reverse
+wheel: 119 8 reverse
+bridge: 143 10 14
+
+map:
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+                  XX                                  XX                    XX                                                                                  XX
+                  XX                                  XX                    XX                                                                                  XX
+                                                      XX                    XX                                                                                  XX
+                                                                                                                                                                XX
+                         w                                                          oooo                                              o                         XX
+             XpX                         ooo                 w       w                         e   XpX                      ooo                                 XX
+                                    e           e                                              []           w    oo    w          e                             XX
+      oo               ooooo        []          []                              XXXX    XXX    ()                                 []                   G      ! XX
+   @                                ()          ()              oo              XXXX    XXX    ()                XX               ()     XXXXXX=== == =======XXXXX
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX   XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX    XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX   XXXXXXXXXXXXXXXX              XXXXX
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX^^^^XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXXXX^^^^^^^^^^^^^^XXXXX

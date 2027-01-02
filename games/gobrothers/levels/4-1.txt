@@ -1,0 +1,41 @@
+name: Root Cellar
+kind: underground
+time: 400
+next: 4-2
+flue: 106 room roots 3
+lift: 49 10 3 vertical -3
+lift: 58 11 3 horizontal 3
+lift: 121 11 3 vertical -3
+lift: 126 9 3 vertical 2
+
+map:
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX                          
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX                          
+                                                    XXXX                              XXXX                                          XXX                                                        |        
+                                                    XXXX                              XXXX                                          XXX                                                        |        
+                                                                                   ooo                                                       oooo                                              |        
+                                                                           o                                                 ooo                                                               |        
+                                                      oo        o                                         oo             o       o              r                                   XX         |        
+             BBpB                  ?B?B?                                          e                            B?P                         ============      oo                    XXX         |        
+                                                           ooo          e         []                                                                     e                        XXXX         |        
+       oo                     X                X                        []        ()        []            []                                             []                      XXXXX         |        
+   @                   a      X  a   r  r  r   X                     a  ()   a    ()   f    ()      :     ()      a   a                 a     a     a    ()        a  a      r XXXXXXX         |        
+########################################################          ##############   #############   #####################           ##########################   #########  #############################
+########################################################          ##############   #############   #####################           ##########################   #########  #############################
+
+room: roots underground
+lying: 12 9 4
+exit: 12 main 153
+X              X
+X              X
+X              X
+X   ooooo      X
+X  ooooooooo   X
+X              X
+X              X
+X  BB??mm??BB  X
+                
+                
+XXXoooo         
+################
+################
