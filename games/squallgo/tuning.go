@@ -51,3 +51,136 @@ var (
 	creatureW = [creatureKinds]int{drizzlet: 7, gustling: 7, murk: 9, hailback: 7, stormcrown: 9}
 	creatureH = [creatureKinds]int{drizzlet: 6, gustling: 6, murk: 6, hailback: 6, stormcrown: 6}
 )
+
+// Skiff and shots.
+const (
+	startLives    = 3
+	skiffSpeed    = 48
+	skiffAccel    = 4 // Ticks to full speed.
+	shotSpeed     = 120
+	maxShots      = 3
+	shotGap       = 8
+	shotW, shotH  = 1, 3
+	lostTicks     = 60  // The world goes on before a new skiff comes.
+	safeTicks     = 120 // Nothing can hit a new skiff.
+	firstLife     = 25000
+	nextLifeEvery = 50000
+	seaY          = 73 // First dot of the sea. Shots, sparks and hail end below it.
+)
+
+// Sparks and the bolt.
+const (
+	sparkFall      = 24
+	sparkSway      = 2
+	sparkSwayTicks = 90
+	catchW         = skiffW + 4
+	crownSparks    = 3
+	firstTargetDX  = 20
+	jumpDist       = 16
+	jumpTicks      = 3
+	boltDamage     = 3
+	boltShotDist   = 5
+	boltLinger     = 20 // Ticks that a bolt stays after its last jump.
+	shotPoints     = 10 // For an enemy shot that a bolt removes.
+	sparkPoints    = 20
+	squadPoints    = 1000
+	bossPoints     = 5000 // Times the number of the region.
+)
+
+// Order of a stage.
+const (
+	cardTicks   = 90
+	arriveTicks = 15 * tickRate // The storm attacks then at the latest.
+	clearTicks  = 120
+)
+
+// The storm. The radii differ from the first draft (14x7, 26x13, 38x19), where
+// pictures of a full storm overlapped. The outer radius is 1/256 dot short of 39,
+// so that a Murk at the edge stays in the field.
+const (
+	eyeX, eyeY = 48, 26
+	eyeDrift   = 5
+	driftTicks = 8 * tickRate
+	turnTicks  = 24 * tickRate
+	fewLeft    = 6 // Then the rings turn twice as fast, and all may dive.
+
+	crownStill     = 3 * tickRate
+	crownEvery     = 5 * tickRate
+	crownPointsLit = 5
+	crownShots     = 2 // More shots of a glowing diver.
+
+	beamWidth = 14
+	beamTicks = 6 * tickRate // For one way across the field.
+)
+
+var (
+	ringRadiusX = [3]fix{12 * fixOne, 26 * fixOne, 39*fixOne - 1}
+	ringRadiusY = [3]fix{8 * fixOne, 15 * fixOne, 23 * fixOne}
+	ringSlots   = [3]int{6, 12, 16} // At most.
+	ringDir     = [3]int{1, -1, 1}  // 1 is clockwise.
+)
+
+// Creatures and dives.
+const (
+	squadMin, squadMax = 3, 8
+	squadApart         = 60 // Ticks between two squads on the same path.
+	pathSpeed          = 48
+	returnSpeed        = 48
+	flashTicks         = 4
+
+	warnTicks     = 24
+	warnHailback  = 36
+	steerPerSec   = 30 // Degrees.
+	steerMax      = 60 // Degrees from straight down.
+	steerFloor    = 58 // Divers don't steer below this height.
+	overloadSteer = 150
+
+	drizzletSpeed  = 34
+	slalomDots     = 6
+	slalomTicks    = 80
+	gustlingSpeed  = 40
+	loopBulge      = 14
+	loopAim        = 10 // Dots per second that a loop follows the skiff.
+	gustReach      = 14
+	gustBelow      = 50
+	gustPush       = 14
+	murkSpeed      = 20
+	murkDepth      = 48
+	fogW, fogH     = 20, 8
+	fogTicks       = 6 * tickRate
+	hailbackSpeed  = 52
+	hailSpeed      = 30
+	hailAngle      = 25 // Degrees.
+	hailW, hailH   = 2, 2
+	enemyW, enemyH = 1, 2
+	enemyShotGap   = 12
+	firstShotAfter = 30 // Ticks of a dive.
+	betweenShots   = 18
+)
+
+var (
+	creatureHealth = [creatureKinds]int{drizzlet: 1, gustling: 1, murk: 1, hailback: 2, stormcrown: 3}
+	ringPoints     = [creatureKinds]int{drizzlet: 50, gustling: 80, murk: 120, hailback: 150, stormcrown: 400}
+	divePoints     = [creatureKinds]int{drizzlet: 100, gustling: 160, murk: 240, hailback: 300, stormcrown: 400}
+)
+
+// Difficulty of stage s.
+func maxDivers(s int) int      { return min(2+s/6, 6) }
+func diveInterval(s int) int   { return max(150-3*s, 60) }
+func maxEnemyShots(s int) int  { return min(4+s/4, 10) }
+func enemyShotSpeed(s int) fix { return perTick(72+s) / 2 }
+func diveSpeed(base, s int) fix {
+	return perTick(base) * fix(100+s) / 100
+}
+
+// Calms.
+const (
+	calmFigures     = 5
+	calmPerFigure   = 8
+	calmFigureTicks = 5 * tickRate
+	calmSparkGap    = 30
+	calmSparkPoints = 50 // Times the number of the figure.
+	figurePoints    = 1000
+	perfectPoints   = 10000
+	calmCarry       = 8
+)

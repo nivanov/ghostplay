@@ -1,0 +1,10 @@
+name: All Hands
+hint: Everything at once
+crown: yes
+
+# start  path            creature  count  gap  ring
+0        spiral-right     drizzlet  6  10  inner
+100      hook-left        gustling  5  10  middle
+200      hook-right       drizzlet,drizzlet,drizzlet,drizzlet,gustling  5  10  middle
+300      wave-left        murk,murk,hailback,hailback,hailback,gustling,drizzlet  7  10  outer
+400      wave-right       murk,murk,hailback,hailback,hailback,gustling,drizzlet  7  10  outer

@@ -21,7 +21,7 @@ import (
 	"embed"
 	"io/fs"
 	"math"
-	"path"
+	gopath "path"
 	"strconv"
 	"strings"
 	"time"
@@ -108,15 +108,15 @@ var trackScales = [musicTracks][8]int{
 }
 
 var (
-	creatureNames = [creatureKinds]string{"drizzlet", "gustling", "murk", "hailback", "stormcrown"}
-	threatNames   = [...]string{threatColumn: "column", threatIcicle: "icicle", threatFan: "fan",
+	soundCreatures = [creatureKinds]string{"drizzlet", "gustling", "murk", "hailback", "stormcrown"}
+	threatNames    = [...]string{threatColumn: "column", threatIcicle: "icicle", threatFan: "fan",
 		threatCharge: "charge", threatSwoop: "swoop"}
 )
 
 // eventSounds are the sounds of the events that depend on nothing but their kind.
 var eventSounds = map[eventKind]string{
 	evHit: "hit", evWarning: "warning", evEnemyShot: "enemy_shot", evSparkLost: "spark_lost",
-	evNoBolt: "no_bolt", evGust: "gust", evFog: "fog", evHailBreak: "hail_break",
+	evNoBolt: "no_bolt", evGust: "gust", evFog: "fog", evBell: "bell", evHailBreak: "hail_break",
 	evCrownChooses: "crown_chooses", evCrownKilled: "crown_killed", evSquadBonus: "squad_bonus",
 	evSkiffLost: "skiff_lost", evSkiffNew: "skiff_new", evLife: "new_life", evFigure: "figure",
 	evPerfect: "perfect", evAttackBegins: "attack_begins", evBossAppears: "boss_appears",
@@ -174,7 +174,7 @@ func newAudio(on bool) (*audio, error) {
 		if err != nil {
 			return nil, err
 		}
-		a.sounds[strings.TrimSuffix(path.Base(file), ".wav")] = snd
+		a.sounds[strings.TrimSuffix(gopath.Base(file), ".wav")] = snd
 	}
 	text, err := soundFiles.ReadFile("sounds/drums.txt")
 	if err != nil {
@@ -266,8 +266,8 @@ func (a *audio) menuChoose() { a.sound("menu_choose", squallEffectVolume, 0, 1) 
 // heardSound is how a sound of a tick is played.
 type heardSound struct{ balance, rate float64 }
 
-// sideOf returns the balance for a column of the field in dots.
-func sideOf(x int) float64 {
+// balanceOf returns the balance for a column of the field in dots.
+func balanceOf(x int) float64 {
 	const half = fieldW / 2
 	return squallBalance * min(max(float64(x-half)/half, -1), 1)
 }
@@ -282,7 +282,7 @@ func (a *audio) sparkRate(n int) float64 {
 // soundOf returns the name and the rate of the sound of an event. The name is empty without one.
 func (a *audio) soundOf(e event) (name string, rate float64) {
 	rate = 1
-	creature := creatureNames[min(e.creature, creatureKinds-1)]
+	creature := soundCreatures[min(e.creature, creatureKinds-1)]
 	switch e.kind {
 	case evShot:
 		name = "shot" + strconv.Itoa(a.shot+1)
@@ -329,7 +329,7 @@ func (a *audio) play(w *world, evs []event) {
 		}
 		h := heardSound{rate: rate}
 		if e.x != 0 || e.y != 0 { // Events without a place are in the middle.
-			h.balance = sideOf(e.x)
+			h.balance = balanceOf(e.x)
 		}
 		heard[name] = h
 	}

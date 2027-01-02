@@ -1,0 +1,8 @@
+name: Two Winds
+hint: Jump the gap above or below the eye
+crown: yes
+
+# start  path            creature  count  gap  ring
+0        spiral-left      gustling  6  10  inner
+120      wave-left        drizzlet  7  10  outer
+240      wave-right       drizzlet,drizzlet,drizzlet,drizzlet,drizzlet,gustling,gustling  7  10  outer
