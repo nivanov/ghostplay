@@ -18,8 +18,13 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
+
+	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/games/gobrothers/palette"
+	"github.com/nivanov/ghostplay/prefabs/scenes"
 )
 
 /*
@@ -36,6 +41,92 @@ import (
 */
 
 func main() {
-	fmt.Fprintln(os.Stderr, "gobrothers: the game is not playable yet")
-	os.Exit(1)
+	if err := start(); err != nil { // Close has restored the terminal before this prints.
+		fmt.Fprintln(os.Stderr, "gobrothers:", err)
+		os.Exit(1)
+	}
+}
+
+// options are the flags.
+type options struct {
+	at    stage // The zero stage to start at the title.
+	quest int
+	save  string // Empty for the normal place.
+}
+
+// parseOptions reads the flags.
+func parseOptions(args []string) (options, error) {
+	fs := flag.NewFlagSet("gobrothers", flag.ContinueOnError)
+	lv := fs.String("level", "", "start at this `level`, such as 3-2; such a game is not saved")
+	quest := fs.Int("quest", 1, "the quest, 1 or 2")
+	save := fs.String("save", "", "the save `file`")
+	if err := fs.Parse(args); err != nil {
+		return options{}, err
+	}
+	o := options{quest: *quest, save: *save}
+	if o.quest != 1 && o.quest != 2 {
+		return o, fmt.Errorf("-quest must be 1 or 2, not %d", o.quest)
+	}
+	if *lv != "" {
+		at, err := parseStage(*lv)
+		if err != nil {
+			return o, fmt.Errorf("-level: %w", err)
+		}
+		if !levelExists(at) {
+			return o, fmt.Errorf("-level: there is no level %s yet", *lv)
+		}
+		o.at = at
+	}
+	return o, nil
+}
+
+func start() error {
+	o, err := parseOptions(os.Args[1:])
+	if err != nil {
+		return err
+	}
+	// All levels have to load before the engine takes the terminal.
+	for s, ok := (stage{1, 1}), true; ok; s, ok = s.after() {
+		if levelExists(s) {
+			if _, err := loadLevel(s.id()); err != nil {
+				return err
+			}
+		}
+	}
+
+	info := gp.NewGameInfo("GoBrothers")
+	info.MinDim = gp.MustDim(logicalW, levelH+hudRows)
+	info.KeyReleases = true
+	eng, err := gp.NewEngine(info)
+	if err != nil {
+		return err
+	}
+	defer eng.Close()
+
+	path := o.save
+	if path == "" {
+		if path, err = eng.HomeFile(saveName); err != nil {
+			saveLog().Warnf("no folder for the save file: %v", err)
+			path = ""
+		}
+	}
+	save := openSave(path)
+	g := newGame(save, silence{})
+	g.quest, g.second = o.quest, o.quest == 2
+	defer g.record()
+	saveLog().Infof("start: level %v, quest %d, save file %q", o.at, o.quest, path)
+
+	if o.at != (stage{}) {
+		save.readOnly = true
+		if !g.begin(o.quest, o.at) {
+			return fmt.Errorf("no level from %s on", o.at.id())
+		}
+		return eng.StartGame(g.play.BaseScene, g.title.BaseScene, g.over.BaseScene, g.ending.BaseScene)
+	}
+	logo := scenes.NewFadeShimmerLogoScene("logo", scenes.FadeShimmerLogoOptions{
+		BgPx:      gp.NewPixelBg(' ', gp.ColorBlack, gp.ColorBlack),
+		Colors:    palette.Colors(),
+		NextScene: g.title.ID(),
+	})
+	return eng.StartGame(logo, g.title.BaseScene, g.play.BaseScene, g.over.BaseScene, g.ending.BaseScene)
 }
