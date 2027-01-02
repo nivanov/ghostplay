@@ -19,16 +19,26 @@ Every picture on this page is a grid of colored characters that the engine draws
 ```sh
 git clone https://github.com/nivanov/ghostplay.git
 cd ghostplay
-go run ./games/squallgo
+go run ./games/gobrothers
 ```
 
-Make the terminal at least 96x40 first, and turn the sound up.
-
-<a href="games/squallgo/README.md"><img src="docs/media/squallgo.webp" width="100%" alt="Lightning writes the SquallGo title, then a skiff shoots creatures over a dark city and strikes the boss of the last stage, a large eye, with a bolt"></a>
-
-**[SquallGo](games/squallgo/README.md)**: shoot the creatures of a thunderstorm, collect their sparks and send them back as lightning that jumps. 30 stages with 5 bosses, then endless ones.
+Make the terminal at least 96x41 first, and turn the sound up.
 
 <table>
+<tr>
+<td width="50%" valign="top">
+<a href="games/gobrothers/README.md"><img src="docs/media/gobrothers.webp" width="100%" alt="The GoBrothers title, then Pip collects chimes, jumps between rooftop lifts and pulls a lever to drop an icy bridge beneath a Warden"></a>
+<br><b><a href="games/gobrothers/README.md">GoBrothers</a></b><br>
+Run and jump through 32 levels in 8 worlds to recover the stolen bells. Inspired by Super Mario Bros. (1985).
+<br><code>go run ./games/gobrothers</code>
+</td>
+<td width="50%" valign="top">
+<a href="games/squallgo/README.md"><img src="docs/media/squallgo.webp" width="100%" alt="Lightning writes the SquallGo title, then a skiff shoots creatures over a dark city and strikes the boss of the last stage, a large eye, with a bolt"></a>
+<br><b><a href="games/squallgo/README.md">SquallGo</a></b><br>
+Shoot the creatures of a thunderstorm and turn their sparks into chain lightning. 30 stages with 5 bosses, then endless ones.
+<br><code>go run ./games/squallgo</code>
+</td>
+</tr>
 <tr>
 <td width="50%" valign="top">
 <a href="games/yamdigger/README.md"><img src="docs/media/yamdigger.webp" width="100%" alt="The Yam Digger title explodes, a cave with lakes of lava opens, and the player climbs, takes yams and shoots bricks while two guards follow"></a>
@@ -58,9 +68,6 @@ Dazzle creatures with your lantern and kick them down dark tunnels. 24 rounds, t
 </td>
 </tr>
 </table>
-
-**[GoBrothers](games/gobrothers)**: run and jump through 32 levels in 8 worlds to bring back the bells that the Hush has stolen. The last level of each world is a castle with a boss, and a second, harder quest follows the win. Inspired by Super Mario Bros. (1985).
-<br><code>go run ./games/gobrothers</code> (at least 96x41)
 
 And four small ones:
 
