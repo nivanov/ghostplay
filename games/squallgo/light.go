@@ -44,8 +44,7 @@ const (
 	skyFPS    = 30 // Frames per second.
 	skyStep   = 3  // Large areas change each skyStep frames, 10 times per second.
 
-	skyZ, cloudZ, rainZ, boltZ, fxZ = 0, 1, 2, 20, 30
-	skyTopZ                         = 100 // Shaders leave this z-index and all above it alone.
+	skyTopZ = zHUD // Shaders leave this z-index and all above it alone.
 )
 
 // fieldView converts field dots to characters of the scene. x0 and y0 are the
@@ -82,35 +81,28 @@ type skyPoint struct{ x, y float32 }
 // Colors of the regions, from the spec.
 type skyTheme struct{ top, horizon, cloud, sea, accent skyRGB }
 
-var skyThemes = [5]skyTheme{
-	skyThemeOf(0x0B1026, 0x3A2A4E, 0x2A2C48, 0x0D1B30, 0xFFB45E), // Harbor Lights.
-	// The horizon of the Shoals is darker than #3F6474 of the spec, against which
-	// Murks have a contrast of only 2.7.
-	skyThemeOf(0x0C1A26, 0x365666, 0x2C4454, 0x0E2A38, 0xA8F0F4), // Glass Shoals.
-	skyThemeOf(0x14171A, 0x3C4448, 0x2A3034, 0x161E22, 0xD6E27A), // The Long Grey.
-	skyThemeOf(0x1C0D16, 0x6A3324, 0x40222A, 0x221018, 0xFF7D4D), // Copper Reach.
-	skyThemeOf(0x05060F, 0x1B1F4A, 0x171A38, 0x070B1C, 0xB79BFF), // The Eyewall.
-}
+var skyThemes = func() (all [5]skyTheme) {
+	for i, p := range regionPalettes {
+		all[i] = skyTheme{skyOf(p.skyTop), skyOf(p.skyHorizon), skyOf(p.cloud), skyOf(p.sea), skyOf(p.accent)}
+	}
+	return all
+}()
 
 // Colors of the things that the effects are made of.
 var (
-	skyWhite    = skyHex(0xFFFFFF)
-	skySpark    = skyHex(0xFFF6B0)
-	skyBlue     = skyHex(0x7FA8FF)
+	skyWhite    = skyOf(colWhite)
+	skySpark    = skyOf(colSpark)
+	skyBlue     = skyOf(colSparkEdge)
 	skyViolet   = skyHex(0x8A5CFF)
-	skySkiff    = skyHex(0xF2EBDD)
-	skyFins     = skyHex(0xE4484D)
-	skyDrizzlet = skyHex(0x5CB8FF)
-	skyGustling = skyHex(0x7CE8B5)
-	skyMurk     = skyHex(0xA9A4C4)
-	skyHailback = skyHex(0xE3EEF5)
-	skyCrown    = skyHex(0xFFD25E)
-	skyDanger   = gp.ColorFromRGB(0xFF5577) // Only for things that kill. Never changed by a shader.
+	skySkiff    = skyOf(colSkiff)
+	skyFins     = skyOf(colFin)
+	skyDrizzlet = skyOf(creatureColors[drizzlet])
+	skyGustling = skyOf(creatureColors[gustling])
+	skyMurk     = skyOf(creatureColors[murk])
+	skyHailback = skyOf(creatureColors[hailback])
+	skyCrown    = skyOf(creatureColors[stormcrown])
+	skyDanger   = colDanger // Only for things that kill. Never changed by a shader.
 )
-
-func skyThemeOf(top, horizon, cloud, sea, accent int) skyTheme {
-	return skyTheme{skyHex(top), skyHex(horizon), skyHex(cloud), skyHex(sea), skyHex(accent)}
-}
 
 func (t skyTheme) mix(o skyTheme, f float32) skyTheme {
 	return skyTheme{t.top.mix(o.top, f), t.horizon.mix(o.horizon, f), t.cloud.mix(o.cloud, f),
@@ -229,7 +221,7 @@ func (s *lightShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 			// Things take more of the light than the air behind them. Half blocks of the
 			// sky are air too.
 			f := float32(0.6)
-			if zpx.Z <= cloudZ {
+			if zpx.Z <= zClouds {
 				f = 0.3
 			}
 			px = px.WithFg(skyOf(px.Fg).add(light.scale(f)).color())

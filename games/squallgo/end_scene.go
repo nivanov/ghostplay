@@ -59,7 +59,8 @@ type endScene struct {
 	score, number, region int
 	carry                 skiffState
 
-	age, width int
+	age  int
+	size [2]int // Of the last frame, for the letters.
 }
 
 func newGameOverScene(g *game, p *playScene) *endScene { return newEndScene(g, p, false) }
@@ -85,6 +86,7 @@ func newEndScene(g *game, p *playScene, isWon bool) *endScene {
 func (s *endScene) OnActivate() {
 	s.game.keys.resetKeys(time.Now())
 	s.game.snd.setPaused(false)
+	s.game.snd.overload(false)
 	if s.isWon {
 		s.game.snd.music(trackEnding)
 		return
@@ -130,11 +132,11 @@ func (s *endScene) update(ctx gp.SceneObjectContext) {
 	c := ctx.Canvas()
 	view := newFieldView(c.Width(), c.Height())
 	k := s.look
-	if c.Width() != s.width {
-		s.width = c.Width()
+	if size := [2]int{c.Width(), c.Height()}; size != s.size {
+		s.size = size
 		name, cw := "GAME OVER", 6
 		if s.isWon {
-			name, cw = "THE STORM IS OVER", 3
+			name, cw = "THE STORM IS OVER", 4
 		}
 		k.script = newBoltScript(name, view.x0+fieldCols/2, view.y0+3, cw, 6, 2*gp.FPS)
 	}

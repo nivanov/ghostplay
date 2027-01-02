@@ -395,7 +395,7 @@ func (s *playScene) weather(view fieldView, width, height int, now time.Time) {
 			}
 		}
 		k.gusts(gusts)
-		if b := w.bolt; b != nil && !b.done {
+		if b := w.bolt; b != nil && !b.done && w.phase != phWon {
 			k.strike(boltPoints(view, b))
 		} else {
 			k.bolt.end()

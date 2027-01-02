@@ -69,7 +69,7 @@ type game struct {
 
 func newGame(save *saveFile, snd *audio, seed uint64, log warner) *game {
 	g := &game{save: save, snd: snd, seed: seed, log: log, keys: &control{}, load: loadStage, endless: endlessStage}
-	g.input = func(w *world) action { return g.keys.action(w.time) }
+	g.input = func(*world) action { return g.keys.action() }
 	return g
 }
 

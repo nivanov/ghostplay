@@ -228,10 +228,10 @@ func (b *boltView) draw(c *gp.Canvas) {
 	core, branch := b.colors()
 	// In the last part of the afterglow the line falls apart.
 	gone := float32(b.age-glowFrames/2) / (glowFrames / 2)
-	b.ink.draw(c, core.color(), branch.color(), boltZ, func(i int) bool { return skyHash(i, 5) >= gone*0.8 })
+	b.ink.draw(c, core.color(), branch.color(), zBolt, func(i int) bool { return skyHash(i, 5) >= gone*0.8 })
 	if b.live { // Where it hits.
 		for _, p := range b.points[1:] {
-			c.DrawPixel(gp.NewPixel('*', skySpark.color()), skyFloor(p.x), skyFloor(p.y), boltZ)
+			c.DrawPixel(gp.NewPixel('*', skySpark.color()), skyFloor(p.x), skyFloor(p.y), zBolt)
 		}
 	}
 }
@@ -266,7 +266,7 @@ func (b *boltView) lights(l []skyLight) []skyLight {
 var skyGlyphs = map[rune]string{
 	'A': "06 01 10 30 41 46,03 43", 'B': "00 06 36 45 44 33 03,00 30 41 42 33", 'C': "41 30 10 01 05 16 36 45",
 	'D': "00 06 26 44 42 20 00", 'E': "40 00 06 46,03 33", 'F': "40 00 06,03 33", 'G': "41 30 10 01 05 16 36 45 43 23",
-	'H': "00 06,40 46,03 43", 'I': "10 30,20 26,16 36", 'J': "40 45 36 16 05", 'K': "00 06,40 03 46", 'L': "00 06 46",
+	'H': "00 06,40 46,03 43", 'I': "00 40,20 26,06 46", 'J': "40 45 36 16 05", 'K': "00 06,40 03 46", 'L': "00 06 46",
 	'M': "06 00 23 40 46", 'N': "06 00 46 40", 'O': "10 30 41 45 36 16 05 01 10", 'P': "06 00 30 41 42 33 03",
 	'Q': "10 30 41 45 36 16 05 01 10,24 46", 'R': "06 00 30 41 42 33 03,23 46", 'S': "41 30 10 01 02 13 33 44 45 36 16 05",
 	'T': "00 40,20 26", 'U': "00 05 16 36 45 40", 'V': "00 03 26 43 40", 'W': "00 06 23 46 40", 'X': "00 46,40 06",
@@ -400,23 +400,23 @@ func (s *boltScript) draw(c *gp.Canvas) {
 		}
 	}
 	shadow := skyViolet.scale(0.45).color()
-	s.ink.draw(c, shadow, shadow, boltZ, nil)
+	s.ink.draw(c, shadow, shadow, zBolt, nil)
 	s.ink.reset(c.Width())
 	for _, d := range s.dots {
 		s.ink.dot(d)
 	}
 	core := skyWhite.mix(skyBlue, 0.15)
 	if s.written() { // A slow wave of light runs over the letters.
-		s.ink.draw(c, core.mix(skyBlue, 0.3).color(), skyViolet.color(), boltZ, nil)
+		s.ink.draw(c, core.mix(skyBlue, 0.3).color(), skyViolet.color(), zBolt, nil)
 		at := float32((s.frame/renewFrames*3)%int(s.w+60)) + s.x - 10
-		s.ink.draw(c, core.color(), core.color(), boltZ, func(i int) bool {
+		s.ink.draw(c, core.color(), core.color(), zBolt, func(i int) bool {
 			x := float32(i % s.ink.w)
 			return x > at-4 && x < at+4
 		})
 		return
 	}
-	s.ink.draw(c, core.color(), skyViolet.mix(skyBlue, 0.4).color(), boltZ, nil)
-	c.DrawPixel(gp.NewPixel('*', skySpark.color()), skyFloor(s.tip.x), skyFloor(s.tip.y), boltZ)
+	s.ink.draw(c, core.color(), skyViolet.mix(skyBlue, 0.4).color(), zBolt, nil)
+	c.DrawPixel(gp.NewPixel('*', skySpark.color()), skyFloor(s.tip.x), skyFloor(s.tip.y), zBolt)
 }
 
 // lights appends the light of the letters.

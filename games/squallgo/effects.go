@@ -446,7 +446,7 @@ func (fx *skyFX) draw(c *gp.Canvas) {
 					ch = '.'
 				}
 				if skyHash(j, i) >= 1-fade {
-					c.DrawPixel(gp.NewPixel(ch, col), skyFloor(x), d>>1, boltZ)
+					c.DrawPixel(gp.NewPixel(ch, col), skyFloor(x), d>>1, zBolt)
 				}
 			}
 		}
@@ -456,14 +456,14 @@ func (fx *skyFX) draw(c *gp.Canvas) {
 		for _, d := range fx.arcDots {
 			fx.arcs.dot(d)
 		}
-		fx.arcs.draw(c, skySpark.color(), skyBlue.color(), boltZ, nil)
+		fx.arcs.draw(c, skySpark.color(), skyBlue.color(), zBolt, nil)
 	}
 	for i := range fx.parts {
 		p := &fx.parts[i]
 		runes := []rune(p.chars)
 		t := float32(p.age) / float32(p.life)
 		ch := runes[min(int(t*float32(len(runes))), len(runes)-1)]
-		c.DrawPixel(gp.NewPixel(ch, p.from.mix(p.to, t).color()), skyFloor(p.x), skyFloor(p.y), fxZ)
+		c.DrawPixel(gp.NewPixel(ch, p.from.mix(p.to, t).color()), skyFloor(p.x), skyFloor(p.y), zEffects)
 	}
 	for _, o := range fx.orbits {
 		// First it flies to the ring, then around it.
@@ -472,10 +472,10 @@ func (fx *skyFX) draw(c *gp.Canvas) {
 		a := t * 14
 		cx, cy := fx.mastX+skyCos(a)*3*near, fx.mastY+skySin(a)*1.2*near
 		x, y := o.x+(cx-o.x)*near, o.y+(cy-o.y)*near
-		c.DrawPixel(gp.NewPixel('*', skySpark.color()), skyFloor(x), skyFloor(y), fxZ)
+		c.DrawPixel(gp.NewPixel('*', skySpark.color()), skyFloor(x), skyFloor(y), zEffects)
 		if near >= 1 {
 			b := a - 0.5
-			c.DrawPixel(gp.NewPixel('.', skyBlue.color()), skyFloor(fx.mastX+skyCos(b)*3), skyFloor(fx.mastY+skySin(b)*1.2), fxZ)
+			c.DrawPixel(gp.NewPixel('.', skyBlue.color()), skyFloor(fx.mastX+skyCos(b)*3), skyFloor(fx.mastY+skySin(b)*1.2), zEffects)
 		}
 	}
 	for i, p := range fx.pieces {
@@ -483,7 +483,7 @@ func (fx *skyFX) draw(c *gp.Canvas) {
 		if p.vy == 0 && (fx.frame/12+i)%3 == 0 {
 			y += 0.6 // Bobbing.
 		}
-		c.DrawPixel(gp.NewPixel(p.ch, p.color.color()), skyFloor(p.x), skyFloor(y), fxZ)
+		c.DrawPixel(gp.NewPixel(p.ch, p.color.color()), skyFloor(p.x), skyFloor(y), zEffects)
 	}
 }
 

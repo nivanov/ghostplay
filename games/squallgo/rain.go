@@ -232,7 +232,7 @@ func (r *rainView) draw(c *gp.Canvas, sky *skyView) {
 				col = t.horizon.mix(skyWhite, 0.45).color()
 			}
 		}
-		c.DrawPixel(gp.NewPixel(k, col), x, y, rainZ)
+		c.DrawPixel(gp.NewPixel(k, col), x, y, zRain)
 	}
 	text := skyWhite.mix(skyBlue, 0.3).color()
 	trail := t.horizon.mix(skyBlue, 0.55).color()
@@ -241,10 +241,10 @@ func (r *rainView) draw(c *gp.Canvas, sky *skyView) {
 		switch {
 		case l.delay > 0 && !r.falling:
 		case y == l.y && !r.falling:
-			c.DrawPixel(gp.NewPixel(l.ch, text), l.x, y, fxZ)
+			c.DrawPixel(gp.NewPixel(l.ch, text), l.x, y, zEffects)
 		default:
-			c.DrawPixel(gp.NewPixel('|', trail), l.x, y, fxZ)
-			c.DrawPixel(gp.NewPixel('\'', trail), l.x, y-1, fxZ)
+			c.DrawPixel(gp.NewPixel('|', trail), l.x, y, zEffects)
+			c.DrawPixel(gp.NewPixel('\'', trail), l.x, y-1, zEffects)
 		}
 	}
 }

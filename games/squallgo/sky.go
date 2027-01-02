@@ -494,7 +494,7 @@ func (s *skyView) compute() {
 		bg := s.theme.top.mix(s.theme.horizon, 0.3).color()
 		px := gp.NewPixelBg(' ', bg, bg)
 		for i := range s.cells {
-			s.cells[i], s.zs[i] = px, skyZ
+			s.cells[i], s.zs[i] = px, zSky
 		}
 		return
 	}
@@ -646,9 +646,9 @@ func (s *skyView) compute() {
 			} else {
 				s.cells[i] = gp.NewPixelBg('▀', a, b)
 			}
-			s.zs[i] = skyZ
+			s.zs[i] = zSky
 			if cloudy[0] || cloudy[1] {
-				s.zs[i] = cloudZ
+				s.zs[i] = zClouds
 			}
 		}
 	}
