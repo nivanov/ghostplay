@@ -39,11 +39,12 @@ const (
 	botHorizon   = 60 // Ticks that a plan is tried.
 	botBoltAt    = 8  // Sparks with which the bolt is used.
 	botBoltFull  = 12
-	botKeep      = 15  // Points that the last direction is worth, against jitter.
+	botKeep      = 30  // Points that the last direction is worth, against jitter.
 	botPerDot    = 2   // Points for a dot nearer to the aim.
 	botPerSpark  = 150 // Points that a caught spark is worth to the bot.
 	botPerHealth = 40
 	botPerBoss   = 100
+	botPerShot   = 3
 )
 
 // bot plays the game with the actions of a player. It is the demo of the title, and wins the stages in the tests.
@@ -52,6 +53,7 @@ type bot struct {
 	horizon int
 	boltAt  int
 	slip    fix                // Error of the aim.
+	lead    int                // Percent of the lead on a moving target that it gets right.
 	blind   bool               // It does not foresee what a shot hits, only what hits the skiff.
 	warned  func(c *world) int // Points against where a plan ends, or nil.
 	now     action             // Held until the next decision.
@@ -60,7 +62,7 @@ type bot struct {
 
 // newBot returns a bot with its own random numbers.
 func newBot(seed uint64) *bot {
-	return &bot{rng: seed ^ 0x5b07, horizon: botHorizon, boltAt: botBoltAt}
+	return &bot{rng: seed ^ 0x5b07, lead: 100, horizon: botHorizon, boltAt: botBoltAt}
 }
 
 // act returns what the bot does in the next tick.
@@ -89,7 +91,7 @@ type botPlan struct {
 // plans lists what the bot tries, the simple ones first.
 func (b *bot) plans() []botPlan {
 	h := b.horizon
-	all := make([]botPlan, 0, 16)
+	all := make([]botPlan, 0, 18)
 	for _, d := range [3]int{0, -1, 1} {
 		all = append(all, botPlan{d, h, d, true})
 	}
@@ -101,13 +103,16 @@ func (b *bot) plans() []botPlan {
 	for _, d := range [3]int{0, -1, 1} {
 		all = append(all, botPlan{d, h, d, false})
 	}
+	for _, d := range [2]int{-1, 1} {
+		all = append(all, botPlan{d, 3 * botEvery, 0, false})
+	}
 	return all
 }
 
 // decide picks the best plan from the world as it is, and returns its first action.
 func (b *bot) decide(w *world) action {
 	seed := nextRandom(&b.rng)
-	aim := botAim(w) + b.slip
+	aim := botAim(w, b.lead) + b.slip
 	n := w.skiff.sparks
 	bolt := n >= b.boltAt && (n >= botBoltFull || len(w.boltPlan(n/2)) >= 2)
 	best, value, dies := b.search(w, seed, aim, bolt)
@@ -139,12 +144,17 @@ func (b *bot) search(w *world, seed uint64, aim fix, bolt bool) (best botPlan, v
 // try plays a plan on a clone of the world and returns what it is worth.
 func (b *bot) try(w *world, seed uint64, aim fix, p botPlan, bolt bool) (value int, lost bool) {
 	c := w.clone(seed)
+	shots := 0
 	for t := range b.horizon {
 		in := action{dir: p.d1, fire: p.fire, bolt: bolt && t == 0}
 		if t >= p.n {
 			in.dir = p.d2
 		}
-		c.tick(in)
+		for _, e := range c.tick(in) {
+			if e.kind == evShot {
+				shots++
+			}
+		}
 		if c.lives < w.lives && !c.skiff.alive {
 			return -1_000_000 + t*1000 + c.score - w.score, true
 		}
@@ -155,6 +165,9 @@ func (b *bot) try(w *world, seed uint64, aim fix, p botPlan, bolt bool) (value i
 	value += c.score - w.score
 	if b.blind {
 		value = 0
+	}
+	if !b.blind {
+		value -= botPerShot * shots // A shot that misses keeps the next one waiting.
 	}
 	value += botPerSpark * max(c.skiff.sparks-w.skiff.sparks, 0)
 	if !b.blind {
@@ -177,7 +190,7 @@ func botHealth(w *world) int {
 
 // botAim returns where the bot would like to be: under a spark that it can still
 // catch, else under a creature or an open part of a boss.
-func botAim(w *world) fix {
+func botAim(w *world, lead int) fix {
 	x := w.skiff.x
 	aim, best := toFix(fieldW/2), -1<<30
 	for _, s := range w.sparks {
@@ -191,7 +204,7 @@ func botAim(w *world) fix {
 	// A near target is better than a far one, and a low one better than a high one.
 	target := func(p, vel vec) {
 		flight := max(toFix(mastY)-p.y, 0) / perTick(shotSpeed)
-		px := min(max(p.x+vel.x*flight, 0), toFix(fieldW-1))
+		px := min(max(p.x+vel.x*flight*fix(lead)/100, 0), toFix(fieldW-1))
 		if v := p.y.dots()/2 - absFix(px-x).dots(); v > best {
 			aim, best = px, v
 		}

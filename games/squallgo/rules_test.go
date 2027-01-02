@@ -91,19 +91,30 @@ func TestRulesSkiffSpeedAndEdges(t *testing.T) {
 	}
 }
 
+// A storm allows a shot every shotGap ticks. In a boss fight the shots follow
+// faster, and no more than maxShots are in the air.
 func TestRulesShotLimits(t *testing.T) {
-	w := rulesWorld()
-	var at []int
-	for i := range 40 {
-		if rulesCount(w.tick(action{fire: true}), evShot) > 0 {
-			at = append(at, i)
+	for _, kind := range []stageKind{stageStorm, stageBoss} {
+		w := rulesWorld()
+		st := *w.st
+		st.kind = kind
+		w.st = &st
+		gap := w.shotPause()
+		var at []int
+		for i := range 4 * shotGap {
+			if rulesCount(w.tick(action{fire: true}), evShot) > 0 {
+				at = append(at, i)
+			}
+			if len(w.shots) > maxShots {
+				t.Fatalf("%d shots", len(w.shots))
+			}
 		}
-		if len(w.shots) > maxShots {
-			t.Fatalf("%d shots", len(w.shots))
+		if len(at) < 4 || at[1]-at[0] != gap || at[2]-at[1] != gap {
+			t.Errorf("kind %d: shots at ticks %v", kind, at)
 		}
-	}
-	if len(at) < 4 || at[1]-at[0] != shotGap || at[2]-at[1] != shotGap || at[3]-at[2] <= shotGap {
-		t.Errorf("shots at ticks %v", at)
+		if kind == stageBoss && at[3]-at[2] <= gap {
+			t.Errorf("a shot above %d: at ticks %v", maxShots, at)
+		}
 	}
 }
 
@@ -290,13 +301,12 @@ func TestRulesSquadBonus(t *testing.T) {
 	}
 	w := newWorld(st, 1, skiffState{})
 	var bonus int
-	size := len(st.squads[0].kinds)
-	for range size {
+	for range 6 {
 		w.events = w.events[:0]
 		w.kill(0, 0)
 		bonus += rulesCount(w.events, evSquadBonus)
 	}
-	if bonus != 1 || w.score != size*ringPoints[drizzlet]+squadPoints {
+	if bonus != 1 || w.score != 6*ringPoints[drizzlet]+squadPoints {
 		t.Errorf("bonus %d, score %d", bonus, w.score)
 	}
 }

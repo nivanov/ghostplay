@@ -59,7 +59,7 @@ var (
 const (
 	botWinSeeds = 20
 	botMaxTicks = 4 * 60 * tickRate
-	botSeeds    = 16 // Games of each player in a measurement.
+	botSeeds    = 48 // Games of each player in a measurement.
 	botDelay    = 15 // Ticks that the average player is late.
 )
 
@@ -185,7 +185,8 @@ func (p *botAverage) act(w *world) action {
 	}
 	if p.tick%45 == 0 {
 		p.off = toFix(int(nextRandom(&p.rng)%3) - 1)
-		p.slip = toFix(int(nextRandom(&p.rng)%13) - 6)
+		p.slip = toFix(int(nextRandom(&p.rng)%25) - 12)
+		p.lead = int(nextRandom(&p.rng) % 201)
 	}
 	in := p.now
 	in.bolt = false
@@ -225,6 +226,66 @@ func botPlay(st *stage, seed uint64, p botPlayer, lives int) (botWin, *world, in
 		}
 	}
 	return v, w, lost
+}
+
+// botShape is what a game of a storm looked like.
+type botShape struct {
+	won        bool
+	ticks      int
+	lost       int
+	inSlots    int  // Most creatures in slots at once, in percent of the squads.
+	crown      bool // The Stormcrown was alive then, or there is none.
+	late       int  // Kills after the attack began.
+	kills      int
+	dives      int
+	squadBonus int
+}
+
+func botWatch(st *stage, seed uint64, p botPlayer) botShape {
+	w := newWorld(st, seed, skiffState{lives: 9})
+	all := 0
+	for _, q := range st.squads {
+		all += len(q.kinds)
+	}
+	r := botShape{crown: !st.crown}
+	most := 0
+	attacked := false
+	for w.time < botMaxTicks && w.phase != phWon && w.phase != phOver {
+		for _, e := range w.tick(p.act(w)) {
+			switch e.kind {
+			case evAttackBegins:
+				attacked = true
+			case evKill:
+				r.kills++
+				if attacked {
+					r.late++
+				}
+			case evDive:
+				r.dives++
+			case evSquadBonus:
+				r.squadBonus++
+			case evSkiffLost:
+				r.lost++
+			}
+		}
+		in, crown := 0, false
+		for _, c := range w.creatures {
+			if c.kind == stormcrown {
+				crown = true
+			} else if c.state == stSlot || c.state == stWarning {
+				in++
+			}
+		}
+		if in > most {
+			most = in
+			r.crown = crown || !st.crown
+		}
+	}
+	r.won, r.ticks = w.phase == phWon, w.time
+	if all > 0 {
+		r.inSlots = 100 * most / all
+	}
+	return r
 }
 
 func botStages(list string) []int {
@@ -297,46 +358,92 @@ func TestRecordWins(t *testing.T) {
 	})
 }
 
-func TestMeasure(t *testing.T) {
-	if *botMeasure == "" {
-		t.Skip("only with -measure")
+// botSum is the mean of the games of one player in one stage.
+type botSum struct {
+	lost, secs, inSlots, crown, late, dives, bonus float64
+	wins                                           int
+}
+
+// botMeasureStages lets both players play each stage botSeeds times, on all cores.
+func botMeasureStages(t *testing.T, stages []int, seeds int, kinds []int) [][2]botSum {
+	shapes := make([][]botShape, len(stages)*2)
+	for i := range shapes {
+		shapes[i] = make([]botShape, seeds)
 	}
-	type result struct {
-		lost, wins, ticks int
-	}
-	stages := botStages(*botMeasure)
-	res := make([][2]result, len(stages))
-	var mu sync.Mutex
-	botEach(len(stages)*2*botSeeds, func(i int) {
-		s, kind, seed := i/(2*botSeeds), i/botSeeds%2, uint64(i%botSeeds+1)
+	botEach(len(stages)*len(kinds)*seeds, func(i int) {
+		s, k, seed := i/(len(kinds)*seeds), kinds[i/seeds%len(kinds)], i%seeds
 		st, err := loadStage(stages[s])
 		if err != nil {
 			t.Error(err)
 			return
 		}
-		var p botPlayer = newBot(seed)
-		if kind == 1 {
-			p = newBotAverage(seed)
+		var p botPlayer = newBot(uint64(seed + 1))
+		if k == 1 {
+			p = newBotAverage(uint64(seed + 1))
 		}
-		// Many lives, so that the count of lost ones is not cut off.
-		_, w, lost := botPlay(st, seed, p, 9)
-		mu.Lock()
-		defer mu.Unlock()
-		r := &res[s][kind]
-		r.lost += lost
-		r.ticks += w.time
-		if w.phase == phWon {
-			r.wins++
-		}
+		shapes[2*s+k][seed] = botWatch(st, uint64(seed+1), p)
 	})
-	for s, n := range stages {
-		line := fmt.Sprintf("stage %2d:", n)
-		for k, name := range []string{"full", "average"} {
-			r := res[s][k]
-			line += fmt.Sprintf("  %s lost %.2f, %3.0f s, won %2d/%d", name,
-				float64(r.lost)/botSeeds, float64(r.ticks)/botSeeds/tickRate, r.wins, botSeeds)
+	res := make([][2]botSum, len(stages))
+	for s := range stages {
+		for _, k := range kinds {
+			r := &res[s][k]
+			late, kills := 0, 0
+			for _, g := range shapes[2*s+k] {
+				r.lost += float64(g.lost)
+				r.secs += float64(g.ticks) / tickRate
+				r.inSlots += float64(g.inSlots)
+				r.dives += float64(g.dives)
+				r.bonus += float64(g.squadBonus)
+				late, kills = late+g.late, kills+g.kills
+				if g.crown {
+					r.crown++
+				}
+				if g.won {
+					r.wins++
+				}
+			}
+			n := float64(seeds)
+			r.lost, r.secs, r.inSlots, r.dives, r.bonus, r.crown = r.lost/n, r.secs/n, r.inSlots/n, r.dives/n, r.bonus/n, 100*r.crown/n
+			r.late = 100 * float64(late) / float64(max(kills, 1))
 		}
-		t.Log(line)
+	}
+	return res
+}
+
+func TestMeasure(t *testing.T) {
+	if *botMeasure == "" {
+		t.Skip("only with -measure")
+	}
+	stages := botStages(*botMeasure)
+	for s, r := range botMeasureStages(t, stages, botSeeds, []int{0, 1}) {
+		f, a := r[0], r[1]
+		t.Logf("stage %2d: full %.2f %3.0fs w%d | avg %.2f %3.0fs w%d slots %3.0f%% crown %3.0f%% late %3.0f%% dives %4.1f bonus %.2f",
+			stages[s], f.lost, f.secs, f.wins, a.lost, a.secs, a.wins, a.inSlots, a.crown, a.late, a.dives, a.bonus)
+	}
+}
+
+// The storm has to form, attack and dive before it is shot down. A player who
+// kills creatures as fast as they arrive would see none of the game.
+func TestStormsFormAndDive(t *testing.T) {
+	var stages []int
+	for _, n := range botStages("all") {
+		if n%6 != 0 {
+			stages = append(stages, n)
+		}
+	}
+	seeds := 8
+	for s, r := range botMeasureStages(t, stages, seeds, []int{1}) {
+		n, a := stages[s], r[1]
+		// Players aim better in some stages, so the limits are below the means
+		// in testdata/wins/README.md.
+		slots, dives := 45.0, 2.0
+		if n > 20 {
+			dives = 7
+		}
+		if a.inSlots < slots || a.late < 45 || a.dives < dives || a.bonus > 0.5 {
+			t.Errorf("stage %d: %.0f%% in slots, crown %.0f%%, %.0f%% late kills, %.1f dives, %.2f squad bonuses",
+				n, a.inSlots, a.crown, a.late, a.dives, a.bonus)
+		}
 	}
 }
 

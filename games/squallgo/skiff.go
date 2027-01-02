@@ -75,10 +75,18 @@ func (w *world) stepShots(in action) {
 	if !in.fire || !s.alive || s.cooldown > 0 || len(w.shots) >= maxShots {
 		return
 	}
-	s.cooldown = shotGap
+	s.cooldown = w.shotPause()
 	p := vec{s.x, toFix(mastY)}
 	w.shots = append(w.shots, shot{pos: p, vel: vec{0, -perTick(shotSpeed)}})
 	w.emit(evShot, p, event{})
+}
+
+// shotPause is the time from one shot to the next.
+func (w *world) shotPause() int {
+	if w.st.kind == stageBoss {
+		return bossShotGap
+	}
+	return shotGap
 }
 
 // checkLost takes a life if the skiff was hit, and brings a new skiff later.

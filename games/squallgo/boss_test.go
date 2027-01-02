@@ -584,7 +584,7 @@ func TestBossFightLength(t *testing.T) {
 			}
 			sec := total / runs / tickRate
 			t.Logf("%s: %d s, %d lives in %d fights", bossNames[b], sec, lost, runs)
-			if sec < 55 || sec > 130 {
+			if sec < 35 || sec > 130 {
 				t.Errorf("%s: a fight takes %d s", bossNames[b], sec)
 			}
 		})

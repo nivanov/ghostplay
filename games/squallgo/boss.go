@@ -40,8 +40,8 @@ const (
 	bossArriveTicks = 60
 	bossSparkDamage = 4   // Damage by shots for each spark.
 	bossWarn        = 48  // Ticks of most warnings.
-	kettleWarn      = 100 // Of its columns.
-	swoopWarn       = 80
+	kettleWarn      = 110 // Of its columns.
+	swoopWarn       = 96
 	eyeWarn         = 40 // The Eye warns as short as a warning may be.
 
 	columnW     = 12
@@ -49,24 +49,24 @@ const (
 	columnPour  = 100 // Ticks of the single column.
 	columnClose = 90  // Ticks in which two columns move toward each other.
 	columnGap   = 16
-	kettleRest  = 180
-	kettleOpen  = 40
+	kettleRest  = 210
+	kettleOpen  = 55
 	kettleY     = 18
 	columnTop   = 28
 	gapReach    = 24 // A gap of an attack is at most this far from the skiff.
 
 	icicleSpeed     = 75
 	icicleRegrow    = 6 * tickRate
-	icicleEvery     = 180
-	icicleGap       = 115 // Ticks after a fall before a stub is back and stops shots.
+	icicleEvery     = 160
+	icicleGap       = 140 // Ticks after a fall before a stub is back and stops shots.
 	swingTicks      = 5 * tickRate
 	chandelierSpeed = 14
 
 	murkMove     = 140
-	murkAwake    = 36
+	murkAwake    = 90
 	murkHunt     = 220 // Ticks between two moves of the three pairs.
 	murkBlink    = 70  // Ticks between two blinks of the real pair.
-	murkShut     = 16
+	murkShut     = 10
 	swoopW       = 18
 	swoopH       = 12
 	swoopSpeed   = 28
@@ -75,7 +75,7 @@ const (
 
 	coilTurn    = 240
 	coilWake    = 40  // Tick of a turn at which one of them wakes up.
-	coilOpen    = 100 // Ticks that it is awake.
+	coilOpen    = 130 // Ticks that it is awake.
 	coilRest    = 120
 	coilAwake   = 200
 	fanSpacing  = 14
@@ -86,10 +86,10 @@ const (
 	chargeWarn  = 72
 
 	eyeBossY     = 32
-	eyeOpen      = 2 * tickRate
+	eyeOpen      = 5 * tickRate
 	eyeDiveEvery = 200
-	eyeRest      = 15
-	eyeRush      = 170 // Percent of the speed of a swoop and a charge.
+	eyeRest      = 1
+	eyeRush      = 240 // Percent of the speed of a swoop and a charge.
 	eyeDivers    = 3
 )
 
@@ -389,7 +389,7 @@ func (w *world) fan(p vec) {
 
 // fireFan starts the shots of a fan together.
 func (w *world) fireFan(t threat) {
-	vy := fanSpeed(w.st.difficulty)
+	vy := enemyShotSpeed(w.st.difficulty)
 	ticks := max((toFix(skiffY)-t.pos.y)/vy, 1)
 	for i := -2; i <= 2; i++ {
 		w.addEnemyShot(t.pos, vec{(t.vel.x + toFix(i*t.w)) / ticks, vy})

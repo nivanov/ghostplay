@@ -4,9 +4,6 @@ crown: yes
 pairs: gustling
 
 # start  path            creature  count  gap  ring
-0        spiral-left     drizzlet  3  10  inner
-540      low-pass-left   gustling  4  10  outer
-1080     low-pass-right  gustling  4  10  outer
-1620     spiral-left     drizzlet  3  10  inner
-2160     low-pass-left   gustling,hailback,hailback  3  10  outer
-2700     low-pass-right  gustling,hailback,hailback  3  10  outer
+0        spiral-left     drizzlet  6  6  inner
+0        low-pass-left   gustling,gustling,gustling,gustling,gustling,hailback,hailback  7  6  outer
+60       low-pass-right  gustling,gustling,gustling,gustling,gustling,hailback,hailback  7  6  outer
