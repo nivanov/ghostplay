@@ -43,6 +43,7 @@ type bossLook struct {
 	look  int // -1, 0 or 1: where the skiff is.
 	tick  int
 	flip  bool // The spout points to the left.
+	hush  bool // Only the eyes are drawn, at the start of a boss.
 	style artStyle
 }
 
@@ -53,13 +54,21 @@ type partPainter struct {
 	w, h, z    int
 	st         artStyle
 	fw, fh, cx float64 // Size and middle, as floats.
+
+	hush, inEye bool // With hush, only dots of an eye are drawn.
 }
 
 func (p *partPainter) dot(x, y int, col gp.Color) {
+	if p.hush && !p.inEye {
+		return
+	}
 	putDot(p.c, p.left+x, p.top+y, p.z, p.st.apply(col))
 }
 
 func (p *partPainter) char(x, y int, ch rune, col gp.Color) {
+	if p.hush && !p.inEye {
+		return
+	}
 	putChar(p.c, p.left+x, p.top+y, p.z, ch, p.st.apply(col))
 }
 
@@ -104,6 +113,8 @@ func (p *partPainter) cloud(col gp.Color, lobes []lobe) {
 // eye draws an eye with its center at (x, y), rx and ry in dots. lid from 0 (open)
 // to 1 closes it from above.
 func (p *partPainter) eye(x, y, rx, ry, look int, lid float64, white, pupil gp.Color) {
+	p.inEye = true
+	defer func() { p.inEye = false }()
 	for dy := -ry; dy <= ry; dy++ {
 		for dx := -rx; dx <= rx; dx++ {
 			ex, ey := float64(dx)/(float64(rx)+0.4), float64(dy)/(float64(ry)+0.4)
@@ -185,6 +196,8 @@ func drawBossPart(c *gp.Canvas, x, y, z int, part bossPart, l bossLook) {
 		st = whiteStyle
 	}
 	p := &partPainter{c: c, left: x - w/2, top: y - h/2, w: w, h: h, z: z, st: st, fw: float64(w), fh: float64(h)}
+	// The pairs of eyes and the iris are eyes as a whole.
+	p.hush = l.hush && part.kind != partEyes && part.kind != partIris
 	switch part.kind {
 	case partBody:
 		switch l.boss {
@@ -504,6 +517,8 @@ func almond(u, v float64) float64 {
 
 // eyeLid is the closed lid of the Eye, or the eye that it opens.
 func (p *partPainter) eyeLid(open bool, l bossLook) {
+	p.inEye = true
+	defer func() { p.inEye = false }()
 	skin := blend(colStorm, colWhite, 0.25)
 	p.fill(func(u, v float64) (gp.Color, bool) {
 		d := almond(u, v)

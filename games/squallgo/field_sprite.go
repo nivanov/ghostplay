@@ -63,6 +63,8 @@ type fieldPainter struct {
 	c      *gp.Canvas
 	w      *world
 	ox, oy int
+
+	bossEyes bool // Only the eyes of the boss are drawn.
 }
 
 // at returns the dot of the canvas for a position of the world.
@@ -81,7 +83,12 @@ func (f fieldPainter) lookAt(x fix) int {
 
 // drawField draws a world with the top left of its field at the character (x, y).
 func drawField(c *gp.Canvas, w *world, x, y int) {
-	f := fieldPainter{c: c, w: w, ox: x, oy: 2 * y}
+	drawFieldEyes(c, w, x, y, false)
+}
+
+// drawFieldEyes draws like drawField. With bossEyes, only the eyes of the boss are there.
+func drawFieldEyes(c *gp.Canvas, w *world, x, y int, bossEyes bool) {
+	f := fieldPainter{c: c, w: w, ox: x, oy: 2 * y, bossEyes: bossEyes}
 	f.buoys(x, y)
 	for _, b := range w.fogs {
 		bx, by := f.at(b.pos)
@@ -281,9 +288,54 @@ func (f fieldPainter) boss() {
 				continue
 			}
 			x, y := f.at(p.pos)
+			if p.kind == partLid && w.boss == bossKettle && kettleLifted(w) {
+				y -= 4 // The lid is up while the Kettle can be hurt.
+			}
 			drawBossPart(f.c, x, y, zBoss+n, p, bossLook{
-				boss: w.boss, phase: w.bossPhase, look: f.lookAt(p.pos.x), tick: w.time, flip: p.pos.x < bodyX,
+				boss: w.boss, phase: w.bossPhase, hush: f.bossEyes, look: f.lookAt(p.pos.x), tick: w.time, flip: p.pos.x < bodyX,
 			})
+		}
+	}
+	f.hurtMarks()
+}
+
+// kettleLifted reports whether the body of Old Kettle can be hurt.
+func kettleLifted(w *world) bool {
+	for i := range w.parts {
+		if w.parts[i].kind == partBody {
+			return hurts(&w.parts[i])
+		}
+	}
+	return false
+}
+
+// hurtMarks puts bright corners around the parts of a boss that can be hurt now.
+// The eyes of Mother Murk are left out: open eyes say it, and a mark would tell
+// which pair is the real one.
+func (f fieldPainter) hurtMarks() {
+	if f.bossEyes {
+		return
+	}
+	col := colSpark
+	if f.w.time/12%2 == 1 {
+		col = colSparkEdge
+	}
+	for i := range f.w.parts {
+		p := &f.w.parts[i]
+		if !hurts(p) || p.kind == partEyes || p.kind == partLid || p.kind == partWire {
+			continue
+		}
+		x, y := f.at(p.pos)
+		left, right := x-p.w/2-1, x+(p.w+1)/2
+		top, bottom := (y-p.h/2)/2-1, (y+(p.h+1)/2)/2+1
+		for _, m := range [...]struct {
+			x, y int
+			ch   rune
+		}{
+			{left, top, '┌'}, {left + 1, top, '─'}, {right, top, '┐'}, {right - 1, top, '─'},
+			{left, bottom, '└'}, {left + 1, bottom, '─'}, {right, bottom, '┘'}, {right - 1, bottom, '─'},
+		} {
+			putChar(f.c, m.x, 2*m.y, zBoss+3, m.ch, col)
 		}
 	}
 }
