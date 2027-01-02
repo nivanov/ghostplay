@@ -354,3 +354,16 @@ func TestFallSpeedIsReset(t *testing.T) {
 		}
 	}
 }
+
+// A ducking player who faces a wall below a low ceiling is not stuck: they are
+// pushed out to the other side.
+func TestPushedOutOfADeadEnd(t *testing.T) {
+	w := testWorld(t, formBig, "    XXXX", "  @    X", strings.Repeat("#", 30))
+	place(w, 2)
+	until(t, w, action{dir: 1, duck: true}, 1, func() bool { return w.p.ducking })
+	w.p.x, w.p.vx = 7*tileSize-w.p.w, 0
+	until(t, w, idle, 200, func() bool { return !w.p.ducking })
+	if w.p.x >= 4*tileSize || w.here().solidIn(w.p.x, w.p.y, w.p.w, w.p.h) {
+		t.Errorf("stands at %d units", w.p.x/unit)
+	}
+}

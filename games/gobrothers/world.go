@@ -287,6 +287,10 @@ func (w *world) updateTimer() {
 	}
 }
 
+// timeRunsOut reports whether updateTimer will take the last unit of time in
+// this tick. The end of the level does not count then: the life is lost.
+func (w *world) timeRunsOut() bool { return w.time == 1 && w.clock+1 >= timerTicks }
+
 // die loses a life. Pits have no stop: the player is gone at once.
 func (w *world) die(cause deathCause) {
 	if w.status == statusDying || w.status == statusDead {

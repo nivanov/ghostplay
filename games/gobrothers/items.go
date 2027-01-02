@@ -154,13 +154,15 @@ func (w *world) pickUps() {
 				}
 			case tileRope:
 				// The rope is thin: the middle of the cell.
-				if mid := col*tileSize + tileSize/2; p.x < mid+unit && mid-unit < p.x+p.w {
+				if mid := col*tileSize + tileSize/2; p.x < mid+unit && mid-unit < p.x+p.w && !w.timeRunsOut() {
 					w.grabRope(col, row)
 					return
 				}
 			case tileLever:
-				w.pullLever(col, row)
-				return
+				if !w.timeRunsOut() {
+					w.pullLever(col, row)
+					return
+				}
 			}
 		}
 	}

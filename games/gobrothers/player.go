@@ -185,6 +185,8 @@ func (w *world) duckOrStand(in action) {
 		nx := p.x + p.dir*duckPush
 		if !w.here().solidIn(nx, p.y, p.w, p.h) && nx >= w.scroll {
 			p.x = nx
+		} else {
+			p.dir = -p.dir // A dead end: out to the other side.
 		}
 	}
 }

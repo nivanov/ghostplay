@@ -567,3 +567,15 @@ func TestCloneIsIndependent(t *testing.T) {
 		t.Error("tiles are shared after a change")
 	}
 }
+
+// The timer runs out in the tick in which the rope is taken: the life is lost.
+func TestTimeRunsOutOnTheRope(t *testing.T) {
+	w := ropeWorld(t)
+	place(w, 6)
+	w.time, w.clock = 1, timerTicks-1
+	w.p.x = 7*tileSize - w.p.w + 7*unit
+	events := w.tick(right)
+	if w.status != statusDying || count(events, evRope) != 0 {
+		t.Errorf("status %d", w.status)
+	}
+}

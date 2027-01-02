@@ -343,3 +343,36 @@ func TestLiftsNeverPushIntoTiles(t *testing.T) {
 		t.Errorf("player at %d", w.p.y)
 	}
 }
+
+// Enemies that move on solid ground stand on a lift over nothing too.
+func TestOnLiftTop(t *testing.T) {
+	w := mapWorld(t, formSmall, mapLevel(t, "lift: 10 8 5 vertical 0", "",
+		"           F", "", "", "", "  @", "########"))
+	l := &w.here().lifts[0]
+	e := &w.here().enemies[0]
+	if !w.onLiftTop(&e.body) {
+		t.Fatal("the Skip is not on the lift")
+	}
+	above := e.body
+	above.y--
+	beside := e.body
+	beside.x = l.x + l.w
+	if w.onLiftTop(&above) || w.onLiftTop(&beside) {
+		t.Error("on a lift without touching it")
+	}
+	hops := 0
+	for range 20 {
+		hops += count(w.tick(idle), evSkipHop)
+	}
+	if e := &w.here().enemies[0]; hops == 0 || e.y >= l.y {
+		t.Errorf("%d hops, feet %d, lift %d", hops, e.y/unit, l.y/unit)
+	}
+	w.here().enemies[0] = w.newEnemy(spawn{kind: enemyTinker, at: point{12, 7}})
+	w.here().enemies[0].clock = 1000 // No hop to another platform.
+	for range 200 {
+		w.tick(idle)
+		if e := &w.here().enemies[0]; e.y != l.y {
+			t.Fatalf("tick %d: the Tinker fell to %d", w.ticks, e.y/unit)
+		}
+	}
+}

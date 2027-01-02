@@ -703,3 +703,15 @@ func TestSecondQuestEnemies(t *testing.T) {
 		t.Errorf("speeds %d and %d", a, b)
 	}
 }
+
+func TestFlippedLeapingDartIsRemoved(t *testing.T) {
+	w := testWorld(t, formSmall, "              d", "", "", "", "  @", floor)
+	w.wake()
+	e := &w.here().enemies[0]
+	e.phase, e.y = 1, 8*tileSize
+	w.flip(e, 1)
+	steps(w, idle, 300)
+	if n := len(w.here().enemies); n != 0 {
+		t.Errorf("%d enemies, the dart is at row %d", n, w.here().enemies[0].y/tileSize)
+	}
+}

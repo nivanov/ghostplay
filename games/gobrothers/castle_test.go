@@ -708,3 +708,20 @@ func TestSetBackKeepsThePicture(t *testing.T) {
 		t.Fatal("shared stages")
 	}
 }
+
+// An enemy that is taken from the map again is set up as at the start.
+func TestSetBackSettlesEnemies(t *testing.T) {
+	lv := testLevel(t, "loop: 20 36 at 24 right 1 ways 3-6 7-9",
+		strings.Repeat(" ", 45)+"k",
+		"  @",
+		strings.Repeat("#", 45)+"^"+strings.Repeat("#", 20))
+	w := newWorld(lv, 1, newPlayerState(), 1)
+	want := w.here().enemies[0]
+	w.p.x, w.scroll = 36*tileSize, 29*tileSize
+	w.here().loops[0] = loopWrong
+	w.updateLoops()
+	got := w.here().enemies[0]
+	if got.n != want.n || got.homeY != want.homeY || got.y != want.y || !got.hidden() {
+		t.Errorf("surface %d, want %d; y %d, want %d", got.n/unit, want.n/unit, got.y/unit, want.y/unit)
+	}
+}

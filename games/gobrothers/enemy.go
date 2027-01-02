@@ -332,7 +332,7 @@ func (w *world) removable(e *enemy) bool {
 		behind += e.reach() // The chain is longer than that.
 	}
 	return w.scroll-e.x > behind ||
-		e.y-e.h > rows*tileSize && e.kind != enemyEmber && !e.leaps ||
+		e.y-e.h > rows*tileSize && (e.state == stateFlipped || e.kind != enemyEmber && !e.leaps) ||
 		(e.state == stateKicked || e.kind == enemyKettle) && e.x-w.scroll > shellDrop
 }
 

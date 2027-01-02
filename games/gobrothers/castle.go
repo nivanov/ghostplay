@@ -141,6 +141,7 @@ func (w *world) setBack(cols int) {
 			continue
 		}
 		if e := w.newEnemy(s); e.x-w.scroll >= wakeDistance {
+			w.settle(a.def, &e)
 			a.enemies = append(a.enemies, e)
 		}
 	}
