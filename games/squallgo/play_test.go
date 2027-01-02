@@ -30,7 +30,10 @@ package main
                         All rights reserved.
 */
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // playSimple goes under the nearest creature or spark, keeps firing, steps away
 // from what falls on it and lets the bolt go with 6 sparks.
@@ -83,5 +86,17 @@ func TestPlayStageOneToAWin(t *testing.T) {
 		if w.phase != phWon {
 			t.Errorf("seed %d: phase %d, %d creatures, %d lives", seed, w.phase, len(w.creatures), w.lives)
 		}
+	}
+}
+
+// A popup is drawn in the row of its place. putChar takes dots, so this is easy
+// to get wrong.
+func TestPlayPopupRow(t *testing.T) {
+	r, p := lookRun(t, 1, 96, 40)
+	p.pop(40, 20, "+5000", colSpark)
+	r.wait(1)
+	line := []rune(strings.Split(r.text(), "\n")[20])
+	if !strings.Contains(string(line), " +5000 ") {
+		t.Errorf("row 20 is %q", string(line))
 	}
 }

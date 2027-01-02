@@ -663,3 +663,28 @@ func TestBossSnap(t *testing.T) {
 		snapCanvas(t, c, filepath.Join(*snapDir, fmt.Sprintf("boss%d", b)))
 	}
 }
+
+func TestBossEyeSlotsDoNotOverlap(t *testing.T) {
+	w := bossWorld(t, bossEye, 1)
+	w.skiff.safe = 1 << 30
+	eyeW, eyeH := bossPartSize(partBody)
+	apart := func(a, b vec, wide, high int) bool {
+		dx, dy := a.x.dots()-b.x.dots(), a.y.dots()-b.y.dots()
+		return max(dx, -dx) >= wide || max(dy, -dy) >= high
+	}
+	for tick := range 2 * turnTicks {
+		bossRun(w, action{})
+		for i := range w.creatures {
+			a := w.slotPos(&w.creatures[i])
+			if !apart(a, w.parts[0].pos, (eyeW+creatureW[drizzlet])/2, (eyeH+creatureH[drizzlet])/2) {
+				t.Fatalf("tick %d: slot %d of ring %d covers the eye", tick, w.creatures[i].slot, w.creatures[i].ring)
+			}
+			for j := range i {
+				b := w.slotPos(&w.creatures[j])
+				if !apart(a, b, creatureW[drizzlet], creatureH[drizzlet]) {
+					t.Fatalf("tick %d: slots at %d,%d and %d,%d overlap", tick, a.x.dots(), a.y.dots(), b.x.dots(), b.y.dots())
+				}
+			}
+		}
+	}
+}

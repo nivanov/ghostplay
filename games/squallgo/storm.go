@@ -80,6 +80,13 @@ func (w *world) slotPos(c *creature) vec {
 		return w.eye
 	}
 	a := w.turned[r] + int32(c.slot*turnFull/w.slots[r])
+	if w.boss == bossEye {
+		// The rings of the Eye are rectangles. Their sides are a picture or more
+		// apart, so no two Drizzlets overlap and none covers the eye.
+		co, si := int64(cosine(a)), int64(sine(a))
+		m := max(co, -co, si, -si)
+		return vec{w.eye.x + fix(int64(w.rings[r])*co/m), w.eye.y + fix(int64(w.ringsY[r])*si/m)}
+	}
 	return vec{w.eye.x + scale(w.rings[r], cosine(a)), w.eye.y + scale(w.ringsY[r], sine(a))}
 }
 

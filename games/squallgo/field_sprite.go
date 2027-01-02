@@ -143,7 +143,7 @@ func (f fieldPainter) creature(cr *creature) {
 	}
 	switch {
 	case cr.kind == gustling:
-		period /= 2
+		period /= 3
 	case cr.kind == murk:
 		period = 45
 	case cr.kind == stormcrown:
@@ -153,7 +153,7 @@ func (f fieldPainter) creature(cr *creature) {
 	if cr.flash > 0 {
 		l.style = whiteStyle
 	}
-	drawCreature(f.c, cr.kind, (t/period+cr.id)%2, x, y, zCreature, l)
+	drawCreature(f.c, cr.kind, (t/period+cr.id)%6, x, y, zCreature, l)
 }
 
 func (f fieldPainter) skiff() {
@@ -195,18 +195,47 @@ func drawShot(c *gp.Canvas, x, y, z int) {
 	putDot(c, x, y+1, z, colSparkEdge)
 }
 
-// drawEnemyShot draws an enemy shot, 1x2 dots: the white core leads.
+// drawEnemyShot draws an enemy shot: a white core of 1x2 dots, as large as what
+// hits, in a coat of the danger color and a dark rim. The white is seen on every
+// sky, also where #FF5577 alone is weak.
 func drawEnemyShot(c *gp.Canvas, x, y, z int) {
-	putDot(c, x, y-1, z, colDanger)
-	putDot(c, x, y, z, colDangerCore)
-}
-
-// drawHail draws a hailstone of 3x3 dots.
-func drawHail(c *gp.Canvas, x, y, z int) {
-	for _, d := range [...][2]int{{-1, 0}, {1, 0}, {0, -1}, {0, 1}} {
+	for _, d := range [...][2]int{{-1, -1}, {1, -1}, {-1, 0}, {1, 0}, {0, -2}} {
 		putDot(c, x+d[0], y+d[1], z, colDanger)
 	}
+	putDot(c, x, y-1, z, colDangerCore)
 	putDot(c, x, y, z, colDangerCore)
+	outlineDanger(c, x-1, y-2, x+1, y, z)
+}
+
+// outlineDanger gives the dangers inside of a box of dots a dark rim.
+func outlineDanger(c *gp.Canvas, x0, y0, x1, y1, z int) {
+	danger := func(x, y int) bool {
+		if x < x0 || x > x1 || y < y0 || y > y1 {
+			return false
+		}
+		col, ok := dotAt(c, x, y)
+		return ok && (col == colDanger || col == colDangerCore)
+	}
+	for y := y0 - 1; y <= y1+1; y++ {
+		for x := x0 - 1; x <= x1+1; x++ {
+			if !danger(x, y) && (danger(x-1, y) || danger(x+1, y) || danger(x, y-1) || danger(x, y+1)) {
+				putDot(c, x, y, z, colDangerEdge)
+			}
+		}
+	}
+}
+
+// drawHail draws a hailstone: a white core of 2x2 dots in the danger color.
+func drawHail(c *gp.Canvas, x, y, z int) {
+	for _, d := range [...][2]int{{-1, -2}, {0, -2}, {-2, -1}, {-2, 0}, {1, -1}, {1, 0}, {-1, 1}, {0, 1}} {
+		putDot(c, x+d[0], y+d[1], z, colDanger)
+	}
+	for dy := -1; dy <= 0; dy++ {
+		for dx := -1; dx <= 0; dx++ {
+			putDot(c, x+dx, y+dy, z, colDangerCore)
+		}
+	}
+	outlineDanger(c, x-2, y-2, x+1, y+1, z)
 }
 
 // drawSpark draws a falling spark with a blue edge. frame is 0 or 1 and makes it twinkle.
@@ -405,6 +434,7 @@ func (f fieldPainter) threat(t *threat) {
 			putDot(f.c, left+x, top+h/2-1, zShot, colDangerCore)
 		}
 	}
+	outlineDanger(f.c, left, top, left+w-1, top+h-1, zShot)
 }
 
 // warning marks the box of a threat. It blinks faster shortly before it hits.
@@ -415,11 +445,27 @@ func (f fieldPainter) warning(t *threat, left, top int) {
 	}
 	col := colDanger
 	if t.warn/rate%2 == 1 {
-		col = blend(colDanger, colBlack, 0.35)
+		col = blend(colDanger, colBlack, 0.25)
 	}
 	w, h := max(t.w, 1), max(t.h, 1)
 	sea := f.oy + fieldH - 2
-	mark := func(x, y int, ch rune) { putChar(f.c, x, y, zShot, ch, col) }
+	glow := float32(0.3)
+	if t.warn/rate%2 == 1 {
+		glow = 0.16
+	}
+	// tint colors the ground of a box of dots, to show where the hit will be.
+	tint := func(x0, y0, wide, high int) {
+		for y := y0 >> 1; y <= (y0+high-1)>>1; y++ {
+			for x := x0; x < x0+wide; x++ {
+				tintCell(f.c, x, y, glow)
+			}
+		}
+	}
+	mark := func(x, y int, ch rune) { // On the dark of the rim, so that it stands out.
+		if _, ok := cellAt(f.c, x, y, zShot); ok {
+			f.c.DrawPixel(gp.NewPixelBg(ch, col, colDangerEdge), x, y>>1, zShot)
+		}
+	}
 	arrow := '!'
 	switch {
 	case t.vel.x > 0:
@@ -428,7 +474,8 @@ func (f fieldPainter) warning(t *threat, left, top int) {
 		arrow = '<'
 	}
 	switch t.kind {
-	case threatColumn, threatSwoop: // The edges of its box.
+	case threatColumn, threatSwoop: // Its box and the edges of it.
+		tint(left, top, w, h)
 		for y := 0; y < h; y += 4 {
 			mark(left, top+y, ':')
 			mark(left+w-1, top+y, ':')
@@ -437,6 +484,7 @@ func (f fieldPainter) warning(t *threat, left, top int) {
 			mark(left+x, min(top+h-1, sea), arrow)
 		}
 	case threatIcicle: // A line down to the sea.
+		tint(left, top+h, w, max(sea+2-top-h, 0))
 		for y := top + h; y < sea; y += 4 {
 			mark(left+w/2, y, ':')
 		}
@@ -453,13 +501,33 @@ func (f fieldPainter) warning(t *threat, left, top int) {
 				continue
 			}
 			mark(x+(end-x)/5, y+(sea-y)/5, '*')
+			tint(end-1, sea-4, 3, 6)
 			mark(end, sea, '!')
 		}
 	case threatCharge: // The stretch of sea that it will run over, with its gap.
 		for x := boxAt(t.pos, t.w, t.h).x; x >= 0 && x < fieldW; x += sideOf(t.vel.x < 0) {
 			if x < t.gapLo || x >= t.gapHi {
+				tint(f.ox+x, top, 1, h)
 				mark(f.ox+x, min(top+h-1, sea), []rune{arrow, '_'}[x%2])
 			}
 		}
 	}
+}
+
+// tintCell mixes the danger color into the colors of a cell of the sky or of the
+// sea. The mix is never the danger color itself. Things stay as they are.
+func tintCell(c *gp.Canvas, x, y int, f float32) {
+	old, ok := cellAt(c, x, 2*y, zShot)
+	if !ok || old.Z >= zCreature {
+		return
+	}
+	bg, has := old.Px.Bg()
+	if !has {
+		return
+	}
+	fg := old.Px.Fg
+	if old.Px.Char == '▀' || old.Px.Char == '▄' || old.Px.Char == '█' { // Half a cell of sky.
+		fg = blend(fg, colDanger, f)
+	}
+	c.DrawPixel(gp.NewPixelBg(old.Px.Char, fg, blend(bg, colDanger, f)), x, y, old.Z)
 }

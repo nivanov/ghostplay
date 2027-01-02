@@ -137,5 +137,10 @@ func TestSceneBytesPerFrame(t *testing.T) {
 		if 2*sky > all {
 			t.Errorf("%dx%d: the clouds are more than half of all", size[0], size[1])
 		}
+		// 47 kB at 96x40 before the drawing was made calmer, which is a lot to
+		// write 30 times a second.
+		if size[0] == 96 && all > 30_000 {
+			t.Errorf("%dx%d: %d bytes per frame", size[0], size[1], all)
+		}
 	}
 }

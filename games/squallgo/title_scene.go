@@ -52,36 +52,19 @@ type titleScene struct {
 	keyWait int
 	width   int // Of the last frame, for the letters.
 
-	demo  *world
-	bot   *bot
-	demos int // Demo stages that were started.
-	stop  int // Frames until the next demo stage.
+	demo   *world
+	bot    *bot
+	demos  int        // Demo stages that were started.
+	behind []gp.Pixel // The scene without the demo, see drawDemo.
+	stop   int        // Frames until the next demo stage.
 }
 
 func newTitleScene(g *game) *titleScene {
 	s := &titleScene{game: g, region: 1}
 	s.look = newStormLook(1)
-	s.objs = newSceneObjects(s.update, s.draw, append(s.look.shaders(), gp.ShaderFunc(dimDemo)))
+	s.objs = newSceneObjects(s.update, s.draw, s.look.shaders())
 	s.BaseScene = newBaseScene(titleID, s.objs)
 	return s
-}
-
-// dimDemo takes most of the light from the things of the demo, and more of it
-// behind the letters and the menu.
-func dimDemo(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
-	c := ctx.Canvas()
-	for x, y := range ctx.CameraFrame().Points() {
-		at := c.ZPixel(x, y)
-		if at.Z < zBuoys || at.Z >= zBolt || at.Px.Char == ' ' {
-			continue
-		}
-		const dim = 0.6
-		px := at.Px.WithFg(blend(at.Px.Fg, colBlack, dim))
-		if bg, ok := px.Bg(); ok {
-			px = px.WithBg(blend(bg, colBlack, dim*0.6))
-		}
-		c.DrawPixel(px, x, y, at.Z)
-	}
 }
 
 // OnActivate implements [gp.Scene].
@@ -286,7 +269,7 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 	s.look.drawBack(c)
 	x, y := fieldOrigin(c.Width(), c.Height())
 	if s.demo != nil {
-		drawField(c, belowTitle(s.demo), x, y)
+		s.drawDemo(c, x, y)
 	}
 	s.look.drawFront(c)
 	cx, row := x+fieldCols/2, y+25
@@ -300,5 +283,36 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 	for _, line := range keyLines(s.game.keys.held()) {
 		scCentered(c, cx, row, zHUD, " "+line+" ", dialogText)
 		row++
+	}
+}
+
+// drawDemo draws the things of the demo and takes most of their light: each dot
+// that it paints is mixed with the dot of the sky or sea that was there.
+func (s *titleScene) drawDemo(c *gp.Canvas, x, y int) {
+	s.behind = s.behind[:0]
+	for row := range c.Height() {
+		for col := range c.Width() {
+			s.behind = append(s.behind, c.ZPixel(col, row).Px)
+		}
+	}
+	drawField(c, belowTitle(s.demo), x, y)
+	const dim = 0.6
+	for i, before := range s.behind {
+		col, row := i%c.Width(), i/c.Width()
+		at := c.ZPixel(col, row)
+		if at.Px == before {
+			continue
+		}
+		top, bottom, _, _ := halves(at.Px)
+		oldTop, oldBottom, _, _ := halves(before)
+		px := at.Px
+		switch px.Char {
+		case ' ', '▀', '▄', '█': // Two dots.
+			px = gp.NewPixelBg('▀', blend(top, oldTop, dim), blend(bottom, oldBottom, dim))
+		default:
+			bg, _ := px.Bg()
+			px = px.WithFg(blend(px.Fg, oldTop, dim)).WithBg(blend(bg, oldTop, dim))
+		}
+		c.DrawPixel(px, col, row, at.Z)
 	}
 }

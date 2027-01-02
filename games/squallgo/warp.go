@@ -70,7 +70,7 @@ func (s *warpShader) update() {
 
 // offset returns by how many columns the cell at (x, y) shows another one.
 func (s *warpShader) offset(x, y int) int {
-	phase := float32(s.look.frame/skyStep) * 1.2
+	phase := float32(s.look.frame/(2*skyStep)) * 1.2
 	var d float32
 	add := func(px, py, radius, power float32) {
 		dx, dy := float32(x)+0.5-px, (float32(y)+0.5-py)*2
@@ -110,7 +110,7 @@ func (s *warpShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 		dx := s.offset(x, y)
 		if shake {
 			// Bands of rows move to a side. A light shake moves only a few of them.
-			if h := skyHash(y/3, s.look.frame/skyStep); h < amount*0.4 {
+			if h := skyHash(y/3, s.look.frame/(2*skyStep)); h < amount*0.4 {
 				dx--
 			} else if h > 1-amount*0.4 {
 				dx++
