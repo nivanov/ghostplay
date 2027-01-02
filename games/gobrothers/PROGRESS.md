@@ -14,9 +14,9 @@ Read this first when you go on after a break. Delete it in the last milestone.
 
 ## Next
 
-- Milestone 5: all 32 levels. Four agents make them, two worlds each, and also enrich the first six.
-- After that: bytes and time per frame with real levels, both quests, `tmux`, the review (milestone 8), docs, delete this file and `levels/AUTHORS.md`.
-- Title: "GOBROTHERS" still reads like two words.
+- Worlds 1 to 4 and 6 to 8 are done. World 5 and a harder 6-4 come from an agent in the worktree `wt-w56`, branch `gb-w56`.
+- The reviews of rules, look, screens and writer are merged. The docs wait on branch `gb-rev-docs` (ef57187), until all 32 levels are in.
+- Left: review `bot.go`, `wins_test.go`, `maps_test.go`; all levels in both quests (wins, rule 4, worse bot), bytes and time on a quiet machine, whole repo tests, docs, delete this file and `levels/AUTHORS.md`, remove worktrees.
 
 ## Choices and deviations, for the final report
 
@@ -42,6 +42,13 @@ Read this first when you go on after a break. Delete it in the last milestone.
 - Where a dark edge can't be seen, such as at night, the edge is light.
 - Effects are drawn by the painter of the game, not by engine shaders. The light map leaves out the actors, so that they stay readable.
 - The bot holds each action for 6 ticks, but it knows a map of distances with walls, flues and lifts.
+
+- A terminal that becomes too small in play pauses the level.
+- A ducking big player in a dead end below a low ceiling is pushed out to the other side.
+- Kicked shells are not faster in the second quest. The bounce after a spring throw uses the gravity of the spring.
+- 2-2 (30), 7-2 (30) and 7-3 (34) have more enemies than the guide of 10 to 25.
+- With 256 colors, dark skies and deep water turn gray.
+- `games/README.md` has a row for the game, because `README.md` links there.
 
 ## Open problems
 

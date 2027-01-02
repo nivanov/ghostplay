@@ -1,0 +1,75 @@
+name: Flue Maze
+kind: surface
+time: 400
+next: 6-2
+flue: 52 room one 2
+flue: 120 room two 2
+flue: 176 room three 2
+
+map:
+                                                                                                                                                                                                                                
+                                                                                                                                                                                                                                
+                                                                                                                                                                                                                        |       
+                                                                                BmB                                                                  e                                                                  |       
+                                                                                    ooo                                                            oo[]                                                         oo      |       
+                                                                                                                                                     ()                                                                 |       
+            oo                                           e    oooo                            ooo       ooo                        e                 ()              e   oooo                      oo                   |       
+                   e   ?P?            e                  []  BBBBBB   e        BBBBBBBB  e                 e                  e    []  B?pB?B   e  BBBBBB       e    [] ======             e                e []        |       
+                   []       []        []            []   ()           []    e            []   o  e         []                 []   ()           []         e    []   ()         []    e    []      e        []()        |       
+            []     ()       ()     oo ()       []   ()   ()           ()    []           ()      []   []   ()           []    ()   ()           ()         []   ()   ()         ()    []   ()      []     []()()        |       
+  @         ()  a  ()   a   ()        ()    r  () f () f ()f    a a r ()  r ()    a  f   ()      ()   ()   ()     :     ()  a () a ()    fa f   () a     r ()   ()   ()    a    ()    () a ()  r f ()     ()()()      f X       
+##############################  ###########  ##########################################  ###    ###  ###  ####  #############################  ########  ####  ####  ########   ###   #################   ######  ##############
+##############################  ###########  ##########################################  ###    ###  ###  ####  #############################  ########  ####  ####  ########   ###   #################   ######  ##############
+
+room: one underground
+lying: 12 9 4
+exit: 12 main 76
+flue: 9 room two 2
+X              X
+X              X
+X              X
+X              X
+X              X
+X              X
+X              X
+X     ooo      X
+X    ooooo     X
+X        []     
+X        ()     
+################
+################
+
+room: two underground
+lying: 12 9 4
+exit: 12 main 160
+flue: 3 room three 2
+X              X
+X              X
+X              X
+X              X
+X              X
+X              X
+X  oooooo      X
+X  BBBmBB      X
+X              X
+X  [] oooo      
+X  ()           
+################
+################
+
+room: three underground
+lying: 12 9 4
+exit: 12 main 195
+X              X
+X              X
+X              X
+X              X
+X              X
+X              X
+X              X
+X    l    BB   X
+X   oooooo     X
+X    oo         
+X               
+################
+################

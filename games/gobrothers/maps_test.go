@@ -385,6 +385,9 @@ func (f *mapFile) checkArrivals() {
 		if !rim && !ground {
 			f.fail(l.arrive, "no ground below the arrival from %s in %s", f.m.name, to.name)
 		}
+		if !rim && to.tiles[l.arrive].solid() {
+			f.fail(l.arrive, "the player falls in from %s through a closed top of %s", f.m.name, to.name)
+		}
 	}
 }
 

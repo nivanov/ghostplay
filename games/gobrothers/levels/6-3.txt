@@ -1,0 +1,28 @@
+name: Night Shift
+kind: treetops
+time: 300
+next: 6-4
+lift: 23 8 3 falling
+lift: 28 8 3 falling
+lift: 73 8 3 falling
+lift: 78 8 3 falling
+lift: 83 8 3 falling
+lift: 118 6 3 falling
+lift: 141 8 3 falling
+lift: 146 9 3 falling
+lift: 151 8 3 falling
+
+map:
+                                                                                                                                                                                              
+                                                                                                                                                                                         |    
+                                                                                                                                                                                         |    
+                                                                                                                       oo           p                                      ooo           |    
+                                                              oooo            oo                                                                            l                            |    
+                oo                                                       oo        oo                                                                                         t          |    
+         ooo                                                      r                                                                   t                                    =====         |    
+      ?P?                            r                       =========                       t                                    ========                     r             X           |    
+               ======            =======          t              X                      ========       :                             X                     =======           X    ############
+                 X                  X       ========             X                         X       ==========                        X                        X              X    ############
+  @              X                  X    ===   X     ====y===    X                         X           X       ==y===     ===y==     X                        X   ====y==    X    ############
+##########y##    X                  X          X        X        X                         X           X                             X                        X      X       X    ############
+#############    X                  X          X        X        X                         X           X                             X                        X      X       X    ############

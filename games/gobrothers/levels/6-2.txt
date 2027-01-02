@@ -1,0 +1,26 @@
+name: Counterweight
+kind: underground
+time: 300
+next: 6-3
+lift: 14 9 3 pair 21 9 2
+lift: 29 7 3 pair 35 9 1
+lift: 40 7 3 pair 46 7 1
+lift: 67 9 3 pair 71 9 2
+lift: 101 7 3 pair 107 9 1
+lift: 119 7 3 pair 125 9 1
+lift: 137 7 3 pair 143 9 1
+
+map:
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+X                                                                                                                                                                                       
+X                                                                                                                                                                                  |    
+X                    o                  oooo                                                                                               ooooo                                   |    
+X                   ooo                                                           oooo                                                                                      oooo   |    
+X                            ooo                                       oo                            oo                oo            a                a a                          |    
+X                                  ooo              a              oo                a                     oo                oo    ====              =====                         |    
+X          ?p?                                   ======   BBB                     ======                        ?P?                                                        X       |    
+X                                                                                                                                                                         XX       |    
+X                                                                                                                                                                        XXX       |    
+X @                 a                        a           a  a                  u      aa      :                    a                a                  a   a  a  u      XXXX       |    
+#################  ########             ##########################           ############  ########             #####             #####             ########  ##############    ########
+#################  ########             ##########################           ############  ########             #####             #####             ########  ##############    ########
