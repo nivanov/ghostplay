@@ -3,9 +3,6 @@ hint: Jump the gap above or below the eye
 crown: yes
 
 # start  path            creature  count  gap  ring
-0        spiral-left     gustling  3  10  inner
-470      wave-left       drizzlet  4  10  outer
-940      wave-right      drizzlet  4  10  outer
-1410     spiral-left     gustling  3  10  inner
-1880     wave-left       drizzlet  3  10  outer
-2350     wave-right      drizzlet,gustling,gustling  3  10  outer
+0        spiral-left     gustling  6  6  inner
+0        wave-left       drizzlet  7  6  outer
+60       wave-right      drizzlet,drizzlet,drizzlet,drizzlet,drizzlet,gustling,gustling  7  6  outer

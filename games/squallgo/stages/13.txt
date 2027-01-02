@@ -4,8 +4,6 @@ crown: yes
 radius: 12 8 26 16 39 23
 
 # start  path            creature  count  gap  ring
-0        dive-in-left    drizzlet  4  10  inner
-660      hook-left       murk,murk,drizzlet  3  10  middle
-1320     hook-right      murk,murk,drizzlet  3  10  middle
-1980     hook-left       drizzlet  3  10  middle
-2640     hook-right      drizzlet  3  10  middle
+0        dive-in-left    drizzlet  4  6  inner
+0        hook-left       murk,murk,drizzlet,drizzlet,drizzlet,drizzlet  6  6  middle
+30       hook-right      murk,murk,drizzlet,drizzlet,drizzlet,drizzlet  6  6  middle

@@ -3,8 +3,7 @@ hint: Eyes shine through the fog
 crown: yes
 
 # start  path            creature  count  gap  ring
-0        spiral-right    gustling  4  10  inner
-600      hook-left       gustling,gustling,gustling,gustling,drizzlet  5  10  middle
-1200     hook-right      drizzlet  5  10  middle
-1800     dive-in-left    murk,murk,drizzlet  3  10  outer
-2400     dive-in-left    drizzlet  3  10  outer
+0        spiral-right    gustling  4  6  inner
+0        hook-left       gustling,gustling,gustling,gustling,drizzlet  5  6  middle
+60       hook-right      drizzlet  5  6  middle
+60       dive-in-left    murk,murk,drizzlet,drizzlet,drizzlet,drizzlet  6  6  outer

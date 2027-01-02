@@ -45,7 +45,16 @@ func (w *world) startStorm() {
 		}
 	}
 	if st.crown {
-		w.addCreature(stormcrown, -1, 0, -1)
+		// The crown comes in last, when the rings are there to cover it.
+		last := 0
+		for _, q := range st.squads {
+			last = max(last, q.start+(len(q.kinds)-1)*q.gap)
+		}
+		c := w.addCreature(stormcrown, -1, 0, -1)
+		c.state = stWaiting
+		c.brain.path, _ = pathIndex("dive-in-left")
+		c.brain.delay = last + crownAfter
+		c.pos = paths[c.brain.path].at(0)
 	}
 	var next [3]int
 	for i, q := range st.squads {
@@ -205,7 +214,7 @@ func (w *world) creatureIndex(id int) int {
 func (w *world) stepCrown() {
 	crown := -1
 	for i := range w.creatures {
-		if w.creatures[i].kind == stormcrown {
+		if w.creatures[i].kind == stormcrown && w.creatures[i].state == stSlot {
 			crown = i
 		}
 	}
