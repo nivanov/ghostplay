@@ -1,6 +1,6 @@
 # GhostPlay manual for coding agents
 
-GhostPlay is a Go engine for games in the terminal. The screen is a grid of colored characters, drawn 30 times per second. This file is for agents that build a game with it. It is based on the engine code and on the five large games in `games/`: Yam Digger, GoDash, BomberGo, DeepGo and SquallGo.
+GhostPlay is a Go engine for games in the terminal. The screen is a grid of colored characters, drawn 30 times per second. This file is for agents that build a game with it. It is based on the engine code and on the six large games in `games/`: Yam Digger, GoDash, BomberGo, DeepGo, SquallGo and GoBrothers.
 
 - To change the engine itself, or to add code to this repository, also read `CLAUDE.md`. It has the rules for license headers, the logo comment, naming and dependencies.
 - The doc comments in the code are complete and have samples. Use `go doc` for signatures, and this file for what to choose and what goes wrong.
@@ -38,10 +38,10 @@ go doc github.com/nivanov/ghostplay/prefabs/shaders            # One package.
 | `prefabs/images`, `prefabs/images/ani`, `prefabs/videos` | Ready-made art |
 | `examples/*` | One small program for each feature |
 | `games/snake`, `games/pong`, `games/bird`, `games/macarena` | Small games with one sprite for each thing, and with the light and effects of the large ones |
-| `games/{yamdigger,godash,bombergo,deepgo,squallgo}` | Large games. Each has a `spec.md` with its rules, design and file list. |
+| `games/{yamdigger,godash,bombergo,deepgo,squallgo,gobrothers}` | Large games. Each has a `spec.md` with its rules, design and file list. |
 | `internal/` | Terminal, audio, layout parser. Not for games. |
 
-Don't read a large game from start to end: they have about 10,000 to 22,000 lines each. Use the [table of solutions](#find-a-solution-in-the-games).
+Don't read a large game from start to end: they have about 10,000 to 26,000 lines each. Use the [table of solutions](#find-a-solution-in-the-games).
 
 ## How the engine works
 
@@ -74,7 +74,7 @@ Objects are called by z-index from low to high, and in the order they were added
 
 **Small game, a few moving things:** one sprite for each thing, as in `games/snake`, `games/pong` and `games/bird`. Use `ImageSprite`, `AnimationSprite` and `ParticleSprite`. For collisions of sprites, set `Collidable: true` and call `ctx.Collisions()` in `Update`. It compares rectangles.
 
-**Grid, levels, many things or rules:** use the structure of the five large games. They all have the same one:
+**Grid, levels, many things or rules:** use the structure of the six large games. They all have the same one, except that GoBrothers draws its light and effects in the sprite of the world and has no shaders:
 
 ```
 keys -> control -> world.tick(action) -> []event -> sounds, particles, score
@@ -86,10 +86,10 @@ keys -> control -> world.tick(action) -> []event -> sounds, particles, score
 1. **The world doesn't import the engine.** Rules, level parser, score, enemies and key logic are plain Go. Then tests run without a terminal, and bots can play thousands of ticks.
 2. **The world is deterministic.** `newWorld(level, seed)` and `tick(action) []event`, with its own `rand.New(rand.NewPCG(seed, 0))`. The same seed and actions give the same result, so recorded wins are tests.
 3. **Events connect rules and looks.** The world returns what happened, and the scene starts sounds and effects for it. Effects have their own random numbers and never change the world.
-4. **Ticks are separate from frames.** Yam Digger has 18 ticks per second at normal speed, DeepGo 15, BomberGo and SquallGo 60. GoDash changes the time of a tick with the cave. Except for BomberGo and SquallGo, they run at most one tick per frame, so that the game slows down after a slow frame and doesn't jump. Drawing interpolates between the last two positions.
-5. **One sprite draws the world.** The large games have no sprite for each enemy or tile, and draw with a z-index for each layer.
+4. **Ticks are separate from frames.** Yam Digger has 18 ticks per second at normal speed, DeepGo 15, BomberGo, SquallGo and GoBrothers 60. GoDash changes the time of a tick with the cave. Except for BomberGo, SquallGo and GoBrothers, they run at most one tick per frame, so that the game slows down after a slow frame and doesn't jump, and drawing interpolates between the last two positions. GoBrothers runs 2 ticks in each frame, never more, and draws where things are.
+5. **One sprite draws the world.** The large games have no sprite for each enemy or tile, and draw with a z-index for each layer. GoBrothers paints its layers in order into its own picture, and then writes that to the canvas.
 6. **A plain `game` struct is shared between scenes** by pointer: score, lives, level, sounds, save file. None of the large games uses `GameCache`, `SendMessage`, `RunLater` or engine collisions.
-7. **A new scene for each try** if the camera scrolls, with a new ID such as `round-7`. The size of a scene can't change, and the camera jumps to the tracked object only on the first frame.
+7. **A new scene for each try** if the camera scrolls, with a new ID such as `round-7`. The size of a scene can't change, and the camera jumps to the tracked object only on the first frame. GoBrothers scrolls without the camera of the engine, so it keeps one play scene and makes a new world for each try.
 
 Sizes that work:
 
@@ -100,8 +100,9 @@ Sizes that work:
 | BomberGo | 6x3 | 186x41 | 96x32 | follows the player |
 | DeepGo | 4x2 | 120x42 | 80x24 | follows the player |
 | SquallGo | no cells, 1 column and half a row for each dot | size of the terminal, field of 96x38 in the center | 96x40 | no |
+| GoBrothers | 6x3 | size of the terminal, 16 to 32 tiles of the level in view | 96x41 | its own, rightward within a room except at a loop reset |
 
-File names are nearly the same in these games: `main.go`, `world.go`, `control.go`, `camera.go`, `art.go`, `colors.go`, `*_sprite.go`, `light.go`, `effects.go`, `play_effects.go`, `play_scene.go`, `title_scene.go`, `hud.go`, `dialog.go`, `audio.go`.
+File names are nearly the same in these games: `main.go`, `world.go`, `control.go`, `camera.go`, `art.go`, `colors.go`, `*_sprite.go`, `light.go`, `effects.go`, `play_effects.go`, `play_scene.go`, `title_scene.go`, `hud.go`, `dialog.go`, `audio.go`. GoBrothers has `view.go` for its camera.
 
 ## Skeleton
 
@@ -478,6 +479,7 @@ func (s *playScene) Update(ctx gp.SceneObjectContext) {
 ## Camera, status line and dialogs
 
 - Track an invisible object and never delete it. Set its `Rect` to where the player is drawn. See `camera.go` in GoDash, BomberGo and DeepGo.
+- GoBrothers doesn't use the camera of the engine. Its world keeps the scroll position, and `view.go` turns it into whole characters once for the level and everything in it, so that nothing shakes against the ground.
 - Good settings: a step of 2 columns and 1 row, `SetMinPanningX(false)`, `SetMinPanningY(false)`, and insets of a quarter of the frame, set again on each frame.
 - Draw the status line and dialogs in `Render`, relative to `ctx.CameraFrame()`. In `Update` the frame is still the old one, and they would shake.
 - Make the scene higher by the rows of the status line. Otherwise it always hides the last row of the level.
@@ -517,6 +519,7 @@ The large games need more than the prefabs have, and show how to extend them:
 - `games/bombergo/light.go` embeds a `LightMap` and adds lights that walls stop. `warp.go` adds hot air to the waves, with `Waves.At`. `play_effects.go` limits the number of particles with `Effects.AddAtMost`.
 - `games/yamdigger/effects.go` embeds `Effects` for a field that isn't at the corner of the screen. Its particles are behind actors and move in half characters, with `Effects.SetGlyph`.
 - DeepGo and SquallGo have their own particles in `effects.go`, and only use `RGB` and what belongs to it, and DeepGo also `LightMap`. Don't copy those particles.
+- GoBrothers uses no prefab effects or shaders: its `effects.go` and `light.go` draw into its own picture of dots.
 
 - An emitter with `BaseParticleEmitter` is paused until `Resume()`.
 - For points that fly up, add a `NewBubbleSprite` with `ctx.AddObject`. It deletes itself.
@@ -563,7 +566,9 @@ If the session ends at once, the program has failed. Start it as `'/tmp/mygame; 
 
 ## Speed
 
-- Each changed character is sent to the terminal. Change lights at most 10 to 15 times per second, and round colors to 64 steps per channel. Otherwise a slight flicker redraws the whole screen. `shaders.RGB.Color` and `shaders.Mix` do this.
+- Each changed character is sent to the terminal. For consecutive printable ASCII characters on the same row, only the first needs a cursor position. Unchanged colors need no new escape sequence. So large areas of one color are cheap, and `▀`, `▄` and box drawing characters cost a position each.
+- A level that scrolls changes much of the screen in each frame. Keep the sky the same in each column and patterns on the edges of tiles, and test the bytes per frame, as in `games/gobrothers/bytes_test.go`.
+- Change lights at most 10 to 15 times per second, and round colors to 64 steps per channel. Otherwise a slight flicker redraws the whole screen. `shaders.RGB.Color` and `shaders.Mix` do this.
 - Draw and shade only inside `ctx.CameraFrame()`.
 - `Image.Skin`, `HorFlip` and `VerFlip` calculate each pixel again on each frame. Add `.Copy()` to keep the result.
 - Render titles with FIGlet fonts once, not on each frame.
@@ -597,6 +602,9 @@ Paths are below `games/`.
 | Problem | Read |
 | --- | --- |
 | Flags, logo scene, start of the program | `deepgo/main.go` |
+| Platform physics in integers: running, jumping, walls | `gobrothers/physics.go`, `gobrothers/player.go`, `gobrothers/tuning.go` |
+| Own camera in whole characters | `gobrothers/view.go`, `gobrothers/view_test.go` |
+| Scrolling with few bytes per frame | `gobrothers/backdrop.go`, `gobrothers/tile_art.go`, `gobrothers/bytes_test.go` |
 | Phases of a level: card, play, death, win, next level | `deepgo/play_scene.go` |
 | Title with a menu | `bombergo/title_scene.go` |
 | Title on which a bot plays | `deepgo/title_demo.go`, `bombergo/demo.go` |
@@ -620,6 +628,8 @@ Paths are below `games/`.
 | Round lights | `snake/look.go`, with `shaders.LightShader` |
 | Lights with shadows | `deepgo/shadow.go`, `bombergo/light.go` |
 | Movement while a key is held | `../examples/heldkeys/main.go`. With a fallback, steady fire and tests: `squallgo/control.go` |
+| Key releases with a fallback that latches walking, running and jumps | `gobrothers/control.go`, `gobrothers/control_test.go` |
+| A bot that wins levels, and recorded wins as tests | `gobrothers/bot.go`, `gobrothers/wins.go`, `gobrothers/wins_test.go` |
 | Fire as a heat field | `bombergo/fire.go` |
 | Shaking, shock waves, closing circle | `shaders.WaveShader` and `shaders.IrisShader` in `../prefabs/shaders` |
 | Slow motion and short stops | `tickClock` in `deepgo/play_scene.go`, `runTicks` in `bombergo/arena_view.go` |

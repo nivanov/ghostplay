@@ -59,6 +59,9 @@ Dazzle creatures with your lantern and kick them down dark tunnels. 24 rounds, t
 </tr>
 </table>
 
+**[GoBrothers](games/gobrothers)**: run and jump through 32 levels in 8 worlds to bring back the bells that the Hush has stolen. The last level of each world is a castle with a boss, and a second, harder quest follows the win. Inspired by Super Mario Bros. (1985).
+<br><code>go run ./games/gobrothers</code> (at least 96x41)
+
 And four small ones:
 
 <table>
@@ -70,7 +73,7 @@ And four small ones:
 </tr>
 </table>
 
-All nine have sound. The [goals, keys and terminal sizes](games/README.md#goals-and-keys) are in one table.
+All ten have sound. The [goals, keys and terminal sizes](games/README.md#goals-and-keys) are in one table.
 
 ## The engine
 

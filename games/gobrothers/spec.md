@@ -12,7 +12,7 @@ From the user, on 2027-01-01:
 
 | Topic | Decision |
 | --- | --- |
-| Identity | Faithful rules and physics of Super Mario Bros. (1985), in an own world: own characters, names, art, level maps, texts, music and sounds |
+| Identity | Use the 1985 rules and physics below. Create original characters, names, art, maps, text, music and sounds. |
 | Length | 32 levels: 8 worlds of 4, the last of each is a castle with a boss |
 | Tile size | 6x3 characters, which is 6x6 dots |
 | Mode | One player, one mode with the classic rules, and a second quest after the win |
@@ -36,15 +36,13 @@ All numbers are starting values, except for those in [Running and jumping](#runn
 
 ## What is ours and what isn't
 
-Rules and physics are facts, and this spec has all that are needed. The characters, pictures, level maps, texts and melodies of the original belong to Nintendo, and this repository is public. So:
+Use the rules and physics in this spec. In this public repository, follow these limits on the original game.
 
 - Don't look up, open or copy maps, sprites, disassemblies, MIDI files, sheet music or clones of the original. The first version of this spec had links to a recorded play-through and a clone. They are gone on purpose.
 - Write new melodies. Don't cover, quote or imitate one from the original. The same goes for the recognizable effects, such as those for a coin, a jump or a lost life. If something reminds you of one, change it.
 - Design new levels from the table in this file. Its order of places, ideas and enemies is our own. Don't rebuild a level of the original from memory, not even a part that is well known.
 - The heroes aren't plumbers and have no mustaches, caps with letters, or overalls in red or green with blue. No turtles, no mushrooms with faces, no plants with teeth in pipes, no question mark blocks, no flagpole, no princess, no dragon-turtle.
-- "Inspired by Super Mario Bros. (1985)" may appear once on the title screen and once in the docs. Use no other names from it, also not in code or comments.
-
-Background, if needed: <https://en.wikipedia.org/wiki/Super_Mario_Bros.>
+- Use the exact inspiration credit from the GoBrothers entry in the root README once on the title screen. That README entry is the only credit in the docs. Keep all other names from the original out of the game, code and comments.
 
 ## Read first
 

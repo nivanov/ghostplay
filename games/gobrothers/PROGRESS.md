@@ -65,3 +65,5 @@ Bot review complete. Regenerated all five fallback files. Rule 4 now samples 20 
 6-4 complete. Both quests won again, 46 and 56 losses. Wrong corridors now have a bot regression test.
 
 Final checks: 64 rule 4 runs and 64 difficulty runs passed. The last version uses the ordinary estimate for short loops. Frame results and level numbers are in the final report.
+
+Docs merged. Clarified the camera reset and kept the credit in the root README.
