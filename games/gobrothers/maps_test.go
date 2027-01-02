@@ -613,6 +613,26 @@ func searchTo(w *world, target point, goal func(*world) bool) (*world, bool) {
 	return nil, false
 }
 
+// growAndGrab hits the brick of a vine, waits until the vine has grown, and
+// climbs onto it.
+func growAndGrab(t *testing.T, w *world, l linkDef) *world {
+	t.Helper()
+	w, ok := searchTo(w, point{l.at.col, l.at.row + 2}, func(w *world) bool {
+		return w.status == statusPlay && w.vine.col == l.at.col && w.p.onGround
+	})
+	if !ok {
+		t.Fatalf("column %d: the vine brick can't be hit", l.at.col)
+	}
+	for w.vine.growing && w.status == statusPlay {
+		w.tick(action{})
+	}
+	w, ok = searchTo(w, point{l.at.col, l.at.row - 1}, func(w *world) bool { return w.status == statusVine })
+	if !ok {
+		t.Fatalf("column %d: the vine can't be climbed", l.at.col)
+	}
+	return w
+}
+
 // Each flue, warp and vine from the map into a room can be entered, and the
 // room can be left again.
 func TestRooms(t *testing.T) {
@@ -645,6 +665,12 @@ func TestRooms(t *testing.T) {
 					at = point{l.at.col - 1, l.at.row + 1}
 				case l.kind == linkVine:
 					at.row = l.at.row + 1
+				}
+				if l.kind == linkVine {
+					// A climb is too long for one search: first the vine grows,
+					// then the player takes hold of it.
+					w = growAndGrab(t, w, l)
+					at.row = 0
 				}
 				in, ok := searchTo(w, at, func(w *world) bool { return w.cur == l.area && w.status == statusPlay })
 				if !ok {

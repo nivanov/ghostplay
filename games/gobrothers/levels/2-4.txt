@@ -1,0 +1,26 @@
+name: Brine's Keep
+kind: castle
+time: 300
+next: 3-1
+lift: 50 11 5 horizontal 3
+lift: 78 11 4 horizontal 1
+lift: 85 11 4 horizontal 1
+lift: 99 11 3 falling
+lift: 106 11 3 falling
+bridge: 124 10 14
+wheel: 94 5 reverse
+
+map:
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+XXXXXX                                                        XXXXXXXXXXX                                      XXXXXXXXX                       XXXXXXXXX
+XXXXXX                                                        XXXXXXXXXXX                                      XXXXXXXXX                       XXXXXXXXX
+X                                                                                                                                              XXXXXXXXX
+X                                                                                             w                                                XXXXXXXXX
+X                       ooo        oo                               w             ooo        o                                                 XXXXXXXXX
+X           BpB                                                                                                    BpB                         XXXXXXXXX
+X      oo                                          ooo            oo                                 oo    oo                                  XXXXXXXXX
+X                                XXXXXX                                                    XXXXX                                     G      !  XXXXXXXXX
+X @                              XXXXXX                                  *                 XXXXX                        XXXX==============XXXX XXXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXX kXXXXXXXXXXXXXXX kXXXXXXX     k  XXXXXXXXXXXXXXXXXXX      k       XXXXXXXX     k      XXXXXXXXXXXXX              XXXXXXXXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXX^^XXXXXXXXXXXXXXX^^XXXXXXX^^^^^^^^XXXXXXXXXXXXXXXXXXX^^^^^^^^^^^^^^XXXXXXXX^^^^^^^^^^^^XXXXXXXXXXXXX^^^^^^^^^^^^^^XXXXXXXXXXXXXX
