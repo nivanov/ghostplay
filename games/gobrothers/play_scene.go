@@ -132,6 +132,11 @@ func (s *playScene) update(ctx gp.SceneObjectContext, key gp.KeyboardKey) {
 			return
 		}
 	}
+	// In a terminal that became too small the level can't be seen, so it waits.
+	if term := ctx.CameraFrame(); s.phase == phasePlay && !s.paused && (term.Width() < logicalW || term.Height() < levelH+hudRows) {
+		s.paused = true
+		s.sound()
+	}
 	if s.paused {
 		s.fx.blowInWind(s.w)
 		return

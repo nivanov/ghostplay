@@ -177,8 +177,8 @@ func (s *endScene) update(ctx gp.SceneObjectContext, key gp.KeyboardKey) {
 		if g.c.quest == 1 {
 			// The second quest starts at once.
 			g.quest = 2
+			g.audio.jingle("") // Before begin, which starts the jingle of the card.
 			if g.begin(2, stage{1, 1}) {
-				g.audio.jingle("")
 				switchTo(ctx, g.play.screen)
 				return
 			}

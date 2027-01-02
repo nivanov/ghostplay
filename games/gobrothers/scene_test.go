@@ -470,6 +470,9 @@ func TestFlow(t *testing.T) {
 		t.Errorf("saved: %+v", got.saveData)
 	}
 	c.frame(gp.KeyEnter)
+	if fakes["card"].stops != 0 || g.audio.(*soundboard).jingleName != "card" {
+		t.Error("the card of the second quest is silent")
+	}
 	c.waitFor("play", c.playing)
 	if g.c.quest != 2 || g.c.at != (stage{1, 1}) {
 		t.Errorf("quest %d at %s", g.c.quest, g.c.at.id())
@@ -491,6 +494,60 @@ func TestFlow(t *testing.T) {
 		t.Error("Q doesn't quit")
 	}
 	heard("quit", "")
+}
+
+func TestTooSmallPauses(t *testing.T) {
+	g := sceneGame(t, t.TempDir()+"/"+saveName)
+	c := newContext(t, g, 96, 41)
+	c.wait(20)
+	c.frame(gp.KeyEnter)
+	c.waitFor("play", c.playing)
+	c.term = gp.MustDim(80, 24)
+	c.wait(1)
+	if !g.play.paused {
+		t.Fatal("a terminal that is too small doesn't pause the level")
+	}
+	time := g.play.w.time
+	c.frame(gp.KeyLoP) // Stays paused while the terminal is too small.
+	c.wait(60)
+	if !g.play.paused || g.play.w.time != time {
+		t.Errorf("paused %t, time %d, was %d", g.play.paused, g.play.w.time, time)
+	}
+	c.term = gp.MustDim(96, 41)
+	c.wait(1)
+	c.want("[P]")
+	c.frame(gp.KeyLoP)
+	if g.play.paused {
+		t.Error("P doesn't go on")
+	}
+}
+
+func TestNameIsOneWord(t *testing.T) {
+	for _, w := range []int{96, 200} {
+		var p painter
+		p.reset(w, 10, colorDark)
+		drawBellName(&p, 0, 1000)
+		var gaps []int
+		gap, seen := 0, false
+		for x := range w {
+			empty := true
+			for y := range p.h * 2 {
+				empty = empty && p.at(x, y) == colorDark
+			}
+			switch {
+			case empty:
+				gap++
+			case seen && gap > 0:
+				gaps = append(gaps, gap)
+				gap = 0
+			default:
+				gap, seen = 0, true
+			}
+		}
+		if len(gaps) != len(gameName)-1 || slices.Min(gaps) != slices.Max(gaps) {
+			t.Errorf("width %d: gaps between the letters %v", w, gaps)
+		}
+	}
 }
 
 func TestTitleChoice(t *testing.T) {

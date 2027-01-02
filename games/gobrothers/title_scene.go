@@ -233,7 +233,8 @@ func drawBell7(p *painter, x, y int, metal gp.Color) {
 // drawBellName draws the name in letters that are made of bells, with the upper
 // edge on dot row y. After age frames the letters swing one after the other.
 func drawBellName(p *painter, y, age int) {
-	gap := 2 // Between letters, and twice between the words, more if there is room.
+	// The same gap between all letters, so that the name reads as one word.
+	gap := 2 // More if there is room.
 	if p.w >= 112 {
 		gap = 4
 	}
@@ -244,7 +245,7 @@ func drawBellName(p *painter, y, age int) {
 		}
 		return 2
 	}
-	width := gap // Between the words.
+	width := 0
 	for _, r := range gameName {
 		width += 2*pitchOf(r) + 3 + gap
 	}
@@ -264,9 +265,6 @@ func drawBellName(p *painter, y, age int) {
 			}
 		}
 		x += 2*pitch + 3 + gap
-		if i == 1 {
-			x += gap
-		}
 	}
 }
 
