@@ -14,8 +14,8 @@ Read this first when you go on after a break. Delete it in the last milestone.
 
 ## Next
 
-- Worlds 1 to 4 and 6 to 8 are done. World 5 and a harder 6-4 come from an agent in the worktree `wt-w56`, branch `gb-w56`.
-- The reviews of rules, look, screens and writer are merged. The docs wait on branch `gb-rev-docs` (ef57187), until all 32 levels are in.
+- All 32 levels are in. 6-4 should become harder (24 and 26 lives lost, less than 6-1 to 6-3).
+- The reviews of rules, look, screens and writer are merged. The docs wait on branch `gb-rev-docs` (ef57187), to be merged now.
 - Left: review `bot.go`, `wins_test.go`, `maps_test.go`; all levels in both quests (wins, rule 4, worse bot), bytes and time on a quiet machine, whole repo tests, docs, delete this file and `levels/AUTHORS.md`, remove worktrees.
 
 ## Choices and deviations, for the final report
@@ -48,6 +48,7 @@ Read this first when you go on after a break. Delete it in the last milestone.
 - Kicked shells are not faster in the second quest. The bounce after a spring throw uses the gravity of the spring.
 - 2-2 (30), 7-2 (30) and 7-3 (34) have more enemies than the guide of 10 to 25.
 - With 256 colors, dark skies and deep water turn gray.
+- 5-3 is easier than the guide (the worse bot loses 13 and 11 lives). A step was added in the gap before the halfway point, which was nearly a trap.
 - `games/README.md` has a row for the game, because `README.md` links there.
 
 ## Open problems

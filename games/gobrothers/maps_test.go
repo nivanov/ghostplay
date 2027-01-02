@@ -258,6 +258,9 @@ func (f *mapFile) checkStart(first map[string]string) {
 				break
 			}
 		}
+		if s.kind == enemyEmber {
+			continue // It lives in the bronze of a gap.
+		}
 		for _, g := range f.gaps() {
 			if s.at.col >= g[0]-3 && s.at.col < g[1]+3 {
 				f.fail(s.at.col, "the first %s of the game is at a gap", name)

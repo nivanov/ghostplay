@@ -33,7 +33,7 @@ lift: 41 7 4 horizontal 4
                                                                 
                          ooooo     ooo                          
      ooo           oo                                           
-         oooooo                   =====             oo          
+         oooooo                ========             oo          
                                                          []     
                   ====                                   ()     
 ========                                          ==============
