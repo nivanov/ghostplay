@@ -22,6 +22,7 @@ import (
 
 	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
+	"github.com/nivanov/ghostplay/prefabs/particles"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -69,7 +70,7 @@ type titleScene struct {
 	letters []*gp.Image // A space is nil.
 	logoW   int
 	world   *world
-	fx      *effects
+	fx      *particles.Effects
 	age     int // Frames since the start.
 	fadeOut *gp.FadeOutShader
 
@@ -79,7 +80,7 @@ type titleScene struct {
 }
 
 func newTitleScene(snd *audio) *titleScene {
-	s := &titleScene{snd: snd, world: newWorld(), fx: newEffects(), y: 14}
+	s := &titleScene{snd: snd, world: newWorld(), fx: particles.NewEffects(), y: 14}
 	for _, ch := range "ASCII BIRD" {
 		var img *gp.Image
 		w := 4
@@ -106,17 +107,15 @@ func newTitleScene(snd *audio) *titleScene {
 	s.objs = []gp.SceneObject{
 		gp.NewUpdateSprite(s.update),
 		gp.NewCanvasSprite("screen", s.draw, nil),
-		s.fx.newSprite(),
-		gp.NewOffScreenSprite("", []gp.Shader{
-			&lightShader{fx: s.fx, ambient: rgb{1, 1, 1}}, &waveShader{fx: s.fx}, newBorder(), fadeIn, s.fadeOut,
-		}),
+		s.fx.NewSprite("particles"),
+		gp.NewOffScreenSprite("", append(lookShaders(s.fx), newBorder(), fadeIn, s.fadeOut)),
 		newQuitSprite(),
 		gp.NewKeySprite(func(gp.SceneObjectContext) { s.toggleAudio() }, gp.KeyCtrlA),
 		gp.NewKeySprite(func(ctx gp.SceneObjectContext) {
 			if !s.fadeOut.IsActive() {
 				s.fadeOut.Start()
 				c := ctx.Canvas()
-				s.fx.wave(float32(c.Width())/2, float32(c.Height())/3, 120, toRGB(lampColor), 3, 16)
+				s.fx.Wave(float32(c.Width())/2, float32(c.Height())/3, 120, shaders.ToRGB(lampColor), 3, 16)
 			}
 		}, gp.KeySpace),
 	}
@@ -137,7 +136,7 @@ func newBorder() *shaders.BorderShader {
 func (s *titleScene) update(ctx gp.SceneObjectContext) {
 	w, h := ctx.Canvas().Width(), ctx.Canvas().Height()
 	s.age++
-	s.fx.update()
+	s.fx.Update()
 	s.world.update(true)
 	s.world.timeEnd = float32(s.age / (20 * gp.FPS)) // A day passes in 80 seconds.
 
@@ -184,7 +183,7 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 	panelH := len(titleLines) + 4
 	panel := gp.NewRect((c.Width()-titlePanelW)/2, y0+titleH-panelH, gp.MustDim(titlePanelW, panelH))
 	for x, y := range panel.Points() { // The world is dark behind the text.
-		bg := mix(bgOf(c.ZPixel(x, y).Px).color(), dialogColor, 0.8)
+		bg := shaders.Mix(shaders.BgOf(c.ZPixel(x, y).Px).Color(), dialogColor, 0.8)
 		c.DrawPixel(gp.NewPixelBg(' ', bg, bg), x, y, hudZ)
 	}
 	for i, line := range titleLines {
@@ -194,7 +193,7 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 			continue
 		}
 		drawKeys(line, func(j int, ch rune, fg gp.Color) {
-			c.DrawPixel(gp.NewPixel(ch, toRGB(fg).scale(brightness).color()), panel.X+6+j, panel.Y+1+i, hudZ)
+			c.DrawPixel(gp.NewPixel(ch, shaders.ToRGB(fg).Scale(brightness).Color()), panel.X+6+j, panel.Y+1+i, hudZ)
 		})
 	}
 	prompt := "Press [SPACE] to start"
@@ -221,12 +220,12 @@ func (s *titleScene) drawLogo(c *gp.Canvas, x0, y0 int) {
 			if px.IsXRay() || px.Char == ' ' {
 				continue
 			}
-			fg := gradient(logoColors, float32(y)/float32(img.Height()-1))
+			fg := shaders.Gradient(logoColors, float32(y)/float32(img.Height()-1))
 			if px.Char != '█' {
-				fg = mix(fg, blueBlack, 0.6)
+				fg = shaders.Mix(fg, blueBlack, 0.6)
 			}
 			if pos := (s.age*3 - (x0 + x - left) - 2*y) % 300; pos >= 0 && pos < 8 {
-				fg = mix(fg, white, 0.8)
+				fg = shaders.Mix(fg, white, 0.8)
 			}
 			c.DrawPixel(gp.NewPixel(px.Char, fg), x0+x+dx, y0+y+dy, logoZ)
 		}

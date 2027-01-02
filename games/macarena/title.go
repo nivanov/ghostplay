@@ -20,6 +20,8 @@ package main
 import (
 	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
+	"github.com/nivanov/ghostplay/prefabs/particles"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -65,17 +67,17 @@ func (t *title) rect(l layout) gp.Rect {
 }
 
 // update adds the effects of letters that land.
-func (t *title) update(fx *effects, l layout, age int) {
+func (t *title) update(fx *particles.Effects, l layout, age int) {
 	r := t.rect(l)
 	x := r.X
 	for i, img := range t.letters {
 		if age == i*dropDelay+dropTime/2 {
 			cx, cy := float32(x)+float32(img.Width())/2, float32(r.YMax())
-			color := gradient(logoColors, float32(i)/float32(len(t.letters)-1))
-			fx.flash(cx, cy, 20, toRGB(color).scale(0.8), 8)
-			fx.burst(12, 0.3, particle{
-				x: cx, y: cy, gravity: 0.01, drag: 0.05, life: 20, chars: []rune("*+*+."),
-				colors: []gp.Color{white, color, mix(color, nightColor, 0.7)}, z: fxZ,
+			color := shaders.Gradient(logoColors, float32(i)/float32(len(t.letters)-1))
+			fx.Flash(cx, cy, 20, shaders.ToRGB(color).Scale(0.8), 8)
+			fx.Burst(12, 0.3, particles.Particle{
+				X: cx, Y: cy, Gravity: 0.01, Drag: 0.05, Life: 20, Chars: "*+*+.",
+				Colors: []gp.Color{white, color, shaders.Mix(color, nightColor, 0.7)}, Z: fxZ,
 			})
 		}
 		x += img.Width()
@@ -101,14 +103,14 @@ func (t *title) draw(c *gp.Canvas, cl *club, age int) {
 				continue
 			}
 			pos := x0 + x - r.X
-			fg := gradient(logoColors, float32(pos)/float32(t.w))
+			fg := shaders.Gradient(logoColors, float32(pos)/float32(t.w))
 			if px.Char == '$' {
-				fg = mix(fg, white, 0.1+0.5*level*level)
+				fg = shaders.Mix(fg, white, 0.1+0.5*level*level)
 			} else {
-				fg = mix(fg, nightColor, 0.45)
+				fg = shaders.Mix(fg, nightColor, 0.45)
 			}
 			if d := (age*3 - pos - 2*y) % 280; d >= 0 && d < 7 {
-				fg = mix(fg, white, 0.8)
+				fg = shaders.Mix(fg, white, 0.8)
 			}
 			c.DrawPixel(gp.NewPixel(px.Char, fg), x0+x, r.Y+y-dy, logoZ)
 		}

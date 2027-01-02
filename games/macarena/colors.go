@@ -62,5 +62,7 @@ var (
 	dancerColors = [numDancers]gp.Color{hex(0xff4f6e), hex(0xffa22e), hex(0x5fe06a), hex(0x38c8ff), hex(0xc070ff)}
 )
 
+func hex(rgb int) gp.Color { return gp.ColorFromRGB(rgb) }
+
 // vivid returns a bright color with a hue from 0 to 1.
 func vivid(hue float32) gp.Color { return gp.ColorFromHSB(hue, 0.75, 1) }

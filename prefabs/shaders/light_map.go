@@ -40,13 +40,14 @@ import (
 // to a function that adds the lights. To use one without the shader, call [LightMap.Reset] first. The zero
 // value has an empty area.
 type LightMap struct {
-	area gp.Rect
-	px   []RGB // Row by row.
+	area  gp.Rect
+	px    []RGB // Row by row.
+	isLit bool  // Light was added after the last reset.
 }
 
 // Reset sets the area, and the same light everywhere.
 func (m *LightMap) Reset(area gp.Rect, light RGB) {
-	m.area = area
+	m.area, m.isLit = area, false
 	m.px = slices.Grow(m.px[:0], area.Area())[:area.Area()]
 	for i := range m.px {
 		m.px[i] = light
@@ -69,6 +70,7 @@ func (m *LightMap) AddAt(x, y int, light RGB) {
 	if m.area.Contains(x, y) {
 		i := m.index(x, y)
 		m.px[i] = m.px[i].Add(light)
+		m.isLit = m.isLit || light != (RGB{})
 	}
 }
 
@@ -82,6 +84,7 @@ func (m *LightMap) Add(x, y, radius float32, light RGB) {
 			if d := 1 - (dx*dx+dy*dy)/(radius*radius); d > 0 {
 				i := m.index(px, py)
 				m.px[i] = m.px[i].Add(light.Scale(d * d))
+				m.isLit = m.isLit || light != (RGB{})
 			}
 		}
 	}

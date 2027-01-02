@@ -19,6 +19,7 @@ package main
 
 import (
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -111,8 +112,10 @@ func daytimeAt(t float32) daytime {
 	}
 	num := func(a, b float32) float32 { return a + (b-a)*part }
 	return daytime{
-		top: mix(a.top, b.top, part), middle: mix(a.middle, b.middle, part), low: mix(a.low, b.low, part),
-		cloud: mix(a.cloud, b.cloud, part), disc: mix(a.disc, b.disc, part), discY: num(a.discY, b.discY),
-		night: num(a.night, b.night), light: mix(a.light, b.light, part),
+		top: shaders.Mix(a.top, b.top, part), middle: shaders.Mix(a.middle, b.middle, part), low: shaders.Mix(a.low, b.low, part),
+		cloud: shaders.Mix(a.cloud, b.cloud, part), disc: shaders.Mix(a.disc, b.disc, part), discY: num(a.discY, b.discY),
+		night: num(a.night, b.night), light: shaders.Mix(a.light, b.light, part),
 	}
 }
+
+func hex(rgb int) gp.Color { return gp.ColorFromRGB(rgb) }

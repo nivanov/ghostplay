@@ -44,8 +44,8 @@ const (
 
 // LightOptions has the settings of a [LightShader].
 type LightOptions struct {
-	// Ambient is the light without any lamps. With [RGB]{1, 1, 1} the colors stay as they are, and with the
-	// zero value everything that isn't lit is black.
+	// Ambient is the light without any lamps. With [RGB]{1, 1, 1} the picture stays as it is until a light is
+	// added, and with the zero value everything that isn't lit is black.
 	Ambient RGB
 
 	// Lights adds the lights of the scene to the map, which already has the ambient light. Can be nil.
@@ -118,6 +118,9 @@ func (s *LightShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 		if o.Lights != nil {
 			o.Lights(&s.m)
 		}
+	}
+	if !s.m.isLit && o.Ambient == (RGB{1, 1, 1}) && o.MaxLight >= 1 {
+		return // Nothing changes, and the colors must not be rounded.
 	}
 	is8Bit := gp.Uses8BitColors()
 	for x, y := range area.Points() {
