@@ -86,7 +86,8 @@ func (t *terminal) dim() (Dim, error) {
 // centered. If the terminal is smaller, the right and bottom sides are cut off.
 //
 // Only the pixels that are different from the last call are written, except if redraw is
-// true or the size of the terminal has changed. It panics if camera is empty or not fully
+// true or the size of the terminal has changed. A frame with changes is written as
+// synchronized output. It panics if camera is empty or not fully
 // inside the screen.
 func (t *terminal) render(scr *screen, camera Rect, redraw bool) error {
 	if !scr.rect().ContainsRect(camera) {
@@ -108,21 +109,72 @@ func (t *terminal) render(scr *screen, camera Rect, redraw bool) error {
 		Dim{min(dim.w, camera.dim.w), min(dim.h, camera.dim.h)},
 	}
 	t.buf.Reset()
+	t.buf.WriteString(ansi.SyncOutputOn)
 	t.buf.WriteString(ansi.CursorHide)
+
+	// The position of the cursor and the colors on the terminal are not known at the start
+	// of a frame, because others can write to the terminal between frames.
+	var (
+		last         Pixel // The last written pixel, if drawn is true.
+		drawn        bool
+		nextX, nextY int  // Where the cursor is, if cursorKnown is true.
+		cursorKnown  bool // Whether the last character was 1 column wide.
+	)
 	for x, y := range t.last.Rect().Points() {
 		px := t.bgPx
 		if frame.Contains(x, y) {
 			px = scr.ZPixel(x-frame.X+camera.X, y-frame.Y+camera.Y).Px
 		}
 		if redraw || px != t.last.Get(x, y) {
-			t.buf.WriteString(ansi.CursorPos(x, y))
-			t.buf.WriteString(px.ANSI())
+			// The position is also written before a character of another width, so that
+			// it can't combine with the one before it.
+			narrow := isOneColumn(px.Char)
+			if !narrow || !cursorKnown || x != nextX || y != nextY {
+				t.buf.WriteString(ansi.CursorPos(x, y))
+			}
+			t.writeColors(px, last, drawn)
+			t.buf.WriteRune(px.Char)
 			t.last.Set(x, y, px)
+			last, drawn = px, true
+			// After the last column the cursor doesn't move, but then no pixel has
+			// the position nextX.
+			nextX, nextY, cursorKnown = x+1, y, narrow
 		}
 	}
-	if _, err := t.Write(t.buf.Bytes()); err != nil {
+	out := t.buf.Bytes()
+	if drawn {
+		t.buf.WriteString(ansi.SyncOutputOff)
+		out = t.buf.Bytes()
+	} else {
+		out = out[len(ansi.SyncOutputOn):] // Nothing to synchronize.
+	}
+	if _, err := t.Write(out); err != nil {
 		t.last = nil
 		return fmt.Errorf("terminal: %w", err)
 	}
 	return nil
 }
+
+// writeColors writes what changes the colors of last into the colors of px. If known is
+// false, the colors on the terminal are not known.
+func (t *terminal) writeColors(px, last Pixel, known bool) {
+	if !known {
+		t.buf.WriteString(ansi.ResetAll)
+	}
+	if !known || px.Fg != last.Fg {
+		t.buf.WriteString(px.Fg.FgANSI())
+	}
+	switch {
+	case px.hasBg:
+		if !known || !last.hasBg || px.bg != last.bg {
+			t.buf.WriteString(px.bg.BgANSI())
+		}
+	case known && last.hasBg:
+		t.buf.WriteString(ansi.ResetBg)
+	}
+}
+
+// isOneColumn reports whether ch is sure to take 1 column on all terminals. It is true only
+// for printable ASCII. Other characters can be wide, have no width, or have a width that
+// depends on the terminal, as most box drawing and block characters do.
+func isOneColumn(ch rune) bool { return ch >= ' ' && ch <= '~' }

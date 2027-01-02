@@ -200,7 +200,8 @@ func (t *Terminal) Close() error {
 	}
 	close(t.done)
 
-	seq := ansi.WindowTitleRestore + ansi.UsePrimaryScreen + ansi.ResetAll + ansi.CursorRestore + ansi.CursorShow
+	// A frame that was only partly written may have left synchronized output on.
+	seq := ansi.SyncOutputOff + ansi.WindowTitleRestore + ansi.UsePrimaryScreen + ansi.ResetAll + ansi.CursorRestore + ansi.CursorShow
 	if runtime.GOOS == "windows" {
 		seq += ansi.WindowsTermReset
 	}

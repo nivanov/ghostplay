@@ -727,6 +727,7 @@ Games close the engine in a `defer`, so that a panic in game code doesn't leave 
 ### CPTerminal
 
 - There is one terminal, so `terminal` is a private struct. The interface `terminalDevice` is the part that tests replace.
+- Unlike Scala, which writes a cursor position and both colors for each changed pixel, `render` leaves out the position after a printable ASCII character directly to the left, and colors that are the same as the last ones of the frame. Each frame with changes is written as synchronized output (`CSI ?2026h` and `CSI ?2026l`), so that terminals that support it show complete frames. `Close` turns it off.
 - `render`, `getDim`, `setTitle`, `nativeKbRead` and `dispose` are `render`, `dim`, `SetTitle`, `ReadChar` and `Close`. All of them return an error.
 - The setting `COSPLAY_TERM_CLASSNAME` is not ported.
 - Not ported: `isNative` (it is always true), `kbRead` (only for `CPEmuTerminal`) and `getRootLog` (use `RootLog()`).

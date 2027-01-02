@@ -22,8 +22,11 @@ import (
 	"io"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/nivanov/ghostplay/internal/ansi"
 
 	"golang.org/x/term"
 )
@@ -91,6 +94,28 @@ func TestOpenNotTerminal(t *testing.T) {
 	defer w.Close()
 	if _, err := open(r, w, false); err == nil {
 		t.Error("open should fail if the files are not a terminal")
+	}
+}
+
+// Close turns synchronized output off. Restoring the mode fails, because pipes are not a
+// terminal.
+func TestCloseEndsSynchronizedOutput(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	tm := newTerminal(w, w)
+	tm.state = &term.State{}
+	tm.restore = func() error { return nil }
+	tm.Close()
+	w.Close()
+	out, err := io.ReadAll(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(string(out), ansi.SyncOutputOff) {
+		t.Errorf("Close wrote %q", out)
 	}
 }
 

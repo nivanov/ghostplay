@@ -66,6 +66,11 @@ const (
 	CursorSave       = CSI + "s"
 	CursorRestore    = CSI + "u"
 
+	// A terminal with synchronized output shows the changes between these two at once.
+	// Others ignore them.
+	SyncOutputOn  = CSI + "?2026h"
+	SyncOutputOff = CSI + "?2026l"
+
 	UseAltScreen     = CSI + "?1049h" // Switches to the alternate screen buffer.
 	UsePrimaryScreen = CSI + "?1049l" // Returns to the saved primary screen buffer.
 
