@@ -157,6 +157,14 @@ type boltRun struct {
 	total   int   // Targets that it will reach. 5 and 6 run in slow motion.
 	timer   int   // Ticks until the next jump.
 	done    bool
+	plan    []boltTarget // All targets, in order.
+	next    int          // Index in plan of the next jump.
+}
+
+// boltTarget is a creature or a part of a boss that a bolt will hit.
+type boltTarget struct {
+	part bool
+	id   int // Of the creature, or the index of the part.
 }
 
 type partKind uint8
@@ -262,6 +270,7 @@ const (
 	evClear
 	evWon
 	evOver
+	evBell // The bell of a stage rings, and a dive may start.
 )
 
 // event is something that happened in a tick, for the sound and the effects. x and y are in dots.

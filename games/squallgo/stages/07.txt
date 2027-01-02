@@ -1,0 +1,8 @@
+name: Hailstones
+hint: Shoot a diving Hailback and step aside
+crown: yes
+
+# start  path            creature  count  gap  ring
+0        dive-in-left     hailback  4  10  inner
+120      hook-left        drizzlet  5  10  middle
+240      hook-right       drizzlet  5  10  middle

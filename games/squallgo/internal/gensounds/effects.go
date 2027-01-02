@@ -196,6 +196,7 @@ func effects() map[string]func() []float64 {
 		})
 	}
 	add("hit", 0.08, func(f *fx) { f.tone(0, 0.08, 330, 250, 0.7, buzz).noise(0, 0.04, 4000, 500, 0.02, 0.6, 5) })
+	add("bell", 1.1, func(f *fx) { f.bellNote(0, 1.1, -12, 1) })
 	add("spark", 0.16, func(f *fx) { f.bellNote(0, 0.16, 0, 1) })
 	add("spark_lost", 0.14, func(f *fx) { f.tone(0, 0.14, 300, 90, 0.6, soft).noise(0, 0.1, 1200, 0, 0.1, 0.5, 6) })
 	add("jump", 0.09, func(f *fx) { f.crackle(0, 0.05, 5, 0.8, 7).tone(0, 0.09, 1100, 500, 0.3, buzz) })

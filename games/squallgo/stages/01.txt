@@ -1,0 +1,8 @@
+name: First Drops
+hint: Catch the sparks, then let the bolt go
+crown: no
+turn: 24 24 24
+
+# start  path            creature  count  gap  ring
+0        hook-left        drizzlet  6  10  middle
+200      hook-right       drizzlet  6  10  middle

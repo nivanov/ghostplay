@@ -1,0 +1,10 @@
+name: Shutters
+hint: Wait for the shutters to open
+crown: yes
+turn: 24 24 24 step
+
+# start  path            creature  count  gap  ring
+0        spiral-right     drizzlet  6  10  inner
+120      wave-left        gustling,gustling,gustling,gustling,gustling,gustling,drizzlet,drizzlet  8  10  middle
+240      figure-left      hailback  4  10  outer
+360      figure-right     hailback  4  10  outer

@@ -1,0 +1,9 @@
+name: Blind Alley
+hint: A bolt clears the fog it crosses
+crown: yes
+radius: 12 8 26 16 39 23
+
+# start  path            creature  count  gap  ring
+0        dive-in-left     drizzlet  4  10  inner
+120      hook-left        murk,murk,drizzlet,drizzlet,drizzlet,drizzlet  6  10  middle
+240      hook-right       murk,murk,drizzlet,drizzlet,drizzlet,drizzlet  6  10  middle

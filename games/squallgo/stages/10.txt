@@ -1,0 +1,9 @@
+name: Crosswind
+hint: Gustlings come from both sides
+crown: yes
+pairs: gustling
+
+# start  path            creature  count  gap  ring
+0        spiral-left      drizzlet  6  10  inner
+120      low-pass-left    gustling,gustling,gustling,gustling,gustling,hailback,hailback  7  10  outer
+240      low-pass-right   gustling,gustling,gustling,gustling,gustling,hailback,hailback  7  10  outer
