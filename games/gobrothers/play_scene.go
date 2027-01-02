@@ -61,6 +61,8 @@ type playScene struct {
 	paused  bool
 	warp    int  // World of a warp that was taken, 0 for none.
 	entered bool // The keys have to be reset.
+	// pauseScarf draws the scarf that still moves in the pause, if set.
+	pauseScarf func(*painter, view)
 }
 
 func newPlayScene(g *game) *playScene {
@@ -81,19 +83,23 @@ func (s *playScene) start() {
 	}
 	s.w = newWorld(lv, g.seed(), g.c.ps, g.c.quest)
 	g.record()
-	g.audio.startMusic("card")
+	g.audio.music("", false)
+	g.audio.jingle("card")
 }
 
 // resume goes on with a level that was left for the title.
 func (s *playScene) resume() {
 	s.paused, s.entered = false, true
-	if s.phase == phasePlay {
-		s.music()
-	}
 }
 
-func (s *playScene) music() {
-	s.g.audio.startMusic(musicFor(s.w.lv.world, s.w.here().def.kind))
+// sound says which loop is heard after this frame.
+func (s *playScene) sound() {
+	s.g.audio.pause(s.paused)
+	if s.phase == phaseCard || s.w == nil {
+		s.g.audio.music("", false)
+		return
+	}
+	s.g.audio.music(trackOf(s.w))
 }
 
 func (s *playScene) update(ctx gp.SceneObjectContext, key gp.KeyboardKey) {
@@ -112,15 +118,17 @@ func (s *playScene) update(ctx gp.SceneObjectContext, key gp.KeyboardKey) {
 	switch key {
 	case gp.KeyEsc:
 		g.record()
+		g.audio.jingle("")
 		switchTo(ctx, g.title.screen)
 		return
 	case gp.KeyLoP, gp.KeyUpP:
 		if s.phase == phasePlay {
 			s.paused = !s.paused
-			g.audio.playEvents([]event{{kind: evPause}})
 			if !s.paused {
 				s.keys.reset(now)
 			}
+			s.sound()
+			g.audio.playEvents([]event{{kind: evPause}}, 0)
 			return
 		}
 	}
@@ -132,7 +140,6 @@ func (s *playScene) update(ctx gp.SceneObjectContext, key gp.KeyboardKey) {
 		if s.wait--; s.wait <= 0 {
 			s.phase = phasePlay
 			s.keys.enter(now)
-			s.music()
 		}
 	case phasePlay:
 		s.tick()
@@ -145,6 +152,7 @@ func (s *playScene) update(ctx gp.SceneObjectContext, key gp.KeyboardKey) {
 			s.endLevel(ctx)
 		}
 	}
+	s.sound()
 }
 
 // tick plays the ticks of a frame: never more, so that the game slows down
@@ -152,13 +160,15 @@ func (s *playScene) update(ctx gp.SceneObjectContext, key gp.KeyboardKey) {
 func (s *playScene) tick() {
 	for range ticksPerFrame {
 		events := s.w.tick(s.keys.tick())
-		s.g.audio.playEvents(events)
+		s.g.audio.playEvents(events, s.w.scroll/unit)
 		for _, e := range events {
 			switch e.kind {
 			case evWarp:
 				s.warp = int(e.a)
-			case evLostLife:
-				s.g.audio.startMusic("lost")
+			case evFlue:
+				// A latched duck of the fallback would take the player straight back
+				// down the flue that they come out of.
+				s.keys.duck = false
 			}
 		}
 		if s.warp > 0 {
@@ -185,7 +195,7 @@ func (s *playScene) endLife(ctx gp.SceneObjectContext) {
 		return
 	}
 	g.record()
-	g.audio.startMusic("over")
+	g.audio.jingle("over")
 	switchTo(ctx, g.over.screen)
 }
 
@@ -205,7 +215,7 @@ func (s *playScene) endLevel(ctx gp.SceneObjectContext) {
 	}
 	g.save.Won = true
 	g.record()
-	g.audio.startMusic("ending")
+	g.audio.jingle("ending")
 	switchTo(ctx, g.ending.screen)
 }
 
@@ -220,7 +230,11 @@ func (s *playScene) draw(ctx gp.SceneObjectContext, p *painter) {
 	v := drawWorld(p, s.w)
 	drawHUD(p, v, s.hud(ctx))
 	if s.paused {
-		drawPause(p)
+		var scarf func(*painter)
+		if s.pauseScarf != nil {
+			scarf = func(p *painter) { s.pauseScarf(p, v) }
+		}
+		drawPause(p, ctx.HasKeyReleases(), scarf)
 	}
 }
 

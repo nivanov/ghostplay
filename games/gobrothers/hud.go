@@ -61,12 +61,17 @@ func drawHUD(p *painter, v view, h hudInfo) {
 		x += max(len(label), len(value)) + 4
 	}
 	timeColor := colorText
-	if h.time < hurryTime && h.frame/8%2 == 0 {
+	if h.time < hurryTime {
 		timeColor = hex(0xff5a4f)
 	}
 	field("POINTS", fmt.Sprintf("%07d", h.points), colorText)
 	field("CHIMES", fmt.Sprintf("%02d", h.chimes), colorGold)
 	field("LEVEL", h.level, colorText)
+	// Below hurryTime the timer beats twice a second, like a heart.
+	if t := h.frame % 30; h.time < hurryTime && (t < 5 || t >= 9 && t < 14) {
+		p.fill(x-1, 0, 6, hudRows*2, hex(0xa3202a))
+		timeColor = colorWhite
+	}
 	field("TIME", fmt.Sprintf("%3d", h.time), timeColor)
 	field("LIVES", fmt.Sprintf("%2d", h.lives), colorText)
 	field("FORM", formNames[h.form], colorText)

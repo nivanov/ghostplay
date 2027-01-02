@@ -17,7 +17,12 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+
+	gp "github.com/nivanov/ghostplay"
+)
 
 /*
    ______________              ___________________
@@ -32,44 +37,77 @@ import "fmt"
                         All rights reserved.
 */
 
-// The card at the start of a level: the world, a small map of its 4 levels,
-// lives and name.
+// The card at the start of a level: the world, a small map of its 4 levels with
+// the place of the player, lives and the name of the level.
+
+var worldNames = [numWorlds]string{
+	"Clover Downs", "Saltmarsh", "The Night Market", "High Orchard",
+	"Frostwork", "Copper Yards", "Storm Coast", "The Silent City",
+}
 
 func drawCard(p *painter, c *campaign, w *world) {
 	th := worldThemes[c.at.world-1]
-	p.fill(0, 0, p.w, p.h*2, colorHud)
-	top := max(p.h/2-14, 0)
+	top := max(p.h/2-18, 0)
+	drawNight(p, p.h*2)
+
 	title := fmt.Sprintf("WORLD %s", c.at.id())
-	p.big((p.w-bigWidth(2, title))/2, top*2, 2, title, th.accent)
-	p.center(top+7, w.lv.name, colorText)
+	x := (p.w - bigWidth(2, title)) / 2
+	p.big(x+1, (top+4)*2+1, 2, title, colorDark)
+	p.big(x, (top+4)*2, 2, title, th.accent)
+	p.center(top+11, worldNames[c.at.world-1], colorText)
+	p.center(top+13, w.lv.name, colorWhite)
 	if c.quest == 2 {
-		p.center(top+8, "Second quest", colorDim)
+		p.center(top+14, "Second quest", colorDim)
 	}
 
-	// The map: 4 places on a path.
-	const step, boxW = 14, 6
-	x0 := (p.w - (3*step + boxW)) / 2
-	y := (top + 11) * 2
-	p.fill(x0, y+3, 3*step+boxW, 2, th.ground)
+	// The map: 4 places on a path across a strip of the world.
+	const step, mapW = 20, 72
+	x0, y0 := (p.w-mapW)/2, (top+17)*2
+	const first = 10 // Of the first place from the left edge of the map.
+	p.fill(x0, y0, mapW, 24, th.skyLow)
+	for i := range mapW { // Hills.
+		h := 8 + int(math.Round(3*math.Sin(float64(i)*0.16)+2*math.Sin(float64(i)*0.41)))
+		p.fill(x0+i, y0+17-h, 1, h, th.hillFar)
+	}
+	p.fill(x0, y0+17, mapW, 7, th.ground)
+	p.fill(x0, y0+17, mapW, 1, th.hillNear)
 	for i := range numLevels {
-		x := x0 + i*step
-		col, edge := colorDim, colorHud
-		switch {
-		case i+1 < c.at.number:
-			col = th.hillNear
-		case i+1 == c.at.number:
-			col, edge = th.accent, colorWhite
+		cx := x0 + first + i*step
+		if i > 0 {
+			for d := cx - step + 5; d < cx-4; d += 3 {
+				p.fill(d, y0+20, 2, 1, colorText)
+			}
 		}
-		p.fill(x-1, y-1, boxW+2, 10, edge)
-		p.fill(x, y, boxW, 8, col)
+		wall, roof := hex(0xe8e0cf), th.accent
+		if i+1 > c.at.number {
+			wall, roof = hex(0x9a96a6), hex(0x55516a)
+		}
 		if i == numLevels-1 { // The castle.
-			p.fill(x, y-3, 2, 3, col)
-			p.fill(x+4, y-3, 2, 3, col)
+			p.fill(cx-4, y0+11, 9, 7, colorStone)
+			for _, k := range []int{-4, -2, 0, 2, 4} {
+				p.fill(cx+k, y0+9, 1, 2, colorStone)
+			}
+			p.fill(cx-1, y0+14, 3, 4, colorDark)
+		} else { // A house with a little bell tower.
+			p.fill(cx-3, y0+13, 7, 5, wall)
+			p.fill(cx-4, y0+12, 9, 1, roof)
+			p.fill(cx-3, y0+11, 7, 1, roof)
+			p.fill(cx-1, y0+10, 3, 1, roof)
+			p.fill(cx, y0+15, 1, 3, colorDark)
 		}
-		p.text(x+1, (y+4)/2, fmt.Sprintf("%d-%d", c.at.world, i+1), colorDark)
+		if i+1 < c.at.number { // Done: a gold bell above it.
+			p.sprite(cx-1, y0+4, []string{" g ", "ggg", "ggg"}, map[rune]gp.Color{'g': colorGold}, false, false)
+		}
+		label, fg := fmt.Sprintf("%d-%d", c.at.world, i+1), colorText
+		if i+1 == c.at.number {
+			label, fg = "["+label+"]", colorGold
+			// On the path, in front of the place.
+			drawBrother(p, cx-11, y0+20, poseStand, w.ps.form != formSmall, false, 0, brotherColors(c.quest, w.ps.form))
+		}
+		p.text(cx-len(label)/2, (y0+24)/2+1, label, fg)
 	}
 
-	mid := (top + 20) * 2
-	drawBrother(p, p.w/2-9, mid+6, poseStand, w.ps.form != formSmall, false, 0, brotherColors(c.quest, w.ps.form))
-	p.text(p.w/2, (mid+3)/2, fmt.Sprintf("x %d", w.ps.lives), colorText)
+	y := top + 32
+	drawBrother(p, p.w/2-9, y*2+6, poseStand, false, false, 0, brotherColors(c.quest, w.ps.form))
+	p.text(p.w/2+1, y+1, fmt.Sprintf("x %d", w.ps.lives), colorText)
 }

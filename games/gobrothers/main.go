@@ -94,6 +94,12 @@ func start() error {
 		}
 	}
 
+	// All sounds too, because decoding them takes longer than a frame.
+	sounds, err := loadSounds()
+	if err != nil {
+		return err
+	}
+
 	info := gp.NewGameInfo("GoBrothers")
 	info.MinDim = gp.MustDim(logicalW, levelH+hudRows)
 	info.KeyReleases = true
@@ -111,9 +117,10 @@ func start() error {
 		}
 	}
 	save := openSave(path)
-	g := newGame(save, silence{})
+	g := newGame(save, sounds)
 	g.quest, g.second = o.quest, o.quest == 2
 	defer g.record()
+	defer g.quiet()
 	saveLog().Infof("start: level %v, quest %d, save file %q", o.at, o.quest, path)
 
 	if o.at != (stage{}) {
@@ -123,10 +130,25 @@ func start() error {
 		}
 		return eng.StartGame(g.play.BaseScene, g.title.BaseScene, g.over.BaseScene, g.ending.BaseScene)
 	}
-	logo := scenes.NewFadeShimmerLogoScene("logo", scenes.FadeShimmerLogoOptions{
+	return eng.StartGame(g.newLogo(), g.title.BaseScene, g.play.BaseScene, g.over.BaseScene, g.ending.BaseScene)
+}
+
+// logoOptions are the settings of the first scene.
+func (g *game) logoOptions() scenes.FadeShimmerLogoOptions {
+	return scenes.FadeShimmerLogoOptions{
 		BgPx:      gp.NewPixelBg(' ', gp.ColorBlack, gp.ColorBlack),
 		Colors:    palette.Colors(),
 		NextScene: g.title.ID(),
-	})
-	return eng.StartGame(logo, g.title.BaseScene, g.play.BaseScene, g.over.BaseScene, g.ending.BaseScene)
+	}
+}
+
+// newLogo returns the scene with the logo. Q quits and Ctrl-A turns the sound
+// on and off, as in all scenes.
+func (g *game) newLogo() *gp.BaseScene {
+	logo := scenes.NewFadeShimmerLogoScene("logo", g.logoOptions())
+	logo.AddObjects(
+		gp.NewKeySprite(gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC),
+		gp.NewKeySprite(func(gp.SceneObjectContext) { g.toggleSound() }, gp.KeyCtrlA),
+	)
+	return logo
 }

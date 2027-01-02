@@ -96,6 +96,20 @@ func (g *game) record() {
 	g.save.write()
 }
 
+// quiet stops the loop and the jingle.
+func (g *game) quiet() {
+	g.audio.pause(false)
+	g.audio.music("", false)
+	g.audio.jingle("")
+}
+
+// toggleSound turns the sound on or off, and saves the choice.
+func (g *game) toggleSound() {
+	g.save.Sound = !g.save.Sound
+	g.audio.setOn(g.save.Sound)
+	g.save.write()
+}
+
 // screen is what all scenes of the game have: the keys that work everywhere,
 // an update and a picture of the size of the terminal.
 type screen struct {
@@ -119,14 +133,14 @@ func newScreen(g *game, id string, update func(gp.SceneObjectContext, gp.Keyboar
 			switch key {
 			case gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC:
 				g.record()
+				g.quiet()
 				ctx.ExitGame()
 				return
 			case gp.KeyCtrlA:
-				g.save.Sound = !g.save.Sound
-				g.audio.setOn(g.save.Sound)
-				g.save.write()
+				g.toggleSound()
 			}
 			update(ctx, key)
+			g.audio.frame()
 			s.age++
 		}),
 		gp.NewCanvasSprite(id+"-picture", func(ctx gp.SceneObjectContext) {
@@ -145,6 +159,8 @@ func (s *screen) objects() []gp.SceneObject { return s.objs }
 
 // switchTo leaves for another screen.
 func switchTo(ctx gp.SceneObjectContext, to *screen) {
+	to.g.audio.pause(false)
+	to.g.audio.music("", false) // Loops stop when the scene changes.
 	to.age = 0
 	ctx.SwitchScene(to.ID())
 }

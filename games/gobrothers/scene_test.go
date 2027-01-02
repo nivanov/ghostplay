@@ -119,7 +119,11 @@ func (c *testContext) text() string {
 	var sb strings.Builder
 	for y := range c.term.Height() {
 		for x := range c.term.Width() {
-			sb.WriteRune(c.canvas.ZPixel(x, y).Px.Char)
+			r := c.canvas.ZPixel(x, y).Px.Char
+			if r == '▀' {
+				r = ' ' // Dots are not text.
+			}
+			sb.WriteRune(r)
 		}
 		sb.WriteByte('\n')
 	}
@@ -136,27 +140,68 @@ func (c *testContext) want(text string) {
 func (c *testContext) playing() bool { return c.cur == c.g.play.screen && c.g.play.phase == phasePlay }
 
 // sceneLevel returns a level of 40 columns with ground, a rope at column 30 and
-// the halfway point at column 8. pit leaves a gap at columns 14 to 16.
-func sceneLevel(t testing.TB, id, kind string, pit bool) *level {
+// the halfway point at column 8. pit leaves a gap at columns 14 to 16. With a
+// flue there is one at column 22 that leads into a room, and back.
+func sceneLevel(t testing.TB, id, kind string, pit, flue bool) *level {
+	t.Helper()
+	grid := func() []string {
+		all := make([]string, rows)
+		for r := range all {
+			all[r] = strings.Repeat(" ", 40)
+			if r >= 11 {
+				all[r] = strings.Repeat("#", 40)
+			}
+		}
+		return all
+	}
+	put := func(all []string, row, col int, s string) { all[row] = all[row][:col] + s + all[row][col+len(s):] }
+	main := grid()
+	for r := 2; r <= 10; r++ {
+		put(main, r, 30, "|")
+	}
+	put(main, 10, 2, "@")
+	put(main, 10, 8, ":")
+	if pit {
+		put(main, 11, 14, "   ")
+		put(main, 12, 14, "   ")
+	}
+	header, room := "name: Test "+id+"\nkind: "+kind+"\ntime: 300\n", ""
+	if flue {
+		put(main, 9, 22, "[]")
+		put(main, 10, 22, "()")
+		header += "flue: 22 cave 3\n"
+		inside := grid()
+		put(inside, 9, 10, "[]")
+		put(inside, 10, 10, "()")
+		room = "\nroom: cave underground\nexit: 10 main 22\n" + strings.Join(inside, "\n") + "\n"
+	}
+	return parseScene(t, id, header+"\nmap:\n"+strings.Join(main, "\n")+"\n"+room)
+}
+
+// castleLevel is a castle with a Warden on a bridge and the lever behind it.
+func castleLevel(t testing.TB) *level {
 	t.Helper()
 	all := make([]string, rows)
 	for r := range all {
-		line := []byte(strings.Repeat(" ", 40))
-		switch {
-		case r >= 11:
-			line = []byte(strings.Repeat("#", 40))
-			if pit {
-				copy(line[14:], "   ")
-			}
-		case r >= 2:
-			line[30] = '|'
-		}
-		if r == 10 {
-			line[2], line[8] = '@', ':'
-		}
-		all[r] = string(line)
+		all[r] = strings.Repeat(" ", 46)
 	}
-	data := "name: Test " + id + "\nkind: " + kind + "\ntime: 300\n\nmap:\n" + strings.Join(all, "\n") + "\n"
+	row := func(r int, s map[int]byte) {
+		b := []byte(all[r])
+		for i, c := range s {
+			b[i] = c
+		}
+		all[r] = string(b)
+	}
+	ground := strings.Repeat("#", 20)
+	row(9, map[int]byte{2: '@', 28: 'G', 36: '!'})
+	all[10] = ground + strings.Repeat("=", 14) + ground[:12]
+	all[11] = ground + strings.Repeat("^", 14) + ground[:12]
+	all[12] = all[11]
+	return parseScene(t, "1-4", "name: Test keep\nkind: castle\ntime: 300\nbridge: 20 10 14\n\nmap:\n"+strings.Join(all, "\n")+"\n")
+}
+
+func parseScene(t testing.TB, id, data string) *level {
+	t.Helper()
 	lv, err := parseLevel("levels/"+id+".txt", data)
 	if err != nil {
 		t.Fatal(err)
@@ -164,18 +209,71 @@ func sceneLevel(t testing.TB, id, kind string, pit bool) *level {
 	return lv
 }
 
+// fakeVoice is a sound that only notes what is done with it.
+type fakeVoice struct {
+	looping, paused       bool
+	loops, replays, stops int
+	volume, balance, rate float64
+	length                time.Duration
+}
+
+func (v *fakeVoice) Replay(time.Duration)    { v.replays++; v.paused = false }
+func (v *fakeVoice) Loop(time.Duration)      { v.looping, v.paused = true, false; v.loops++ }
+func (v *fakeVoice) FadeIn(time.Duration)    { v.paused = false }
+func (v *fakeVoice) Pause()                  { v.looping, v.paused = false, true }
+func (v *fakeVoice) Stop(time.Duration)      { v.looping, v.paused = false, false; v.stops++ }
+func (v *fakeVoice) SetVolume(x float64)     { v.volume = x }
+func (v *fakeVoice) SetBalance(x float64)    { v.balance = x }
+func (v *fakeVoice) SetRate(x float64)       { v.rate = x }
+func (v *fakeVoice) Duration() time.Duration { return v.length }
+
+// fakeSounds returns a soundboard with a fake voice for each file, and the
+// voices.
+func fakeSounds(t testing.TB) (*soundboard, map[string]*fakeVoice) {
+	t.Helper()
+	files, err := soundFiles.ReadDir("sounds")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fakes, voices := map[string]*fakeVoice{}, map[string]voice{}
+	for _, f := range files {
+		name := strings.TrimSuffix(f.Name(), ".wav")
+		fakes[name] = &fakeVoice{length: 300 * time.Millisecond}
+		voices[name] = fakes[name]
+	}
+	return newSoundboard(voices), fakes
+}
+
+// loops returns the names of the loops that play.
+func loops(fakes map[string]*fakeVoice) string {
+	var all []string
+	for name, v := range fakes {
+		if v.looping {
+			all = append(all, name)
+		}
+	}
+	slices.Sort(all)
+	return strings.Join(all, " ")
+}
+
 func sceneGame(t testing.TB, path string) *game {
+	g, _ := soundGame(t, path)
+	return g
+}
+
+func soundGame(t testing.TB, path string) (*game, map[string]*fakeVoice) {
 	t.Helper()
 	levels := map[stage]*level{
-		{1, 1}: sceneLevel(t, "1-1", "surface", true),
-		{1, 4}: sceneLevel(t, "1-4", "castle", false),
-		{2, 1}: sceneLevel(t, "2-1", "underground", false),
+		{1, 1}: sceneLevel(t, "1-1", "surface", true, true),
+		{1, 4}: castleLevel(t),
+		{2, 1}: sceneLevel(t, "2-1", "underground", false, false),
 	}
-	g := newGame(openSave(path), silence{})
+	snd, fakes := fakeSounds(t)
+	g := newGame(openSave(path), snd)
 	g.load = func(s stage) (*level, error) { return levels[s], nil }
 	g.exists = func(s stage) bool { return levels[s] != nil }
 	g.seed = func() uint64 { return 1 }
-	return g
+	return g, fakes
 }
 
 // toRope puts the player just before the bell rope and walks into it.
@@ -190,24 +288,48 @@ func (c *testContext) toRope() {
 
 func TestFlow(t *testing.T) {
 	path := t.TempDir() + "/" + saveName
-	g := sceneGame(t, path)
+	g, fakes := soundGame(t, path)
+	heard := func(when, want string) {
+		t.Helper()
+		if got := loops(fakes); got != want {
+			t.Errorf("%s: loops %q, want %q", when, got, want)
+		}
+	}
+	// The logo leads to the title.
 	c := newContext(t, g, 96, 41)
+	if next := g.logoOptions().NextScene; g.newLogo().ID() != "logo" || next != g.title.ID() {
+		t.Errorf("the logo leads to %q", next)
+	}
 	c.wait(20)
 	c.want("[Enter] Start")
-	c.want("Inspired by Super Mario Bros. (1985)")
+	if n := strings.Count(c.text(), "Inspired by Super Mario Bros. (1985)"); n != 1 {
+		t.Errorf("the credit is there %d times", n)
+	}
 	c.want("kitty, Ghostty, WezTerm or iTerm2")
+	heard("title", "title")
+
 	c.frame(gp.KeyEnter)
 	c.frame(gp.KeyUnknown)
 	c.want("Test 1-1")
+	c.want("Clover Downs")
 	c.want("x 3")
+	heard("card", "")
+	if fakes["card"].replays != 1 {
+		t.Error("no card jingle")
+	}
 	c.waitFor("play", c.playing)
+	c.wait(20)
 	c.want("POINTS")
 	c.want("RUN [X]")
+	heard("play", "surface")
 
 	// Walk into the pit behind the halfway point.
-	c.wait(20)
 	c.frame(gp.KeyRight)
 	c.waitFor("a lost life", func() bool { return g.play.phase == phaseDeath })
+	heard("death", "")
+	if fakes["lost"].replays != 1 {
+		t.Error("no jingle for the lost life")
+	}
 	c.waitFor("the card", func() bool { return g.play.phase == phaseCard })
 	c.frame(gp.KeyUnknown)
 	c.want("x 2")
@@ -216,16 +338,20 @@ func TestFlow(t *testing.T) {
 		t.Errorf("start at column %d, want the halfway point 8", col)
 	}
 
-	// Pause: the world stands.
+	// Pause: the world stands, and the music too.
+	c.wait(20)
 	c.frame(gp.KeyLoP)
 	ticks := g.play.w.ticks
 	c.wait(10)
-	c.want("PAUSE")
-	if g.play.w.ticks != ticks {
-		t.Error("the world moves during the pause")
+	c.want("Continue")
+	c.want("Sound on and off")
+	heard("pause", "")
+	if !fakes["surface"].paused || g.play.w.ticks != ticks {
+		t.Error("the world or the music goes on during the pause")
 	}
 	c.frame(gp.KeyLoP)
 	c.wait(1)
+	heard("after the pause", "surface")
 	if g.play.w.ticks == ticks {
 		t.Error("the world doesn't go on")
 	}
@@ -235,17 +361,69 @@ func TestFlow(t *testing.T) {
 	ticks = g.play.w.ticks
 	c.wait(20)
 	c.want("[Enter] Continue 1-1")
+	heard("title again", "title")
 	c.frame(gp.KeyEnter)
 	c.wait(1)
 	if c.cur != g.play.screen || g.play.w.ticks != ticks+ticksPerFrame {
 		t.Errorf("the level doesn't go on: %d ticks after %d", g.play.w.ticks, ticks)
 	}
+	heard("back in the level", "surface")
 
-	// Levels: the castle, then world 2.
-	g.play.w.p.x = 20 * tileSize
+	// Down the flue into the room, and back out.
+	w := g.play.w
+	w.p.x, w.p.y, w.p.vx = 23*tileSize-w.p.w/2, 9*tileSize, 0
+	c.wait(20)
+	c.frame(gp.KeyDown)
+	c.waitFor("the room", func() bool { return w.cur == 1 && w.status == statusPlay })
+	c.wait(1)
+	heard("room", "under")
+	w.p.x, w.p.y, w.p.vx = 11*tileSize-w.p.w/2, 9*tileSize, 0
+	c.wait(30)
+	c.frame(gp.KeyDown)
+	c.waitFor("the map again", func() bool { return w.cur == 0 && w.status == statusPlay })
+	c.wait(60)
+	if w.cur != 0 {
+		t.Error("the latched duck takes the player down the flue again")
+	}
+	heard("map", "surface")
+
+	// The rope, and then the castle with its lever.
 	c.toRope()
+	heard("rope", "")
+	if fakes["rope"].replays != 1 {
+		t.Error("no rope jingle")
+	}
 	c.waitFor("1-4", func() bool { return g.c.at == stage{1, 4} && g.play.phase == phaseCard })
-	c.toRope()
+	c.waitFor("play", c.playing)
+	c.wait(15)
+	heard("castle", "castle")
+	w = g.play.w
+	w.p.comet = 1 << 20
+	c.wait(1)
+	heard("comet", "comet")
+	w.p.comet = 0
+	c.wait(1)
+	heard("after the comet", "castle")
+	w.p.x, w.p.safe = 22*tileSize, 1<<20
+	c.wait(1)
+	heard("on the bridge", "boss")
+	w.time = hurryTime + 1
+	w.clock = timerTicks - 1
+	c.wait(1)
+	heard("hurry", "")
+	c.wait(20)
+	heard("after the hurry jingle", "boss")
+	if fakes["boss"].rate != hurryRate {
+		t.Errorf("rate %v in a hurry", fakes["boss"].rate)
+	}
+	w.p.x, w.p.y = 35*tileSize, 10*tileSize
+	c.frame(gp.KeyRight)
+	c.waitFor("the lever", func() bool { return w.status == statusLever })
+	heard("lever", "")
+	c.waitFor("the end of the castle", func() bool { return g.play.phase == phaseWin })
+	if fakes["bell1"].replays != 1 || fakes["lever"].replays == 0 || fakes["bridge"].replays == 0 {
+		t.Error("the bell, the lever or the bridge was not heard")
+	}
 	c.waitFor("2-1", func() bool { return g.c.at == stage{2, 1} && g.play.phase == phaseCard })
 	if got := openSave(path); got.Worlds[0] != 2 {
 		t.Errorf("reached world %d, want 2", got.Worlds[0])
@@ -261,16 +439,27 @@ func TestFlow(t *testing.T) {
 	c.waitFor("game over", func() bool { return c.cur == g.over.screen })
 	c.wait(20)
 	c.want("[Enter] Continue")
+	c.want("Points")
+	heard("game over", "")
+	if fakes["over"].replays != 1 {
+		t.Error("no jingle for the game over")
+	}
 	c.frame(gp.KeyEnter)
 	if g.c.ps.lives != 3 || g.c.ps.points != 0 || g.c.at != (stage{2, 1}) {
 		t.Errorf("continue: %+v at %s", g.c.ps, g.c.at.id())
 	}
 
-	// The ending after the last level, then the second quest.
+	// The ending after the last level, then the second quest, and its ending.
 	c.toRope()
 	c.waitFor("the ending", func() bool { return c.cur == g.ending.screen })
 	c.wait(80)
+	if fakes["ending"].replays != 1 {
+		t.Error("no ending music")
+	}
+	c.frame(gp.KeyEnter) // Skips the bells that are still to come.
+	c.wait(1)
 	c.want("[Enter] Second quest")
+	c.want("Eight bells hang")
 	if got := openSave(path); !got.Won || got.HighScore == 0 {
 		t.Errorf("saved: %+v", got.saveData)
 	}
@@ -279,10 +468,23 @@ func TestFlow(t *testing.T) {
 	if g.c.quest != 2 || g.c.at != (stage{1, 1}) {
 		t.Errorf("quest %d at %s", g.c.quest, g.c.at.id())
 	}
+	g.c.at = stage{2, 1} // The last level.
+	g.play.start()
+	c.toRope()
+	c.waitFor("the second ending", func() bool { return c.cur == g.ending.screen })
+	c.wait(20)
+	c.frame(gp.KeyEnter)
+	c.wait(1)
+	c.want("both brothers")
+	c.want("[Enter] Title")
+	c.frame(gp.KeyEnter)
+	c.wait(20)
+	c.want("[Enter] Start")
 	c.frame(gp.KeyLoQ)
 	if !c.exited {
 		t.Error("Q doesn't quit")
 	}
+	heard("quit", "")
 }
 
 func TestTitleChoice(t *testing.T) {
@@ -330,7 +532,7 @@ func TestStartedWithLevelIsNotSaved(t *testing.T) {
 	path := t.TempDir() + "/" + saveName
 	g := sceneGame(t, path)
 	g.save.readOnly = true
-	g.begin(1, stage{1, 4})
+	g.begin(1, stage{2, 1})
 	c := newContext(t, g, 96, 41)
 	c.cur = g.play.screen
 	c.toRope()

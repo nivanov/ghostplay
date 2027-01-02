@@ -19,6 +19,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 
 	gp "github.com/nivanov/ghostplay"
 )
@@ -36,18 +37,18 @@ import (
                         All rights reserved.
 */
 
-// A simple title: the name, the eight bells, the choice of a world and a quest,
-// and the keys of the mode that is active.
+// The title: the name in letters of bells, a demo, the eight bells, the choice
+// of a world and a quest, and the keys of the mode that is active.
 
 const gameName = "GOBROTHERS"
 
 type titleScene struct {
 	*screen
-	frames int
+	demo demo
 }
 
 func newTitleScene(g *game) *titleScene {
-	s := &titleScene{}
+	s := &titleScene{demo: demo{g: g}}
 	s.screen = newScreen(g, "title", s.update, s.draw)
 	return s
 }
@@ -63,17 +64,26 @@ func (g *game) quests() int {
 // reached is the highest world that can be chosen.
 func (g *game) reached() int { return g.save.Worlds[g.quest-1] }
 
+// freeBells is the number of worlds whose bell was freed.
+func (g *game) freeBells() int {
+	if g.save.Won {
+		return numWorlds
+	}
+	return g.save.Worlds[0] - 1
+}
+
 func (s *titleScene) update(ctx gp.SceneObjectContext, key gp.KeyboardKey) {
 	g := s.g
 	if s.age == 0 {
-		g.audio.startMusic("title")
+		g.audio.jingle("")
 		g.world = min(max(g.world, 1), g.reached())
 	}
-	s.frames++
+	g.audio.music(trackTitle, false)
+	s.demo.step()
 	move := func(d int) {
 		if w := min(max(g.world+d, 1), g.reached()); w != g.world {
 			g.world = w
-			g.audio.playEvents([]event{{kind: evMenuMove}})
+			g.audio.playEvents([]event{{kind: evMenuMove}}, 0)
 		}
 	}
 	start := false
@@ -86,13 +96,13 @@ func (s *titleScene) update(ctx gp.SceneObjectContext, key gp.KeyboardKey) {
 		if g.quests() == 2 {
 			g.quest = 3 - g.quest
 			g.world = min(g.world, g.reached())
-			g.audio.playEvents([]event{{kind: evMenuMove}})
+			g.audio.playEvents([]event{{kind: evMenuMove}}, 0)
 		}
 	case gp.KeyEnter:
 		if !s.menuKeys() {
 			break
 		}
-		g.audio.playEvents([]event{{kind: evMenuChoose}})
+		g.audio.playEvents([]event{{kind: evMenuChoose}}, 0)
 		if g.c != nil {
 			g.play.resume()
 			switchTo(ctx, g.play.screen)
@@ -107,76 +117,173 @@ func (s *titleScene) update(ctx gp.SceneObjectContext, key gp.KeyboardKey) {
 	}
 }
 
+const (
+	titleRows  = 41 // Of the smallest terminal.
+	demoMin    = 18 // Rows of the demo there.
+	demoMax    = 30 // Rows of the demo at most.
+	logoBellsY = 1  // Row of the name.
+)
+
 func (s *titleScene) draw(ctx gp.SceneObjectContext, p *painter) {
-	g, th := s.g, worldThemes[0]
-	drawSky(p, view{top: p.h - levelH - 4}, th)
-	ground := (p.h - 4) * 2
-	p.fill(0, ground, p.w, 2, th.hillNear)
-	p.fill(0, ground+2, p.w, p.h*2-ground-2, th.ground)
+	g := s.g
+	drawNight(p, p.h*2)
 
-	top := max((p.h-41)/2, 0)
-	x := (p.w - bigWidth(2, gameName)) / 2
-	p.big(x+1, (top+1)*2+1, 2, gameName, colorDark)
-	p.big(x, (top+1)*2, 2, gameName, colorGold)
-
-	// The eight bells: free ones are gold.
-	free := g.save.Worlds[0] - 1
-	if g.save.Won {
-		free = numWorlds
+	// A wider terminal has a frame around the demo, and a row above and below it.
+	frame := 0
+	if p.w > logicalW {
+		frame = 1
 	}
-	for i := range numWorlds {
-		c := colorIron
-		if i < free {
-			c = colorGold
-		}
-		p.sprite(p.w/2-40+i*10+2, (top+8)*2, []string{
-			"  gg  ", " gggg ", " gggg ", " gggg ", "gggggg", "  dd  ",
-		}, map[rune]gp.Color{'g': c, 'd': colorDark}, false, false)
-	}
+	spare := max(p.h-titleRows-2*frame, 0)
+	demoH := min(demoMin+spare, demoMax)
+	top := max(spare-(demoH-demoMin), 0) / 2
+	drawBellName(p, (top+logoBellsY)*2, s.age)
 
-	// The panel with the choice and the keys.
-	const panelW, panelH = 92, 18
-	px, py := (p.w-panelW)/2, top+12
-	p.fill(px, py*2, panelW, panelH*2, colorHud)
-	world := fmt.Sprintf("World   < %d >", g.world)
-	p.center(py+1, world, colorText)
+	dx, dy := (p.w-logicalW)/2, top+11+frame
+	if dx > 0 {
+		p.fill(dx-2, dy*2-2, logicalW+4, demoH*2+4, colorGold.Darker(0.5))
+		p.fill(dx-1, dy*2-1, logicalW+2, demoH*2+2, colorDark)
+	}
+	s.demo.draw(p, dx, dy, demoH)
+
+	y := dy + demoH + frame
+	s.drawBells(p, y)
+
+	choice := fmt.Sprintf("World < %d >", g.world)
 	if g.quests() == 2 {
 		name := "first"
 		if g.quest == 2 {
 			name = "second"
 		}
-		p.center(py+2, fmt.Sprintf("[T] Quest: %s", name), colorText)
+		choice += fmt.Sprintf("     [T] Quest: %s", name)
 	}
+	choice += fmt.Sprintf("     High score %d", g.save.HighScore)
+	p.center(y+4, choice, colorText)
+
 	enter := "[Enter] Start"
 	if g.c != nil {
 		enter = fmt.Sprintf("[Enter] Continue %s   [N] New game", g.c.at.id())
 	}
-	if s.frames/20%4 != 3 {
-		p.center(py+4, enter, colorGold)
+	c := colorGold
+	if s.age/20%4 == 3 {
+		c = colorGold.Darker(0.5)
 	}
-	p.center(py+6, fmt.Sprintf("High score %d", g.save.HighScore), colorText)
+	p.center(y+5, enter, c)
 
+	for i, l := range titleKeys(ctx.HasKeyReleases()) {
+		p.center(y+6+i, l, colorText)
+	}
+	p.center(y+11, "Inspired by Super Mario Bros. (1985)", colorDim)
+}
+
+// titleKeys are the keys of the mode that is active.
+func titleKeys(releases bool) []string {
 	var lines []string
-	if ctx.HasKeyReleases() {
+	if releases {
 		lines = []string{
-			"[Left/Right] or [A/D] Move    [Z/K/Space] Jump, swim    [X/J] Run, spark",
-			"[Down/S] Duck, enter a flue    [Up/W] Climb",
+			"[Left/Right] or [A/D] Move   [Z/K/Space] Jump, swim   [X/J] Run, spark",
+			"[Down/S] Duck, enter a flue   [Up/W] Climb",
 		}
 	} else {
 		lines = []string{
-			"[Left/Right] Walk on    [Down] Stop, then duck or enter    [Up] Climb",
-			"[Space/Z/K] Jump    [C] Short jump    [X] Run on and off, spark",
+			"[Left/Right] Walk on   [Down] Stop, then duck or enter   [Up] Climb",
+			"[Space/Z/K] Jump   [C] Short jump   [X] Run on and off, spark",
 			"To hold keys down, use kitty, Ghostty, WezTerm or iTerm2.",
 		}
 	}
-	lines = append(lines, "[P] Pause    [Esc] Title    [Ctrl-A] Sound    [Q] Quit")
-	for i, l := range lines {
-		p.center(py+8+i*2, l, colorText)
-	}
-	p.center(py+16, "Inspired by Super Mario Bros. (1985)", colorDim)
+	return append(lines, "[P] Pause   [Esc] Title   [Ctrl-A] Sound   [Q] Quit")
+}
 
-	drawBrother(p, p.w/2-46, ground, poseStand, true, false, 0, brotherColors(1, formBig))
-	if g.quests() == 2 {
-		drawBrother(p, p.w/2+40, ground, poseStand, true, true, 0, brotherColors(2, formBig))
+// drawBells draws the eight bells with their worlds in the rows from y on. Free
+// bells have the color of their world.
+func (s *titleScene) drawBells(p *painter, y int) {
+	g := s.g
+	const step = 10
+	x0 := (p.w - (numWorlds*step - 3)) / 2
+	for i := range numWorlds {
+		x, metal := x0+i*step, colorIron
+		if i < g.freeBells() {
+			metal = worldThemes[i].accent
+		}
+		drawBell7(p, x, y*2, metal)
+		label, c := fmt.Sprint(i+1), colorDim.Darker(0.3)
+		if i < g.reached() {
+			c = colorText
+		}
+		if i+1 == g.world {
+			label, c = "<"+label+">", colorGold
+		}
+		p.text(x+3-len(label)/2, y+3, label, c)
+	}
+}
+
+// drawBell7 draws a bell that is 7 dots wide and 6 high.
+func drawBell7(p *painter, x, y int, metal gp.Color) {
+	p.sprite(x, y, []string{
+		"   y   ",
+		"  lgg  ",
+		" lgggs ",
+		" lgggs ",
+		"lgggggs",
+		"   d   ",
+	}, map[rune]gp.Color{
+		'y': colorDim, 'l': metal.Lighter(0.35), 'g': metal, 's': metal.Darker(0.25), 'd': colorDim,
+	}, false, false)
+}
+
+// drawBellName draws the name in letters that are made of bells, with the upper
+// edge on dot row y. After age frames the letters swing one after the other.
+func drawBellName(p *painter, y, age int) {
+	const pitch = 2 // Dots from bell to bell. Bells next to each other overlap.
+	gap := 2        // Between letters, more if there is room.
+	if p.w >= 112 {
+		gap = 4
+	}
+	const letter = (glyphW-1)*pitch + 3
+	x := (p.w - (len(gameName)*(letter+gap) - gap)) / 2
+	for i, r := range gameName {
+		swing := 0
+		if t := age - i*5; t > 0 && t < 60 {
+			swing = int(math.Round(1.4 * math.Sin(float64(t)*0.3) * math.Exp(-float64(t)/22)))
+		}
+		// Bronze and gold in turn, so that the letters stay apart.
+		metal := colorGold
+		if i%2 == 1 {
+			metal = hex(0xf09a4a)
+		}
+		for row := range glyphH {
+			for col := range glyphW {
+				if glyphDot(r, col, row) {
+					drawBell3(p, x+col*pitch, y+row*4, swing, metal)
+				}
+			}
+		}
+		x += letter + gap
+	}
+}
+
+// drawBell3 draws a bell that is 3 dots wide and 4 high. Its lower part swings
+// by a number of dots.
+func drawBell3(p *painter, x, y, swing int, metal gp.Color) {
+	light, shade := metal.Lighter(0.55), metal.Darker(0.3)
+	p.dot(x+1, y, shade)
+	p.dot(x+swing/2, y+1, light)
+	p.dot(x+1+swing/2, y+1, metal)
+	p.dot(x+2+swing/2, y+1, shade)
+	p.dot(x+swing/2, y+2, light)
+	p.dot(x+1+swing/2, y+2, metal)
+	p.dot(x+2+swing/2, y+2, shade)
+	for i := range 3 {
+		p.dot(x+i+swing, y+3, shade)
+	}
+}
+
+// drawNight fills the picture down to dot row bottom with the bands of an
+// evening sky.
+func drawNight(p *painter, bottom int) {
+	th := worldThemes[2]
+	// Whole rows of characters, so that text on the sky has one background.
+	for y := 0; y < bottom; y += 2 {
+		band := y * skyBands / max(bottom, 1)
+		p.fill(0, y, p.w, 2, mix(th.skyTop, th.skyLow, band, skyBands-1))
 	}
 }
