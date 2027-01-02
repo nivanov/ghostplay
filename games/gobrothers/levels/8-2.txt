@@ -1,0 +1,19 @@
+name: The Quiet Road
+kind: surface
+time: 300
+next: 8-3
+
+map:
+                                                                                                                                                                                                                                        
+                                                                                                                                                                                                                                        
+                                                                                                                                                                                                                                    |   
+                                                                                                                                                                                                                                    |   
+                                                                                                                                                                                                                     o              |   
+                                                                                              o                        oooh                                                     ooooo                             o                 |   
+                                                                                           o     o                                                  o                                                          o          X XXX     |   
+            ?P?                        o                 BmBB                                                                              oo      o o        BpB                               ?m?                     X X XXX     |   
+                    o  o  o           o o                           o   o                                            c c    f             o  o    o   o                                                              X  X X XXXXXXXXXXXX
+                                     o   o                                                    X                 ################                                                                                  X  X  X X XXXXXXXXXXXX
+  @                           c c              f    c c c                      a   a       X  X  X      r   r   ################   a c                          c c     a a     f         r      c c     a     X  X  X  X X XXXXXXXXXXXX
+####################   X   ##########  X  #######################   X   X   #############  X  X  X X  #######   ######################   #   X   X   X  X  ########   #####   #####    X  ##   #####   ######  X  X  X  X X XXX#########
+#####################################  X  #######################   X   X   #############  X  X  X X  #######   ######################   #   X   X   X  X  ########   #####   #####    X  ##   #####   ######  X  X  X  X X XXX#########

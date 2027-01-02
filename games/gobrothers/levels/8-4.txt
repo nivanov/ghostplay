@@ -1,0 +1,25 @@
+name: The Hush
+kind: castle
+time: 400
+lift: 32 10 3 horizontal 3
+water: 45 67 6
+loop: 80 108 at 96 right 1 ways 2-4 6-7 9-10 notes 1 5 8
+loop: 108 136 at 124 right 3 ways 2-4 6-7 9-10 notes 7 4 2
+loop: 136 164 at 152 right 2 ways 2-4 6-7 9-10 notes 3 8 5
+loop: 164 192 at 180 right 1 ways 2-4 6-7 9-10 notes 6 2 7
+bridge: 223 10 14
+
+map:
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+X                                                   XX              p                                                                                                                                                     XX      XXX   XX    XXX  XXX
+X                                                   XX                                                                    w                                                       w                         W     W               XXX         XXX  XXX
+X                                                   XX                                                                                                                                                                                        XXX  XXX
+X                                                   XX     oooo                            XXXXXXXXX                   XXXXXXXXX                   XXXXXXXXX                   XXXXXXXXX                                                           XXX
+X                 w              ooooo     XX       XX              XX                                                                                                                                                 w   P                       XXX
+X        P                                XXX       XX    j      j  XXX                                                                                                                                                                            XXX
+X    ooo                                 XXXX  j    XX      XX      XXXX                XXXXXXXXXXXX                XXXXXXXXXXXX                XXXXXXXXXXXX                XXXXXXXXXXXX                XX                                         XXX
+X                ooo               *    XXXXX ooo           XX  D   XXXXX                                                                                                                                  ooo*                           G    !   XXX
+X @                                     XXXXX       oo      XX oooo XXXXX                                                                            k                                k                               *  XXXXXX==============XXXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXX k XXXX        XXXXXXXXXXXXXXXXX kXXXXXXXXXXXXXXXXXXXXXXXk XXXXXXXXXXXXXXXXXXXXXXXXXXk XXXXXXXXXXXXXXXXXXXXXXXXXXk XXXXXXXXXXXXXXXXXXXXXXXXXXk XXXXXXXXXXXXXXXXXXXXXXXXXXk XXXXXXXXXXXXXXX k XXXXXXXXXX              XXXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXX^^^XXXX^^^^^^^^XXXXXXXXXXXXXXXXX^^XXXXXXXXXXXXXXXXXXXXXXX^^XXXXXXXXXXXXXXXXXXXXXXXXXX^^XXXXXXXXXXXXXXXXXXXXXXXXXX^^XXXXXXXXXXXXXXXXXXXXXXXXXX^^XXXXXXXXXXXXXXXXXXXXXXXXXX^^XXXXXXXXXXXXXXX^^^XXXXXXXXXX^^^^^^^^^^^^^^XXXXXXXXX

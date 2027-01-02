@@ -272,7 +272,12 @@ func newField(w *world, links bool) *botField {
 							add(from, f.landing(ai, c, row, up, max(across-1, 0)), 2)
 						}
 						if row > 0 && a.open[i-a.width] && (wet || up > 0) {
-							add(from, f.landing(ai, col, row-1, max(up-1, 0), across), 1)
+							if wet && !a.water[i-a.width] {
+								// Out of a pool with the speed of a standing jump.
+								add(from, f.landing(ai, col, row-1, budgetUp-1, budgetAcross), 1)
+							} else {
+								add(from, f.landing(ai, col, row-1, max(up-1, 0), across), 1)
+							}
 						}
 						if row < rows-1 && a.open[i+a.width] {
 							u, x := 0, across

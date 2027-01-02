@@ -1,0 +1,47 @@
+name: Broken Stairs
+kind: treetops
+time: 400
+next: 8-2
+flue: 81 room loft 3
+lift: 38 7 2 vertical 2
+lift: 43 10 2 vertical -2
+lift: 89 9 4 horizontal 4
+lift: 96 7 4 horizontal 4
+lift: 125 9 3 falling
+lift: 130 8 3 falling
+lift: 135 7 3 falling
+lift: 140 6 3 falling
+lift: 170 9 3 vertical -3
+lift: 175 7 3 vertical 3
+
+map:
+                                                                                                                                                                                                                    
+                                                                                                                                                                                                                    
+                                                                                                                                                                                                               |    
+                                     oo                                                                         o                    oo                                     oo                                 |    
+                              oo    o  o                                                          oo          po o              oo  oR o                       R           o Ro                R               |    
+                      BPB    o  o                                            ooo               R              o   o        oo  o  o                  u                                                         |    
+                    oo                   oo          R     oo              R               oo              []         R   o  o                   XXXXX              P                                     X    |    
+                   o  o         XXXX                      o  o     u    ===      []                        ()                                    XXXXX   XXX                                     XX     XXX    |    
+                           XXX  XXXX                              XXX            ()  F                   XXXXXX   u                              XXXXX   XXX  XXX                    F       XX  XX   XXXXX    |    
+                      XXX  XXX  XXXX              F      u   XXX  XXX        XXXXXXXXXX                  XXXXXX  XXX                             XXXXX   XXX  XXX     uF           XXXX  XX  XX  XX   XXXXX    |    
+  @              XXX  XXX  XXX  XXXX            XXXX  XXXX   XXX  XXX        XXXXXXXXXX                  XXXXXX  XXX   XXX                       XXXXX   XXX  XXX  XXXXX           XXXX  XX  XX  XX  FXXXXX    |    
+###############  XXX  XXX  XXX  XXXX            XXXX  XXXX   XXX  XXX        XXXXXXXXXX                  XXXXXX  XXX   XXX                       XXXXX   XXX  XXX  XXXXX           XXXX  XX  XX  XX  XXXXXXXXXXXXXXX
+###############  XXX  XXX  XXX  XXXX            XXXX  XXXX   XXX  XXX        XXXXXXXXXX                  XXXXXX  XXX   XXX                       XXXXX   XXX  XXX  XXXXX           XXXX  XX  XX  XX  XXXXXXXXXXXXXXX
+
+room: loft underground
+lying: 13 9 3
+exit: 13 main 107
+X              X
+X              X
+X              X
+X           oo X
+X           == X
+X       ooo    X
+X       ===    X
+X  ooo         X
+X  ===         X
+X               
+X    oooooo     
+################
+################

@@ -475,6 +475,11 @@ func loopLamps(v view, w *world) []lamp {
 					continue
 				}
 				col := min(max(x/tileCols, 0), def.width-1)
+				// Rooms with doors follow on each other, so their lamps keep
+				// away from the ends, which have to look the same.
+				if l.notes != nil && (col < l.from+10 || col >= l.to-7) {
+					continue
+				}
 				if w.here().tiles[r[0]*def.width+col] != tileAir {
 					continue
 				}

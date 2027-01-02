@@ -1,0 +1,19 @@
+name: Last Watch
+kind: underground
+time: 400
+next: 8-4
+
+map:
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX                             
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX                             
+                                                                                                                                                                                                                    |     
+                        M                                                                                                                                                                                           |     
+                                                                                                                                                  oooooooo                                                          |     
+                                                                                     oo                                                          ==========                                               X         |     
+                  oo                     ooooooo     o                              o  o                                                                                                 o               XX         |     
+             BpB o  o                   =========   o o               B?B?B        o    o                       BmPBB                                                           ?h?     o o             XXX         |     
+                                                   o   o                                  XX                                                    t                                      o   o           XXXX         |     
+                                                                                  XX      XX                                                 XXXXXXXXXX                                               XXXXX         |     
+  @                               a         a a               t   a a       t     XX  a a XX                a          a  t         a     t  XXXXXXXXXX     a a a a        t        t           a    XXXXXX         |     
+####################################################   #########################################    ###########################   ####   ##########################    #################   ###############################
+####################################################   #########################################    ###########################   ####   ##########################    #################   ###############################

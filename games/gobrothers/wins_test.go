@@ -131,7 +131,11 @@ func playWin(t *testing.T, v win) *world {
 	// Rule 3: the ground that a jump lands on was in the view at the jump.
 	jumpView, jumpArea := 0, -1
 	for i, in := range v.actions {
-		for _, e := range w.tick(in) {
+		events := w.tick(in)
+		if w.swimming() {
+			jumpArea = -1 // The jump ended in a pool.
+		}
+		for _, e := range events {
 			switch e.kind {
 			case evJumpSmall, evJumpBig:
 				jumpView, jumpArea = w.scroll+viewTiles*tileSize, w.cur

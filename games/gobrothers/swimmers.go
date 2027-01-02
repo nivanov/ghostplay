@@ -53,14 +53,26 @@ func (w *world) updateJelly(e *enemy) {
 	}
 	e.vx, e.vy = e.dir*jellyPush, -jellyPush
 	a.moveX(&e.body)
-	// It stays below the surface.
-	if e.y-e.h+e.vy < surfaceRow*tileSize {
-		e.vy = min(surfaceRow*tileSize+e.h-e.y, 0)
+	// It stays below the surface, which is lower in a pool.
+	if top := a.def.surfaceOver(e.midX()>>16) * tileSize; e.y-e.h+e.vy < top {
+		e.vy = min(top+e.h-e.y, 0)
 	}
 	a.moveY(&e.body)
 	if e.clock >= jellyPushTicks {
 		e.phase, e.clock = 0, 0
 	}
+}
+
+// surfaceOver returns the row of the water surface in a column.
+func (d *areaDef) surfaceOver(col int) int {
+	if d.kind != kindWater {
+		for _, w := range d.waters {
+			if col >= w.from && col <= w.to {
+				return max(w.row, surfaceRow)
+			}
+		}
+	}
+	return surfaceRow
 }
 
 // updateDart swims straight ahead and up and down by 8 units. One that leaps
@@ -75,6 +87,14 @@ func (w *world) updateDart(e *enemy) {
 		return
 	}
 	e.phase = (e.phase + 1) % dartWaveTicks
+	// A dart in a pool turns at its sides, so that it doesn't fly on through
+	// the air and the walls. In a water level the water has no sides.
+	if a := w.here(); a.def.kind != kindWater {
+		col := (e.midX() + e.dir*(e.w/2+speed)) >> 16
+		if !a.def.waterAt(col, (e.homeY-1)>>16) || a.tileAt(col, (e.homeY-1)>>16).solid() {
+			e.dir = -e.dir
+		}
+	}
 	e.vx = e.dir * speed
 	e.x += e.vx
 	y := e.homeY + dartWave*sine(e.phase*360/dartWaveTicks)/sineOne

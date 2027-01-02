@@ -67,6 +67,7 @@ func drawScene(p *painter, w *world, fx *effects) view {
 		drawPlayer(p, v, w)
 	}
 	drawTiles(p, v, w, th)
+	drawDoors(p, v, w)
 	drawEntrances(p, v, w)
 	if fx != nil {
 		fx.drawBends(p, v, w)
