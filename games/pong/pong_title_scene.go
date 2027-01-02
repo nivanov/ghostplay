@@ -23,6 +23,7 @@ import (
 
 	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
+	"github.com/nivanov/ghostplay/prefabs/particles"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -77,7 +78,7 @@ func newDemo(w, h int) *demo {
 	}
 }
 
-func (d *demo) update(fx *effects) {
+func (d *demo) update(fx *particles.Effects) {
 	speed := float32(1)
 	if d.boosted {
 		speed = boostFactor
@@ -109,11 +110,11 @@ func (d *demo) update(fx *effects) {
 		}
 		d.x = min(max(d.x, 1), xMax)
 		d.dx = -d.dx
-		d.dy = random(0.25, 0.7) * float32(math.Copysign(1, float64(d.dy)))
+		d.dy = gp.RandFloat(0.25, 0.7) * float32(math.Copysign(1, float64(d.dy)))
 		d.boosted = d.aims[i] < 0
 		d.hits[i] = 1
-		d.aims[i] = random(0, 3)
-		if chance(0.3) {
+		d.aims[i] = gp.RandFloat(0, 3)
+		if gp.RandFloat(0, 1) < 0.3 {
 			d.aims[i] = -0.8
 		}
 		hitEffects(fx, d.x+1.5, d.y+1, dir, color, d.boosted)
@@ -128,7 +129,7 @@ func (d *demo) draw(c *gp.Canvas, tick int) {
 	drawBall(c, floor(d.x+0.5), floor(d.y+0.5), d.boosted, tick)
 }
 
-func (d *demo) addLights(m *lightMap) {
+func (d *demo) addLights(m *shaders.LightMap) {
 	ballLight(m, floor(d.x), floor(d.y), d.boosted)
 	paddleLight(m, 0, floor(d.paddles[0]), playerColor, d.hits[0])
 	paddleLight(m, d.w-1, floor(d.paddles[1]), npcColor, d.hits[1])
@@ -142,7 +143,7 @@ type titleScene struct {
 	snd      *audio
 	letters  []*gp.Image
 	logoW    int
-	fx       *effects
+	fx       *particles.Effects
 	demo     *demo // It is nil until the size of the screen is known.
 	age      int   // Frames since the scene was shown.
 	fadeIn   *shaders.FadeInShader
@@ -152,7 +153,7 @@ type titleScene struct {
 func newTitleScene(snd *audio) *titleScene {
 	s := &titleScene{
 		snd: snd,
-		fx:  newEffects(),
+		fx:  particles.NewEffects(),
 		fadeIn: shaders.NewFadeInShader(gp.DurationShaderOptions{
 			EntireFrame: true,
 			Duration:    time.Second,
@@ -171,19 +172,19 @@ func newTitleScene(snd *audio) *titleScene {
 		s.logoW += img.Width() + 1
 	}
 	s.logoW--
-	light := &lightShader{fx: s.fx, ambient: rgb{0.7, 0.7, 0.76}, lamps: func(m *lightMap) { s.demo.addLights(m) }}
+	look := lookShaders(s.fx, shaders.RGB{R: 0.7, G: 0.7, B: 0.76}, func(m *shaders.LightMap) { s.demo.addLights(m) })
 	s.objs = []gp.SceneObject{
 		gp.NewUpdateSprite(s.update),
 		gp.NewCanvasSprite("screen", s.draw, nil),
-		s.fx.newSprite(),
-		gp.NewOffScreenSprite("", []gp.Shader{light, &waveShader{fx: s.fx}, s.fadeIn, s.slideOut}),
+		s.fx.NewSprite("particles"),
+		gp.NewOffScreenSprite("", append(look, s.fadeIn, s.slideOut)),
 		newQuitSprite(),
 		gp.NewKeySprite(func(gp.SceneObjectContext) { s.toggleAudio() }, gp.KeyCtrlA),
 		gp.NewKeySprite(func(ctx gp.SceneObjectContext) {
 			if !s.slideOut.IsActive() {
 				s.slideOut.Start()
 				c := ctx.Canvas()
-				s.fx.wave(float32(c.Width())/2, float32(c.Height())/2, 90, toRGB(lineColor), 3, 16)
+				s.fx.Wave(float32(c.Width())/2, float32(c.Height())/2, 90, shaders.ToRGB(lineColor), 3, 16)
 			}
 		}, gp.KeyEnter),
 	}
@@ -199,7 +200,7 @@ func (s *titleScene) logoRect(c *gp.Canvas) gp.Rect {
 func (s *titleScene) update(ctx gp.SceneObjectContext) {
 	c := ctx.Canvas()
 	s.age++
-	s.fx.update()
+	s.fx.Update()
 	if s.demo == nil || s.demo.w != c.Width() || s.demo.h != c.Height() {
 		s.demo = newDemo(c.Width(), c.Height())
 	}
@@ -210,11 +211,11 @@ func (s *titleScene) update(ctx gp.SceneObjectContext) {
 		if s.age == i*dropDelay+dropTime/2 { // The letter lands for the first time.
 			cx, cy := float32(x)+float32(img.Width())/2, float32(r.YMax()+1)
 			fx := s.fx
-			fx.shake = 4
-			fx.flash(cx, cy, 24, toRGB(playerColor).scale(0.8), 8)
-			fx.burst(16, 0.35, particle{
-				x: cx, y: cy, gravity: 0.01, drag: 0.05, life: 20, chars: "*+*+.",
-				colors: []gp.Color{white, playerColor, mix(playerColor, nightColor, 0.7)}, z: fxZ,
+			fx.Shake(4)
+			fx.Flash(cx, cy, 24, shaders.ToRGB(playerColor).Scale(0.8), 8)
+			fx.Burst(16, 0.35, particles.Particle{
+				X: cx, Y: cy, Gravity: 0.01, Drag: 0.05, Life: 20, Chars: "*+*+.",
+				Colors: []gp.Color{white, playerColor, shaders.Mix(playerColor, nightColor, 0.7)}, Z: fxZ,
 			})
 		}
 		x += img.Width() + 1
@@ -223,13 +224,13 @@ func (s *titleScene) update(ctx gp.SceneObjectContext) {
 
 func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 	c := ctx.Canvas()
-	s.demo.draw(c, s.fx.tick)
+	s.demo.draw(c, s.fx.Tick())
 	r := s.logoRect(c)
 	s.drawLogo(c, r)
 	y0 := r.YMax() + 2
 	panel := gp.NewRect((c.Width()-titlePanelW)/2, y0, gp.MustDim(titlePanelW, titleH-r.Height()-1))
 	for x, y := range panel.Intersect(c.Rect()).Points() { // The game is dark behind the text.
-		bg := mix(bgOf(c.ZPixel(x, y).Px).color(), dialogColor, 0.8)
+		bg := shaders.Mix(shaders.BgOf(c.ZPixel(x, y).Px).Color(), dialogColor, 0.8)
 		c.DrawPixel(gp.NewPixelBg(' ', bg, bg), x, y, hudZ)
 	}
 	for i, line := range titleLines {
@@ -245,7 +246,7 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 			continue
 		}
 		drawKeys(line, func(j int, ch rune, fg gp.Color) {
-			c.DrawPixel(gp.NewPixel(ch, toRGB(fg).scale(brightness).color()), panel.X+10+j, y0+i, hudZ)
+			c.DrawPixel(gp.NewPixel(ch, shaders.ToRGB(fg).Scale(brightness).Color()), panel.X+10+j, y0+i, hudZ)
 		})
 	}
 	prompt := "Press [ENTER] to start"
@@ -268,12 +269,12 @@ func (s *titleScene) drawLogo(c *gp.Canvas, r gp.Rect) {
 				continue
 			}
 			pos := float32(x0+x-r.X) / float32(s.logoW)
-			fg := mix(gradient(logoColors, pos), white, 0.3*(1-float32(y)/float32(img.Height()-1)))
+			fg := shaders.Mix(shaders.Gradient(logoColors, pos), white, 0.3*(1-float32(y)/float32(img.Height()-1)))
 			if px.Char != '█' {
-				fg = mix(fg, nightColor, 0.55)
+				fg = shaders.Mix(fg, nightColor, 0.55)
 			}
 			if pos := (s.age*3 - (x0 + x - r.X) - 2*y) % 260; pos >= 0 && pos < 7 {
-				fg = mix(fg, white, 0.8)
+				fg = shaders.Mix(fg, white, 0.8)
 			}
 			c.DrawPixel(gp.NewPixel(px.Char, fg), x0+x, r.Y+y-dy, logoZ)
 		}
@@ -295,7 +296,7 @@ func bounce(t float32) float32 {
 
 func (s *titleScene) OnActivate() {
 	s.age = 0
-	s.fx.clear()
+	s.fx.Clear()
 	s.fadeIn.Start()
 	if s.snd.on {
 		s.startMusic()

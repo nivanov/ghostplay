@@ -20,6 +20,7 @@ package main
 import (
 	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/games/snake/palette"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -60,18 +61,20 @@ var (
 	lampColor   = hex(0xffd76a)
 	leafColor   = hex(0x6fe06a)
 	tongueColor = hex(0xff3b4e)
-	dialogColor = mix(hex(0x0a0c1e), palette.C5, 0.1)
-	borderColor = mix(hex(0x141428), vivid(palette.C1), 0.35)
+	dialogColor = shaders.Mix(hex(0x0a0c1e), palette.C5, 0.1)
+	borderColor = shaders.Mix(hex(0x141428), vivid(palette.C1), 0.35)
 
 	fireColors = []gp.Color{white, hex(0xffe08a), hex(0xff9a2e), hex(0xe0401a), hex(0x5a1410)}
 
 	// The palette is picked at random, and some of its colors are too dark for the things in the field.
 	yamColor   = vivid(palette.C1)
-	headColor  = mix(vivid(palette.C4), white, 0.25)
+	headColor  = shaders.Mix(vivid(palette.C4), white, 0.25)
 	bodyColors = []gp.Color{vivid(palette.C4), vivid(palette.C3), vivid(palette.C2)}
-	logoColors = []gp.Color{mix(vivid(palette.C4), white, 0.35), vivid(palette.C1), vivid(palette.C2)}
+	logoColors = []gp.Color{shaders.Mix(vivid(palette.C4), white, 0.35), vivid(palette.C1), vivid(palette.C2)}
 	yelpColors = []gp.Color{vivid(palette.C1), vivid(palette.C2), vivid(palette.C4), vivid(palette.C5)}
 )
+
+func hex(rgb int) gp.Color { return gp.ColorFromRGB(rgb) }
 
 // vivid returns a bright and saturated version of a color.
 func vivid(c gp.Color) gp.Color {

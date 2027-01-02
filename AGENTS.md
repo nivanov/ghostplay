@@ -24,7 +24,7 @@ go doc github.com/nivanov/ghostplay Canvas.DrawImage           # One symbol.
 go doc github.com/nivanov/ghostplay/prefabs/shaders            # One package.
 ```
 
-`games/*` are `main` packages and can't be imported. Copy what you need from them.
+`games/*` are `main` packages and can't be imported. Look in `prefabs` first, and copy from a game only what isn't there.
 
 ## Where things are
 
@@ -33,7 +33,7 @@ go doc github.com/nivanov/ghostplay/prefabs/shaders            # One package.
 | `*.go` in the root | The engine, one flat package. The file name is the type name: `Canvas` is in `canvas.go`. |
 | `engine.go`, `game_loop.go` | `Engine`, and the exact order of a frame |
 | `scene_object.go`, `scene_object_context.go` | The two interfaces that you use most |
-| `prefabs/shaders`, `prefabs/scenes`, `prefabs/particles` | Ready-made effects, logo scenes, confetti |
+| `prefabs/shaders`, `prefabs/scenes`, `prefabs/particles` | Light, shock waves, fades and other shaders, logo scenes, particle effects, confetti |
 | `prefabs/fonts` | 277 FIGlet fonts for titles. They add about 3 MB to the program. |
 | `prefabs/images`, `prefabs/images/ani`, `prefabs/videos` | Ready-made art |
 | `examples/*` | One small program for each feature |
@@ -501,14 +501,17 @@ func (s *dimShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 }
 ```
 
-- If a shader moves pixels, read all of them before you write the first one. See `waveShader` in `games/godash/light.go`.
+- If a shader moves pixels, read all of them before you write the first one. See `prefabs/shaders/wave_shader.go`.
 - `NewFadeOutShader` and the fades and slides in `prefabs/shaders` have a `Duration` and an `OnFinish`. Use `OnFinish` to switch the scene. They do nothing until `Start()`, or from the first frame with `AutoStart: true`. The background pixel needs a background color.
 - After a fade-out the original colors are back. Switch the scene or hide the object in `OnFinish`.
-- Light: a light map with one RGB value for each character, and round lights that are added to it. Multiply the colors on the canvas with it.
+- Light: `shaders.NewLightShader` multiplies the colors on the canvas with a `LightMap`, which has one `RGB` value for each character. Add round lights to it in the `Lights` function.
+- `shaders.NewIrisShader` opens or closes the picture in a circle.
 
 ## Effects
 
-The pattern in the large games is one `effects` type. It is a `ParticleEmitter` with a queue, and also has lists of flashes, waves and a counter for shaking. Copy `games/godash/effects.go`, and from `light.go` the types `rgb`, `lightMap` and `waveShader` with the small math functions. `caveShader` and `caveLight` are specific to GoDash, and show how to use them.
+Use `particles.NewEffects()` in `prefabs/particles`. It has particles, bursts, fireworks, flashes, shock waves and shaking. `shaders.NewLightShader` shows its flashes, and `shaders.NewWaveShader` shows its waves and shaking. The doc comment of `Effects` has a complete sample, and `games/snake/look.go` and `games/pong/look.go` connect the parts in a game.
+
+The other games have older copies of this code in `effects.go` and `light.go`. Don't copy those. Read them only for what the prefabs don't have, such as `caveShader` in `games/godash/light.go`, which lights a cave that scrolls.
 
 - An emitter with `BaseParticleEmitter` is paused until `Resume()`.
 - For points that fly up, add a `NewBubbleSprite` with `ctx.AddObject`. It deletes itself.
@@ -555,7 +558,7 @@ If the session ends at once, the program has failed. Start it as `'/tmp/mygame; 
 
 ## Speed
 
-- Each changed character is sent to the terminal. Change lights at most 10 to 15 times per second, and round colors to 64 steps per channel. Otherwise a slight flicker redraws the whole screen. See `rgb.color` in `games/godash/light.go`.
+- Each changed character is sent to the terminal. Change lights at most 10 to 15 times per second, and round colors to 64 steps per channel. Otherwise a slight flicker redraws the whole screen. `shaders.RGB.Color` and `shaders.Mix` do this.
 - Draw and shade only inside `ctx.CameraFrame()`.
 - `Image.Skin`, `HorFlip` and `VerFlip` calculate each pixel again on each frame. Add `.Copy()` to keep the result.
 - Render titles with FIGlet fonts once, not on each frame.
@@ -608,12 +611,12 @@ Paths are below `games/`.
 | Floor in perspective, mirror ball, reflections | `macarena/club.go` |
 | Smooth movement between cells | `offset` in `godash/cave_sprite.go` |
 | Art with 2 colored dots per character (`▀` and `▄`) | `bombergo/art.go` |
-| Textures and ragged edges from noise | `fray` in `godash/cave_sprite.go`, `hash` and `noise` in `godash/light.go` |
-| Round lights | `godash/light.go`, or the shorter `snake/light.go` |
+| Textures and ragged edges from noise | `fray` in `godash/cave_sprite.go`, with `shaders.Hash` and `shaders.Noise` |
+| Round lights | `snake/look.go`, with `shaders.LightShader` |
 | Lights with shadows | `deepgo/shadow.go`, `bombergo/light.go` |
 | Movement while a key is held | `../examples/heldkeys/main.go`. With a fallback, steady fire and tests: `squallgo/control.go` |
 | Fire as a heat field | `bombergo/fire.go` |
-| Shaking, shock waves, closing circle | `waveShader` and `irisShader` in `godash/light.go` |
+| Shaking, shock waves, closing circle | `shaders.WaveShader` and `shaders.IrisShader` in `../prefabs/shaders` |
 | Slow motion and short stops | `tickClock` in `deepgo/play_scene.go`, `runTicks` in `bombergo/arena_view.go` |
 | Outlines of everything (x-ray) | `Canvas.Sobel` in the engine, used in `godash/light.go` |
 | Arrow to something outside of the view | `arrowTo` in `deepgo/hud.go` |

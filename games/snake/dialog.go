@@ -21,6 +21,7 @@ import (
 	"strings"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -101,7 +102,7 @@ func (d *dialogSprite) Render(ctx gp.SceneObjectContext) {
 				pos = 2*w + 2*h + 2*(h-dy)
 			}
 			behind := (start - pos + 2*length) % (length / 2) // The lights are on opposite sides.
-			px = px.WithBg(mix(borderColor, lampColor, 1-float32(behind)/26))
+			px = px.WithBg(shaders.Mix(borderColor, lampColor, 1-float32(behind)/26))
 		}
 		c.DrawPixel(px, x0+dx, y0+dy, dialogZ)
 	}
@@ -148,6 +149,6 @@ func drawKeys(text string, draw func(i int, ch rune, fg gp.Color)) {
 func drawCentered(c *gp.Canvas, text string, y int, brightness float32) {
 	x0 := (c.Width() - len([]rune(text))) / 2
 	drawKeys(text, func(i int, ch rune, fg gp.Color) {
-		c.DrawPixel(gp.NewPixel(ch, toRGB(fg).scale(brightness).color()), x0+i, y, hudZ)
+		c.DrawPixel(gp.NewPixel(ch, shaders.ToRGB(fg).Scale(brightness).Color()), x0+i, y, hudZ)
 	})
 }

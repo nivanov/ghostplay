@@ -19,6 +19,8 @@ package main
 
 import (
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/particles"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -40,9 +42,9 @@ const (
 )
 
 var (
-	floorColor = mix(nightColor, npcColor, 0.045)
-	gridColor  = mix(hex(0x181c34), lineColor, 0.12)
-	courtLine  = mix(hex(0x1c2040), lineColor, 0.45)
+	floorColor = shaders.Mix(nightColor, npcColor, 0.045)
+	gridColor  = shaders.Mix(hex(0x181c34), lineColor, 0.12)
+	courtLine  = shaders.Mix(hex(0x1c2040), lineColor, 0.45)
 )
 
 // drawCourt draws the floor, the walls at the top and at the bottom, and the net.
@@ -50,27 +52,27 @@ func drawCourt(c *gp.Canvas, tick int) {
 	w, h := c.Width(), c.Height()
 	circle := float32(min(w/2, h)) * 0.55 // The radius of the circle in the middle, in columns.
 	for x, y := range c.Rect().Points() {
-		side := mix(playerColor, npcColor, float32(x)/float32(w-1))
+		side := shaders.Mix(playerColor, npcColor, float32(x)/float32(w-1))
 		edge := max(float32(w/2-x), float32(x-w/2)) / float32(w/2)
-		bg := mix(floorColor, side, 0.11*edge*edge)
+		bg := shaders.Mix(floorColor, side, 0.11*edge*edge)
 		px := gp.NewPixelBg(' ', gridColor, bg)
 		dx, dy := float32(x-w/2), (float32(y)+0.5-float32(h)/2)*2
 		if d := sqrt(dx*dx+dy*dy) - circle; d > -0.7 && d < 0.7 {
-			px = gp.NewPixelBg('.', courtLine, mix(bg, courtLine, 0.16))
+			px = gp.NewPixelBg('.', courtLine, shaders.Mix(bg, courtLine, 0.16))
 		} else if x%6 == 3 && y%3 == 1 {
 			px = gp.NewPixelBg('.', gridColor, bg)
 		}
 		switch y {
 		case 0:
-			px = gp.NewPixelBg('▀', mix(courtLine, side, 0.6), bg)
+			px = gp.NewPixelBg('▀', shaders.Mix(courtLine, side, 0.6), bg)
 		case h - 1:
-			px = gp.NewPixelBg('▄', mix(courtLine, side, 0.6), bg)
+			px = gp.NewPixelBg('▄', shaders.Mix(courtLine, side, 0.6), bg)
 		}
 		c.DrawPixel(px, x, y, courtZ)
 	}
 	for y := 1; y < h-1; y++ { // The dashes of the net move slowly.
 		if (y+tick/6)%4 < 2 {
-			c.DrawPixel(gp.NewPixel('█', mix(courtLine, lineColor, 0.35)), w/2, y, courtZ)
+			c.DrawPixel(gp.NewPixel('█', shaders.Mix(courtLine, lineColor, 0.35)), w/2, y, courtZ)
 		}
 	}
 }
@@ -79,11 +81,11 @@ func drawCourt(c *gp.Canvas, tick int) {
 // much it still shines from the last hit, from 0 to 1.
 func drawPaddle(c *gp.Canvas, x, y int, color gp.Color, hit float32) {
 	for dy := range paddleH {
-		cl := mix(color, white, 0.25-0.1*float32(dy))
+		cl := shaders.Mix(color, white, 0.25-0.1*float32(dy))
 		if dy == 0 || dy == paddleH-1 {
-			cl = mix(color, fireColors[2], 0.65)
+			cl = shaders.Mix(color, fireColors[2], 0.65)
 		}
-		cl = mix(cl, white, hit)
+		cl = shaders.Mix(cl, white, hit)
 		c.DrawPixel(gp.NewPixelBg(' ', cl, cl), x, y+dy, paddleZ)
 	}
 }
@@ -121,7 +123,7 @@ func (t *trail) draw(c *gp.Canvas, isBoosted bool) {
 			x, y := a.x+(b.x-a.x)*float32(j)/steps, a.y+(b.y-a.y)*float32(j)/steps
 			color := ballColor
 			if isBoosted {
-				color = gradient(fireColors[1:], 1.1*(1-part))
+				color = shaders.Gradient(fireColors[1:], 1.1*(1-part))
 			}
 			half := part * 1.1          // In rows.
 			for dy := range ballH * 2 { // Half rows.
@@ -148,9 +150,9 @@ func drawHalf(c *gp.Canvas, x, y int, color gp.Color, part float32) {
 		top = zpx.Px.Fg
 	}
 	if y%2 == 0 {
-		top = mix(top, color, part)
+		top = shaders.Mix(top, color, part)
 	} else {
-		bottom = mix(bottom, color, part)
+		bottom = shaders.Mix(bottom, color, part)
 	}
 	c.DrawPixel(gp.NewPixelBg('▀', top, bottom), x, y/2, trailZ)
 }
@@ -161,7 +163,7 @@ func drawBall(c *gp.Canvas, x, y int, isBoosted bool, tick int) {
 	if isBoosted {
 		color = fireColors[1+tick/2%2]
 	}
-	light, dark := mix(color, white, 0.6), mix(color, gp.ColorBlack, 0.25)
+	light, dark := shaders.Mix(color, white, 0.6), shaders.Mix(color, gp.ColorBlack, 0.25)
 	for i, px := range []gp.Pixel{
 		gp.NewPixel('▄', light), gp.NewPixelBg('▀', light, color), gp.NewPixel('▄', color),
 		gp.NewPixel('▀', color), gp.NewPixelBg('▀', color, dark), gp.NewPixel('▀', dark),
@@ -171,61 +173,61 @@ func drawBall(c *gp.Canvas, x, y int, isBoosted bool, tick int) {
 }
 
 // ballLight adds the light of the ball at x, y.
-func ballLight(m *lightMap, x, y int, isBoosted bool) {
-	light, radius := toRGB(ballColor).scale(0.9), float32(22)
+func ballLight(m *shaders.LightMap, x, y int, isBoosted bool) {
+	light, radius := shaders.ToRGB(ballColor).Scale(0.9), float32(22)
 	if isBoosted {
-		light, radius = toRGB(fireColors[2]).scale(1.3), 32
+		light, radius = shaders.ToRGB(fireColors[2]).Scale(1.3), 32
 	}
-	m.add(float32(x)+ballW/2.0, float32(y)+ballH/2.0, radius, light)
+	m.Add(float32(x)+ballW/2.0, float32(y)+ballH/2.0, radius, light)
 }
 
 // paddleLight adds the light of a paddle.
-func paddleLight(m *lightMap, x, y int, color gp.Color, hit float32) {
-	m.add(float32(x)+0.5, float32(y)+paddleH/2.0, 16+10*hit, toRGB(color).scale(0.5+1.2*hit))
+func paddleLight(m *shaders.LightMap, x, y int, color gp.Color, hit float32) {
+	m.Add(float32(x)+0.5, float32(y)+paddleH/2.0, 16+10*hit, shaders.ToRGB(color).Scale(0.5+1.2*hit))
 }
 
 // boostEffects are the flames that a boosted ball loses.
-func boostEffects(fx *effects, x, y int) {
+func boostEffects(fx *particles.Effects, x, y int) {
 	for range 2 {
-		fx.add(particle{
-			x: float32(x) + random(0, ballW), y: float32(y) + random(0, ballH), vx: random(-0.2, 0.2), vy: random(-0.15, 0.05),
-			gravity: -0.008, life: int(random(8, 18)), chars: "@*+.", colors: fireColors[1:], z: fxZ,
+		fx.Add(particles.Particle{
+			X: float32(x) + gp.RandFloat(0, ballW), Y: float32(y) + gp.RandFloat(0, ballH), VX: gp.RandFloat(-0.2, 0.2), VY: gp.RandFloat(-0.15, 0.05),
+			Gravity: -0.008, Life: int(gp.RandFloat(8, 18)), Chars: "@*+.", Colors: fireColors[1:], Z: fxZ,
 		})
 	}
 }
 
 // hitEffects shows that the ball at x, y bounces off a paddle. dir is 1 if it flies to the right then.
-func hitEffects(fx *effects, x, y, dir float32, color gp.Color, isBoosted bool) {
-	colors := []gp.Color{white, color, color, mix(color, nightColor, 0.7)}
+func hitEffects(fx *particles.Effects, x, y, dir float32, color gp.Color, isBoosted bool) {
+	colors := []gp.Color{white, color, color, shaders.Mix(color, nightColor, 0.7)}
 	n, push, radius := 14, float32(0.8), float32(20)
 	if isBoosted {
 		colors, n, push, radius = fireColors, 34, 2, 38
-		fx.shake = max(fx.shake, 6)
+		fx.Shake(6)
 	}
-	light := toRGB(colors[2])
-	fx.flash(x, y, radius*1.2, light, 10)
-	fx.wave(x, y, radius, light.scale(0.8), push, 14)
-	fx.burst(n, 0.35, particle{
-		x: x, y: y, vx: 0.5 * dir, gravity: 0.015, drag: 0.05, life: 22, chars: "*+*+.", colors: colors, z: fxZ,
+	light := shaders.ToRGB(colors[2])
+	fx.Flash(x, y, radius*1.2, light, 10)
+	fx.Wave(x, y, radius, light.Scale(0.8), push, 14)
+	fx.Burst(n, 0.35, particles.Particle{
+		X: x, Y: y, VX: 0.5 * dir, Gravity: 0.015, Drag: 0.05, Life: 22, Chars: "*+*+.", Colors: colors, Z: fxZ,
 	})
 }
 
 // wallEffects shows that the ball at x, y bounces off a wall. dir is 1 if it flies down then.
-func wallEffects(fx *effects, x, y, dir float32) {
-	fx.flash(x, y, 16, toRGB(lineColor).scale(0.7), 8)
-	fx.burst(8, 0.25, particle{
-		x: x, y: y, vy: 0.2 * dir, drag: 0.05, life: 16, chars: "+*+.",
-		colors: []gp.Color{white, lineColor, mix(lineColor, nightColor, 0.7)}, z: fxZ,
+func wallEffects(fx *particles.Effects, x, y, dir float32) {
+	fx.Flash(x, y, 16, shaders.ToRGB(lineColor).Scale(0.7), 8)
+	fx.Burst(8, 0.25, particles.Particle{
+		X: x, Y: y, VY: 0.2 * dir, Drag: 0.05, Life: 16, Chars: "+*+.",
+		Colors: []gp.Color{white, lineColor, shaders.Mix(lineColor, nightColor, 0.7)}, Z: fxZ,
 	})
 }
 
 // missEffects shows that the ball is out at x, y. color is the one of the player who gets the point.
-func missEffects(fx *effects, x, y float32, color gp.Color) {
-	fx.shake = 10
-	fx.flash(x, y, 60, toRGB(color).scale(1.5), 18)
-	fx.wave(x, y, 70, toRGB(color), 2.5, 22)
-	fx.burst(60, 0.9, particle{
-		x: x, y: y, gravity: 0.02, drag: 0.04, life: 36, chars: "#@**++..",
-		colors: []gp.Color{white, ballColor, color, mix(color, nightColor, 0.7)}, z: fxZ,
+func missEffects(fx *particles.Effects, x, y float32, color gp.Color) {
+	fx.Shake(10)
+	fx.Flash(x, y, 60, shaders.ToRGB(color).Scale(1.5), 18)
+	fx.Wave(x, y, 70, shaders.ToRGB(color), 2.5, 22)
+	fx.Burst(60, 0.9, particles.Particle{
+		X: x, Y: y, Gravity: 0.02, Drag: 0.04, Life: 36, Chars: "#@**++..",
+		Colors: []gp.Color{white, ballColor, color, shaders.Mix(color, nightColor, 0.7)}, Z: fxZ,
 	})
 }

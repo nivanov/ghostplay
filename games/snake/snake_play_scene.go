@@ -26,6 +26,7 @@ import (
 
 	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
+	"github.com/nivanov/ghostplay/prefabs/particles"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -83,7 +84,7 @@ type playScene struct {
 
 	snake   *snake
 	yam     *yamSprite
-	fx      *effects
+	fx      *particles.Effects
 	garden  *garden
 	scoreH  int // Rows of the status line.
 	digits  *gp.Image
@@ -99,7 +100,7 @@ func newPlayScene(dim gp.Dim, snd *audio) *playScene {
 	s := &playScene{
 		snd:    snd,
 		yam:    newYam(),
-		fx:     newEffects(),
+		fx:     particles.NewEffects(),
 		digits: scoreImage(0),
 		won:    newDialog(nil),
 		lost:   newDialog(nil),
@@ -118,7 +119,7 @@ func newPlayScene(dim gp.Dim, snd *audio) *playScene {
 	s.snake = newSnake(s, dim, field)
 	s.garden = newGarden(field)
 	s.dropYam()
-	light := &lightShader{fx: s.fx, ambient: rgb{0.8, 0.8, 0.86}, lamps: s.addLights}
+	look := lookShaders(s.fx, shaders.RGB{R: 0.8, G: 0.8, B: 0.86}, s.addLights)
 
 	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
@@ -127,7 +128,7 @@ func newPlayScene(dim gp.Dim, snd *audio) *playScene {
 		AutoStart:   true,
 	})
 	s.objs = []gp.SceneObject{
-		gp.NewOffScreenSprite("", []gp.Shader{light, &waveShader{fx: s.fx}, fadeIn, s.fadeOut}),
+		gp.NewOffScreenSprite("", append(look, fadeIn, s.fadeOut)),
 		newQuitSprite(),
 		gp.NewKeySprite(func(gp.SceneObjectContext) { s.toggleAudio() }, gp.KeyCtrlA),
 		gp.NewCanvasSprite("field", func(ctx gp.SceneObjectContext) { s.garden.draw(ctx.Canvas()) }, nil),
@@ -137,7 +138,7 @@ func newPlayScene(dim gp.Dim, snd *audio) *playScene {
 		s.yam,
 		gp.NewCanvasSprite("yelp", func(ctx gp.SceneObjectContext) { s.yelp.draw(ctx.Canvas()) }, nil),
 		gp.NewUpdateSprite(s.animate),
-		s.fx.newSprite(),
+		s.fx.NewSprite("particles"),
 		s.won,
 		s.lost,
 	}
@@ -168,7 +169,7 @@ func (s *playScene) drawBorder(ctx gp.SceneObjectContext) {
 	c := ctx.Canvas()
 	w, h := c.Width(), c.Height()-s.scoreH
 	length := 2 * (w + 2*h) // In columns, like all distances here.
-	start := s.fx.tick / 2 * 3 % length
+	start := s.fx.Tick() / 2 * 3 % length
 	head := s.snake.cells[0]
 	for x, y := range gp.NewRect(0, s.scoreH, gp.MustDim(w, h)).Points() {
 		dy := y - s.scoreH
@@ -185,12 +186,12 @@ func (s *playScene) drawBorder(ctx gp.SceneObjectContext) {
 		default:
 			continue
 		}
-		color := mix(borderColor, gp.ColorBlack, 0.25*float32((x/4+dy)%2))
+		color := shaders.Mix(borderColor, gp.ColorBlack, 0.25*float32((x/4+dy)%2))
 		behind := (start - pos + 2*length) % (length / 2) // The lights are on opposite sides.
-		color = mix(color, yamColor, 0.9-float32(behind)/40)
+		color = shaders.Mix(color, yamColor, 0.9-float32(behind)/40)
 		dist := max(float32(x-head.X*2), float32(head.X*2-x)) + 2*max(float32(y-head.Y), float32(head.Y-y))
-		color = mix(color, tongueColor, 1-dist/12)
-		c.DrawPixel(gp.NewPixelBg('▀', mix(color, white, 0.22), color), x, y, borderZ)
+		color = shaders.Mix(color, tongueColor, 1-dist/12)
+		c.DrawPixel(gp.NewPixelBg('▀', shaders.Mix(color, white, 0.22), color), x, y, borderZ)
 	}
 }
 
@@ -199,13 +200,13 @@ func (s *playScene) drawHUD(ctx gp.SceneObjectContext) {
 	c := ctx.Canvas()
 	w := c.Width()
 	for x, y := range gp.NewRect(0, 0, gp.MustDim(w, s.scoreH)).Points() {
-		bg := mix(mix(dialogColor, bodyColors[1], 0.16), dialogColor, float32(y)/float32(s.scoreH))
+		bg := shaders.Mix(shaders.Mix(dialogColor, bodyColors[1], 0.16), dialogColor, float32(y)/float32(s.scoreH))
 		c.DrawPixel(gp.NewPixelBg(' ', bg, bg), x, y, hudZ)
 	}
 	x0 := (w - s.digits.Width()) / 2
 	for x, y := range s.digits.Rect().Points() {
 		if px := s.digits.Pixel(x, y); !px.IsXRay() && px.Char != ' ' {
-			fg := mix(gradient(logoColors, float32(y)/float32(s.scoreH)), white, float32(s.pop)/popTime)
+			fg := shaders.Mix(shaders.Gradient(logoColors, float32(y)/float32(s.scoreH)), white, float32(s.pop)/popTime)
 			c.DrawPixel(gp.NewPixel(px.Char, fg), x0+x, y, hudZ)
 		}
 	}
@@ -221,15 +222,15 @@ func (s *playScene) drawHUD(ctx gp.SceneObjectContext) {
 	text(goal, textColor, right+barW-len(goal), 1)
 	part := float32(s.score) / winScore * barW
 	for i := range barW {
-		color := mix(dialogColor, white, 0.14)
+		color := shaders.Mix(dialogColor, white, 0.14)
 		if float32(i) < part {
-			color = gradient(logoColors[1:], float32(i)/barW)
-			if (s.fx.tick/2-i)%30 == 0 {
-				color = mix(color, white, 0.6)
+			color = shaders.Gradient(logoColors[1:], float32(i)/barW)
+			if (s.fx.Tick()/2-i)%30 == 0 {
+				color = shaders.Mix(color, white, 0.6)
 			}
 		}
 		c.DrawPixel(gp.NewPixel('▄', color), right+i, 2, hudZ)
-		c.DrawPixel(gp.NewPixel('▀', mix(color, gp.ColorBlack, 0.25)), right+i, 3, hudZ)
+		c.DrawPixel(gp.NewPixel('▀', shaders.Mix(color, gp.ColorBlack, 0.25)), right+i, 3, hudZ)
 	}
 }
 
@@ -276,13 +277,13 @@ func (y *yelp) draw(c *gp.Canvas) {
 			continue
 		}
 		bg, _ := c.ZPixel(x, y).Px.Bg()
-		c.DrawPixel(px.WithFg(mix(mix(px.Fg, white, 1-4*part), bg, part*part)), x, y, fxZ)
+		c.DrawPixel(px.WithFg(shaders.Mix(shaders.Mix(px.Fg, white, 1-4*part), bg, part*part)), x, y, fxZ)
 	}
 }
 
 // animate moves everything that is only there to be looked at.
 func (s *playScene) animate(gp.SceneObjectContext) {
-	s.fx.update()
+	s.fx.Update()
 	s.yam.tick++
 	s.yelp.update()
 	s.pop = max(s.pop-1, 0)
@@ -297,7 +298,7 @@ func (s *playScene) animate(gp.SceneObjectContext) {
 	if !sn.dead {
 		if s.endAge%16 == 1 {
 			f := sn.field
-			s.fx.firework(random(float32(f.X+4), float32(f.XMax()-4)), float32(f.YMax()))
+			s.fx.Firework(gp.RandFloat(float32(f.X+4), float32(f.XMax()-4)), float32(f.YMax()), fireColors[1:4], fxZ)
 		}
 		if s.endAge == wonDelay {
 			s.won.show()
@@ -306,15 +307,15 @@ func (s *playScene) animate(gp.SceneObjectContext) {
 	}
 	n := len(sn.cells)
 	for target := (s.endAge - burnTime) * n / explodeTime; sn.gone < min(target, n); sn.gone++ {
-		explodeCell(s.fx, sn.cells[sn.gone], gradient(bodyColors, float32(sn.gone)/float32(n)))
-		s.fx.shake = max(s.fx.shake, 2)
+		explodeCell(s.fx, sn.cells[sn.gone], shaders.Gradient(bodyColors, float32(sn.gone)/float32(n)))
+		s.fx.Shake(2)
 	}
 	if s.endAge == lostDelay {
 		s.lost.show()
 	}
 }
 
-func (s *playScene) addLights(m *lightMap) {
+func (s *playScene) addLights(m *shaders.LightMap) {
 	if s.snake.gone == 0 {
 		headLight(m, s.snake.cells[0])
 	}
@@ -364,7 +365,7 @@ func (s *playScene) eatYam() bool {
 	s.snake.yams = append(s.snake.yams, 0)
 	eatEffects(s.fx, s.yam.X(), s.yam.Y())
 	if s.score%10 == 0 {
-		s.fx.firework(float32(s.yam.X()), float32(s.yam.Y()))
+		s.fx.Firework(float32(s.yam.X()), float32(s.yam.Y()), fireColors[1:4], fxZ)
 	}
 	if s.snd.on {
 		s.snd.yam.Replay(0)
@@ -445,9 +446,9 @@ func (s *snake) Update(ctx gp.SceneObjectContext) {
 		sc.lost.img = endImage("YOU LOST", tongueColor, sc.score, len(s.cells))
 		sc.endRound(sc.snd.lost)
 		x, y := float32(s.cells[0].X*2)+1, float32(s.cells[0].Y)+0.5
-		sc.fx.shake = 12
-		sc.fx.flash(x, y, 50, toRGB(tongueColor).scale(1.4), 16)
-		sc.fx.wave(x, y, 60, toRGB(tongueColor), 2, 20)
+		sc.fx.Shake(12)
+		sc.fx.Flash(x, y, 50, shaders.ToRGB(tongueColor).Scale(1.4), 16)
+		sc.fx.Wave(x, y, 60, shaders.ToRGB(tongueColor), 2, 20)
 	default:
 		s.move()
 		s.turn(ctx)
@@ -513,7 +514,7 @@ func (s *snake) turn(ctx gp.SceneObjectContext) {
 
 // Render implements [gp.SceneObject].
 func (s *snake) Render(ctx gp.SceneObjectContext) {
-	look := snakeLook{tick: s.scene.fx.tick, yams: s.yams, isDead: s.dead, gone: s.gone, isParty: s.scene.over && !s.dead}
+	look := snakeLook{tick: s.scene.fx.Tick(), yams: s.yams, isDead: s.dead, gone: s.gone, isParty: s.scene.over && !s.dead}
 	switch {
 	case s.dx > 0:
 		look.dir.X = 1
