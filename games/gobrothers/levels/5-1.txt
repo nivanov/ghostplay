@@ -1,0 +1,22 @@
+name: Under the Ice
+kind: water
+time: 400
+next: 5-2
+current: 68 3
+current: 112 5
+current: 143 4
+
+map:
+IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII
+                     IIIII                          IIIIIIIIIIIIIIIII           II                               III       II                               IIIIIIIIIIIII               
+                     IIIII               oooo       IIIIIIIIIIIIIIIII    oo     II                     o         III       II                     D         IIIIIIIIIIIII          |    
+                     IIIII                          IIIIIIIIIIIIIIIII           II   d ooj                       III       II    P          D  j        j   IIIIIIIIIIIII          |    
+             oo      IIIII              IIIIII                 II        II     II                      II       III       II                                        II            |    
+           o   o     IIIII       j      IIIIII                 II        II     II     II               II       III   j   II         IIIIIIIIIIIIIIIIIII            II            |    
+             II      IIpII              IIIIII           oo D            II     II     II               II    D            II         II                                  d    X   |    
+             II                         IIIIII                           II  j  II     II               II       ooo                                           II             XX   |    
+             II                                 j        II       d      IIj           II               II                    o     d     ooooo      d         II  j         XXX   |    
+             II       ooo                                II              II     ood    II               II             j                   ooo          j      II   D       XXXX   |    
+  @          II                                          II              II            II       :       II                 II                      l           II          XXXXX   |    
+####################################################################   #########################################     ##########################    #####################################
+####################################################################   #########################################     ##########################    #####################################

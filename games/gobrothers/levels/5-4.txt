@@ -1,0 +1,22 @@
+name: Rime's Keep
+kind: castle
+time: 300
+next: 6-1
+wheel: 108 4 reverse
+wheel: 94 3 second
+bridge: 132 10 14
+
+map:
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+X                 XXXXXXXXX                  XXXXXXXXX                                     XXXXXXX      XXXXXXXXX       XXXXX                         XXXX
+X                     W                      XXXXXXXXX                  W                     W         XXXXXXXXX                                     XXXX
+X                                                W                                                          W                                         XXXX
+X                                                                                                                                                     XXXX
+X                                 ooo                                          ooo                 ooo                                                XXXX
+X           BpB                                                                     P                                                                 XXXX
+X                                                                    oooo                                                                             XXXX
+X       oo           ooo                                                                                                                     G    !   XXXX
+X @                                            ooo              *   XXXXXXXX                              oooo             * XXXXXXXIIIIIIIIIIIIIIXXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXIIIIII k XXXXXIIIIIIIIIIIIIIIX k XXXXXXXXXXXXXXXXXX k XXXXXXIIIIIIIIIII k IIIIIIIIIIIIIII k XXXXXXXXXXXX              XXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXXX^^^XXXXXXXXXXXX^^^^^^^^^^^^^^XXXXXXXX

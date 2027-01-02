@@ -1,0 +1,54 @@
+name: White Morning
+kind: surface
+time: 300
+next: 5-3
+flue: 94 room cellar 9
+
+map:
+                                                                                                                                                                                                                    
+                                                                                                                                                                                                                    
+                                                                                                                                                                                                               |    
+                                                                                                                                                                                                               |    
+                                                                                                                                                                                                               |    
+                                                                                                    ooo                                 ooo                                                                    |    
+                                    ooo                                                           o                         ooo       F                    oo                                       X          |    
+               BpB                                               ooo           ?B?                         R                      F IIII     c           R    R          BsB                P     oXX  X       |    
+                                                          oo                                  []     R                          IIII####   IIII r                                                 XXX  XX      |    
+          ooo                       III                                                       ()                      []    IIII########   ####III         II    c                               XXXX  XXX     |    
+  @                         F       ###c c    F  F  F         F       II    f      F F F      ()         c        :   ()  F ############   #######    II   ##   III    c     c rF  F  F  F   F  XXXXX  XXXXX   |    
+#####IIIIIIIIIIIIIIIIIIIIIIIIIII   I###IIIIIIIIIIIIIII  II  IIIII   II##IIIIIIIIIIIIIIIIIIIIIIII  II   IIII   IIIIIIIIIIIIII############   #######II  ##   ##   ###   IIIIIIIIIIIII   IIIIIIIIIIIIIII  IIIIIIIIXIIII
+################################   ###################  ##  #####   ############################  ##   ####   ##########################   #########                  #############   ###############  #############
+
+room: cellar underground
+lying: 12 9 4
+exit: 12 main 118
+flue: 1 room seven 3
+X              X
+X              X
+X              X
+X[]            X
+X()oo    oooo  X
+XXXXX    BBBB  X
+X              X
+X      h       X
+X        oo    X
+X       oooo    
+X               
+################
+################
+
+room: seven warp
+warp: 7 7
+X              X
+X              X
+X              X
+X      oo      X
+X              X
+X    o    o    X
+X              X
+X              X
+X      []      X
+X      ()      X
+X      ()      X
+################
+################
