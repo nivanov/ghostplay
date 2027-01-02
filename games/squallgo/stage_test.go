@@ -147,7 +147,7 @@ func TestStagePaths(t *testing.T) {
 				break
 			}
 		}
-		if ticks := int(onField / perTick(pathSpeed)); ticks < 2*tickRate {
+		if ticks := int(onField / p.speed); ticks < 2*tickRate {
 			t.Errorf("%s is %d ticks on the field", p.name, ticks)
 		}
 	}

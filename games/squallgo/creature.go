@@ -115,7 +115,7 @@ func (w *world) inFog(p vec) bool {
 // arrive moves a creature on the path of its squad, and from its end to its slot.
 func (w *world) arrive(c *creature) {
 	p := &paths[c.brain.path]
-	c.brain.dist += perTick(pathSpeed)
+	c.brain.dist += p.speed
 	if c.brain.dist < p.length() {
 		c.pos = p.at(c.brain.dist)
 		return

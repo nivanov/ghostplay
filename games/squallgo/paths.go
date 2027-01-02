@@ -36,9 +36,10 @@ package main
 const pathSteps = 32 // Points for each part of a curve.
 
 type path struct {
-	name string
-	pts  []vec
-	dist []fix // From the start to each point.
+	name  string
+	pts   []vec
+	dist  []fix // From the start to each point.
+	speed fix   // Of a creature on it, per tick.
 }
 
 func (p *path) length() fix { return p.dist[len(p.dist)-1] }
@@ -122,7 +123,20 @@ func buildPath(name string, c []vec) path {
 			p.pts = append(p.pts, q)
 		}
 	}
+	// A short path is flown more slowly, so that each one takes at least pathTicks on the field.
+	p.speed = min(perTick(pathSpeed), p.onField()/pathTicks)
 	return p
+}
+
+// onField returns the length of the part that is on the field.
+func (p *path) onField() fix {
+	var sum fix
+	for i := 1; i < len(p.pts); i++ {
+		if inField(p.pts[i]) {
+			sum += p.dist[i] - p.dist[i-1]
+		}
+	}
+	return sum
 }
 
 // catmull returns the value of a Catmull-Rom curve at k/pathSteps between p1 and p2.
