@@ -266,7 +266,7 @@ Read the code in [`games/squallgo`](games/squallgo) to see how to do these thing
 </tr>
 </table>
 
-All of them have sound too. These are the goals and keys of all eight games:
+All of them have sound too. These are the goals and keys of all nine games:
 
 | Game | Goal | Keys | Terminal size |
 | --- | --- | --- | --- |
