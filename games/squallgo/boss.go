@@ -46,11 +46,11 @@ const (
 
 	columnW     = 12
 	columnSpeed = 9
-	columnPour  = 100 // Ticks of the single column.
-	columnClose = 90  // Ticks in which two columns move toward each other.
+	columnPour  = 60 // Ticks of the single column.
+	columnClose = 90 // Ticks in which two columns move toward each other.
 	columnGap   = 16
-	kettleRest  = 210
-	kettleOpen  = 55
+	kettleRest  = 240
+	kettleOpen  = 130
 	kettleY     = 18
 	columnTop   = 28
 	gapReach    = 24 // A gap of an attack is at most this far from the skiff.
