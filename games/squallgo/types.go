@@ -270,7 +270,8 @@ const (
 	evClear
 	evWon
 	evOver
-	evBell // The bell of a stage rings, and a dive may start.
+	evBell     // The bell of a stage rings, and a dive may start.
+	eventKinds // Number of kinds.
 )
 
 // event is something that happened in a tick, for the sound and the effects. x and y are in dots.
