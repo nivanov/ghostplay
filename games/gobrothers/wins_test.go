@@ -757,3 +757,27 @@ func TestWorseLives(t *testing.T) {
 		t.Fatalf("expected identical losses of all lives, got %v and %v", a, b)
 	}
 }
+
+// In the upper corridor the player can no longer turn back to the middle
+// door. Follow the wrong way to the reset and finish with the real rules.
+func TestBotWrongCorridor(t *testing.T) {
+	lv, err := loadLevel("6-4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := newWorld(lv, 1, newPlayerState(), 1)
+	w.p = newPlayer(point{50, 3}, formSmall)
+	w.setScroll(43 * tileSize)
+	w.wake()
+	w.tick(action{})
+	r := newBot(w.clone(), 1, false).run(botPlans / 2)
+	reset := false
+	for _, in := range r.actions {
+		for _, e := range w.tick(in) {
+			reset = reset || e.kind == evLoopBack
+		}
+	}
+	if !reset || w.status != statusWon {
+		t.Fatalf("reset %v, status %d", reset, w.status)
+	}
+}

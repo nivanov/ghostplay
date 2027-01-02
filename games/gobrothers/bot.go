@@ -555,6 +555,20 @@ func newBot(w *world, seed uint64, fallback bool) *bot {
 	return b
 }
 
+// The distance map closes wrong doors. A search that starts inside a
+// wrong corridor may have scrolled past the last turn. In that case
+// aim for the reset, then plan from the entrance again.
+func (b *bot) ticksLeft(w *world) (int, bool) {
+	a := w.here()
+	for i, l := range a.def.loops {
+		stage := a.loops[i]
+		if stage == loopWrong || stage == loopInside && w.scroll >= l.from*tileSize && wayOf(l.ways, (w.p.y-1)>>16) != l.right {
+			return (1000*tileSize + l.to*tileSize - w.p.midX()) / runSpeed, true
+		}
+	}
+	return b.field.ticksLeft(w)
+}
+
 func (b *bot) moves() []botMove {
 	if b.fallback {
 		return botFallMoves
@@ -719,7 +733,7 @@ func (b *bot) plan(horizon, budget, play int) stepEnd {
 	root := b.take()
 	b.w.copyInto(root)
 	root.rng = rng{b.rng.next()}
-	h, _ := b.field.ticksLeft(root)
+	h, _ := b.ticksLeft(root)
 	b.nodes = append(b.nodes, botNode{w: root, keys: b.keys, parent: -1, h: int32(h), open: true})
 	b.push(0)
 	moves := b.moves()
@@ -762,7 +776,7 @@ func (b *bot) plan(horizon, budget, play int) stepEnd {
 			if scratch.ps.form < node.w.ps.form {
 				g += 300
 			}
-			left, known := b.field.ticksLeft(scratch)
+			left, known := b.ticksLeft(scratch)
 			if !known && !scratch.p.onGround {
 				left += 500 // Falling to where no way is left.
 			}
@@ -852,7 +866,7 @@ func (b *bot) run(maxPlans int) botResult {
 		r.col = b.w.p.midX() >> 16
 	}
 	var furthest []action
-	least, _ := b.field.ticksLeft(b.w)
+	least, _ := b.ticksLeft(b.w)
 	stall, tier, fails := 0, 0, 0
 	b.checks = b.checks[:0]
 	b.check(least)
@@ -920,7 +934,7 @@ func (b *bot) run(maxPlans int) botResult {
 			}
 			continue
 		}
-		left, _ := b.field.ticksLeft(b.w)
+		left, _ := b.ticksLeft(b.w)
 		b.check(left)
 		b.visitMore(left, least)
 		if left < least-6 {

@@ -3,22 +3,26 @@ kind: castle
 time: 400
 next: 7-1
 loop: 36 86 at 60 right 2 ways 2-3 5-6 8-10
-wheel: 134 6 reverse
 wheel: 52 3 second
 wheel: 62 9 reverse
 bridge: 170 10 14
+wheel: 121 8 reverse
+wheel: 150 8 fast
+wheel: 137 8 reverse
+wheel: 98 9 second
+wheel: 161 9 fast second
 
 map:
 XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 X               XXX                                                                                       XXXX                XXXX XXXXXXX        XXX    XXXX   XXXX                        XXXX
-X               XXX                                 w                                                     XXXX                XXXX                XXX w  XXXX   XXXX                        XXXX
-X               XXX                      =====================================             ======         XXXX           w    XXXX                XXX    XXXX                               XXXX
+X               XXX                                 w                                                     XXXX                XXXX                XXX    XXXX   XXXX                        XXXX
+X               XXX                      =====================================             ======         XXXX                XXXX                XXX    XXXX                               XXXX
 X               XXX                                                                                       XXXX                XXXX                XXX    XXXX                               XXXX
-X               XXX     ooo           ==                                                ==                XXXX   ooo          XXXX    w    ooo    XXX    XXXX                               XXXX
+X               XXX     ooo           ==                                                ==                XXXX   ooo          XXXX         ooo    XXXooooXXXXooo                            XXXX
 X         ?P?   XXX                     ======================================            =======   BpB   XXXX                XXXX                XXX    XXXX                               XXXX
-X               XXX                                                                                       XXXX                XXXX                XXX ooooXXX                               XXXX
-X               XXX                 XX                        w                       XX                  XXXX                XXXX                XXX    XXXX                      G    !   XXXX
-X @           oo    oo              XX                                                XX           ooo         oo                   *           oo                  XXXXXX==============XXXXXXXX
-XXXXXXXXXXXXXXXXXXXXXXXX k XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX k XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX k XXXXXXXXXXXXXXXXXXXXXXX k XXXXXXXXXXXXXXXXXXXXXXXXXXXX              XXXXXXXX
-XXXXXXXXXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXXXXXXXXXXXXXXXX^^^^^^^^^^^^^^XXXXXXXX
+X               XXX                                                                                       XXXX           w    XXXX       w        XXX w  XXXX                               XXXX
+X               XXX                 XX                        w                       XX          w       XXXX                XXXX                XXX    XX      w                 G    !   XXXX
+X @           oo    oo              XX                                                XX           ooo         oo                               oo                  XXXXXX==============XXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXX k XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX k XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX k XXXXXXXXXXXXXXXX * XXXX k XXXXXXXXXXXXXXX k XXXXXXXXXX              XXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXXXX^^^XXXX^^^XXXXXXXXXXXXXXX^^^XXXXXXXXXX^^^^^^^^^^^^^^XXXXXXXX
