@@ -290,12 +290,13 @@ func TestRulesSquadBonus(t *testing.T) {
 	}
 	w := newWorld(st, 1, skiffState{})
 	var bonus int
-	for range 6 {
+	size := len(st.squads[0].kinds)
+	for range size {
 		w.events = w.events[:0]
 		w.kill(0, 0)
 		bonus += rulesCount(w.events, evSquadBonus)
 	}
-	if bonus != 1 || w.score != 6*ringPoints[drizzlet]+squadPoints {
+	if bonus != 1 || w.score != size*ringPoints[drizzlet]+squadPoints {
 		t.Errorf("bonus %d, score %d", bonus, w.score)
 	}
 }

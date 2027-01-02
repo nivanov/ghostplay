@@ -7,7 +7,7 @@ radius: 13 8 24 15 33 23
 offset: 0 15 0
 
 # start  path            creature  count  gap  ring
-0        spiral-right     drizzlet  6  10  inner
-120      hook-left        gustling  6  10  middle
-240      hook-right       gustling,gustling,hailback,hailback,hailback,hailback  6  10  middle
-360      low-pass-left    hailback,hailback,hailback,hailback,drizzlet,drizzlet  6  10  outer
+0        spiral-right    drizzlet  6  10  inner
+660      hook-left       gustling  6  10  middle
+1320     hook-right      gustling,gustling,hailback,hailback,hailback,hailback  6  10  middle
+1980     low-pass-left   hailback,hailback,hailback,hailback,drizzlet,drizzlet  6  10  outer

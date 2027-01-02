@@ -1,0 +1,5 @@
+seed 1
+.f360 lf6 rf6 .f186 lf6 .f24 lf6 .f18 lf6 .f12 lf6 .f12 lf6 .f36 rf36 .f6 lf36 .f24 lf18 rf12 .f24
+lf6 rf6 .f48 rf24 .f72 rf6 .f42 lf18 .f30 lf12 .f6 lf6 rf6 .f42 rf36 .f12 rf6 .f12 rf6 .f12 lf48
+.f18 rf30 .f24 rf12 .f30 lf6 .f12 lf6 .f6 lf18 .f12 lf6 rf60 lfb lf5 lfb lf5 lfb lf5 .fb .f17 lf6
+rf12 .f12 rf12 .f6 rf6 .f6 rf6 .f6 rf18 .f54 lf42 .f30 rf11

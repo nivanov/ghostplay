@@ -90,7 +90,7 @@ const (
 // Order of a stage.
 const (
 	cardTicks   = 90
-	arriveTicks = 15 * tickRate // The storm attacks then at the latest.
+	arriveTicks = 5 * tickRate // The storm attacks then at the latest.
 	clearTicks  = 120
 )
 
@@ -155,7 +155,9 @@ const (
 	enemyW, enemyH = 1, 2
 	enemyShotGap   = 12
 	firstShotAfter = 30 // Ticks of a dive.
-	betweenShots   = 18
+	shotFloor      = 48 // Nothing shoots below this height.
+	entryShotAfter = 40 // Ticks on the way in, and again after as many.
+	betweenShots   = 14
 )
 
 var (
@@ -165,10 +167,30 @@ var (
 )
 
 // Difficulty of stage s.
-func maxDivers(s int) int      { return min(2+s/6, 6) }
-func diveInterval(s int) int   { return max(150-3*s, 60) }
-func maxEnemyShots(s int) int  { return min(4+s/4, 10) }
-func enemyShotSpeed(s int) fix { return perTick(72+s) / 2 }
+func maxDivers(s int) int      { return min(2+s/5, 7) }
+func diveInterval(s int) int   { return max(90-3*s, 20) }
+func maxEnemyShots(s int) int  { return min(5+s/3, 14) }
+func enemyShotSpeed(s int) fix { return perTick(84+3*s) / 2 }
+
+// fanSpeed is the speed of enemy shots in a boss fight. The skiff has to step
+// between the shots of a fan, so they stay slower than those of the storms.
+func fanSpeed(s int) fix { return perTick(72+s) / 2 }
+
+// diveShots is the number of shots of a dive. A Drizzlet shoots from the start,
+// the others from stage 8.
+func diveShots(k creatureKind, s int) int {
+	if k == drizzlet {
+		return 1 + s/8
+	}
+	return (s + 2) / 8
+}
+
+// entryPercent is the chance that a creature shoots while it flies in.
+func entryPercent(s int) int { return min(max(4*s-6, 0), 95) }
+
+// aimPercent is how far a shot may lean toward the skiff, as a part of its fall.
+func aimPercent(s int) int { return min(max(2*s-6, 0), 55) }
+
 func diveSpeed(base, s int) fix {
 	return perTick(base) * fix(100+s) / 100
 }

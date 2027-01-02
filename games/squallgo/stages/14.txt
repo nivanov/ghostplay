@@ -4,7 +4,7 @@ crown: yes
 beam: yes
 
 # start  path            creature  count  gap  ring
-0        spiral-left      drizzlet  6  10  inner
-120      wave-right       gustling  6  10  middle
-240      figure-left      murk,murk,hailback,hailback,drizzlet  5  10  outer
-360      figure-right     murk,murk,hailback,hailback,drizzlet  5  10  outer
+0        spiral-left     drizzlet  6  10  inner
+660      wave-right      gustling  6  10  middle
+1320     figure-left     murk,murk,hailback,hailback,drizzlet  5  10  outer
+1980     figure-right    murk,murk,hailback,hailback,drizzlet  5  10  outer

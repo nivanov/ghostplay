@@ -3,7 +3,8 @@ hint: Only the bolt opens this shield fast
 crown: yes
 
 # start  path            creature  count  gap  ring
-0        dive-in-right    drizzlet  6  10  inner
-120      hook-left        hailback,hailback,hailback,hailback,hailback,hailback,drizzlet,drizzlet  8  10  middle
-240      figure-left      hailback,hailback,hailback,murk  4  10  outer
-360      figure-right     hailback,hailback,hailback,murk  4  10  outer
+0        dive-in-right   drizzlet  6  10  inner
+660      hook-left       hailback  4  10  middle
+1320     figure-left     hailback,hailback,hailback,murk  4  10  outer
+1980     figure-right    hailback,hailback,hailback,murk  4  10  outer
+2640     hook-left       hailback,hailback,drizzlet,drizzlet  4  10  middle

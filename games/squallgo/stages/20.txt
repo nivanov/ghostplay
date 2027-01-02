@@ -4,7 +4,8 @@ crown: yes
 turn: 12 12 12
 
 # start  path            creature  count  gap  ring
-0        spiral-left      gustling  6  10  inner
-120      hook-left        gustling,gustling,gustling,gustling,drizzlet,drizzlet,drizzlet,drizzlet  8  10  middle
-240      wave-left        gustling,gustling,drizzlet,drizzlet  4  10  outer
-360      wave-right       gustling,gustling,drizzlet,drizzlet  4  10  outer
+0        spiral-left     gustling  6  10  inner
+660      hook-left       gustling  4  10  middle
+1320     wave-left       gustling,gustling,drizzlet,drizzlet  4  10  outer
+1980     wave-right      gustling,gustling,drizzlet,drizzlet  4  10  outer
+2640     hook-left       drizzlet  4  10  middle
