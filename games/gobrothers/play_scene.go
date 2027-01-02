@@ -114,7 +114,10 @@ func (s *playScene) update(ctx gp.SceneObjectContext, key gp.KeyboardKey) {
 		s.entered = false
 		s.keys.reset(now)
 	}
-	s.keys.frame(now, ctx, key)
+	// A key of the pause screen is not one of the game: X would switch the run.
+	if !s.paused {
+		s.keys.frame(now, ctx, key)
+	}
 	switch key {
 	case gp.KeyEsc:
 		g.record()

@@ -522,6 +522,22 @@ func TestTooSmallPauses(t *testing.T) {
 	}
 }
 
+func TestPauseKeepsRun(t *testing.T) {
+	g := sceneGame(t, t.TempDir()+"/"+saveName)
+	c := newContext(t, g, 96, 41)
+	c.wait(20)
+	c.frame(gp.KeyEnter)
+	c.waitFor("play", c.playing)
+	c.wait(20)
+	c.frame(gp.KeyLoP)
+	c.frame(gp.KeyLoX)
+	c.wait(5)
+	c.frame(gp.KeyLoP)
+	if g.play.paused || g.play.keys.runOn() {
+		t.Errorf("paused %t, run %t: a key of the pause screen changed the run", g.play.paused, g.play.keys.runOn())
+	}
+}
+
 func TestNameIsOneWord(t *testing.T) {
 	for _, w := range []int{96, 200} {
 		var p painter
