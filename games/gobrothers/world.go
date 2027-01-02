@@ -167,22 +167,30 @@ func newWorld(lv *level, seed uint64, p playerState, quest int) *world {
 // clone returns an independent copy, for the bot. Tiles are shared until one of
 // them changes. The events are not copied.
 func (w *world) clone() *world {
+	c := &world{}
+	w.copyInto(c)
+	return c
+}
+
+// copyInto makes c a copy of w like clone, and reuses the memory of c. Every
+// slice of the world and its areas has to be copied here.
+func (w *world) copyInto(c *world) {
+	areas, events := c.areas, c.events
+	*c = *w
+	c.events = events[:0]
+	c.areas = slices.Grow(areas[:0], len(w.areas))[:len(w.areas)]
 	for i := range w.areas {
-		w.areas[i].shared = true
+		src, dst := &w.areas[i], &c.areas[i]
+		src.shared = true
+		old := *dst
+		*dst = *src
+		dst.enemies = append(old.enemies[:0], src.enemies...)
+		dst.shots = append(old.shots[:0], src.shots...)
+		dst.items = append(old.items[:0], src.items...)
+		dst.lifts = append(old.lifts[:0], src.lifts...)
+		dst.bumps = append(old.bumps[:0], src.bumps...)
+		dst.many = append(old.many[:0], src.many...)
 	}
-	c := *w
-	c.events = nil
-	c.areas = slices.Clone(w.areas)
-	for i := range c.areas {
-		a := &c.areas[i]
-		a.enemies = slices.Clone(a.enemies)
-		a.shots = slices.Clone(a.shots)
-		a.items = slices.Clone(a.items)
-		a.lifts = slices.Clone(a.lifts)
-		a.bumps = slices.Clone(a.bumps)
-		a.many = slices.Clone(a.many)
-	}
-	return &c
 }
 
 // emit records an event at a place in subs.
