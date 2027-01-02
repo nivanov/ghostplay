@@ -82,7 +82,7 @@ func (d *demo) step() {
 	}
 	for range ticksPerFrame {
 		if d.i >= len(d.v.actions) || d.w.status == statusDead || d.w.status == statusWon {
-			if d.rest++; d.rest >= demoRest*ticksPerFrame {
+			if d.rest++; d.rest >= demoRest {
 				d.load()
 			}
 			return

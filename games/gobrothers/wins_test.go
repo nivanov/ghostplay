@@ -186,12 +186,24 @@ func TestRecordedWins(t *testing.T) {
 				t.Fatal(err)
 			}
 			name := "testdata/wins/" + e.Name()
+			if v.quest != 1 && v.quest != 2 {
+				t.Fatalf("no quest %d", v.quest)
+			}
 			if name != winName(v.level, v.quest) && (name != fallbackName(v.level) || v.quest != 1) {
 				t.Errorf("the file is for level %s, quest %d", v.level, v.quest)
 			}
-			if w := playWin(t, v); w.status != statusWon {
+			w := playWin(t, v)
+			if w.status != statusWon {
 				t.Errorf("not won, status %d at column %d. Record it again with -search %s",
 					w.status, w.p.x/tileSize, v.level)
+			}
+			if name == fallbackName(v.level) {
+				if at := fallbackKeys(w.lv, v); at >= 0 {
+					t.Errorf("impossible fallback input at tick %d", at)
+				}
+			}
+			if w.warp != 0 {
+				t.Errorf("the win takes the warp to world %d, it has to finish the level", w.warp)
 			}
 			if v.String() != strings.ReplaceAll(string(data), "\r\n", "\n") {
 				t.Error("writing it again gives another text")
@@ -200,8 +212,7 @@ func TestRecordedWins(t *testing.T) {
 	}
 }
 
-// Each level needs a win in both quests. While levels are still made, the
-// missing ones are only listed.
+// Each level that has a file needs a win in both quests.
 func TestAllWins(t *testing.T) {
 	ids := levelIDs(t)
 	var missing []string
@@ -217,13 +228,48 @@ func TestAllWins(t *testing.T) {
 			need(fallbackName(id))
 		}
 	}
-	switch {
-	case len(missing) == 0:
-	case len(ids) == len(levelTable):
+	if len(missing) > 0 {
 		t.Errorf("no recorded win: %s", strings.Join(missing, " "))
-	default:
-		t.Logf("no recorded win yet: %s", strings.Join(missing, " "))
 	}
+}
+
+// fallbackKeys returns the first tick of the actions that no key presses give
+// in the controls without key releases, or -1. At most one key is pressed in
+// each frame.
+func fallbackKeys(lv *level, v win) int {
+	w := newWorld(lv, v.seed, newPlayerState(), v.quest)
+	end := 0 // Keys do nothing after the rope or the lever.
+	for end < len(v.actions) && endOf(w) == stepOn {
+		w.tick(v.actions[end])
+		end++
+	}
+	// All states that the control can be in after the frames so far.
+	states := map[control]bool{{}: true}
+	for at := 0; at < end; at += ticksPerFrame {
+		next := map[control]bool{}
+		for c := range states {
+		keys:
+			for key := range fallKeys {
+				d := botKeys{c: c, n: at}
+				d.press(key)
+				for _, in := range v.actions[at:min(at+ticksPerFrame, end)] {
+					if d.tick() != in {
+						continue keys
+					}
+				}
+				// A key that can't count as repeated anymore is forgotten.
+				if now := d.now(); now.Sub(d.c.lastAt) >= repeatGap && (d.c.repeated || now.Sub(d.c.pressedAt) > firstRepeat) {
+					d.c.last, d.c.pressedAt, d.c.lastAt, d.c.repeated = 0, time.Time{}, time.Time{}, false
+				}
+				next[d.c] = true
+			}
+		}
+		if len(next) == 0 {
+			return at
+		}
+		states = next
+	}
+	return -1
 }
 
 // solve lets the bot play a level, with other seeds if one doesn't work.
@@ -250,7 +296,7 @@ func TestSearch(t *testing.T) {
 			t.Fatalf("levels/%s.txt: no win. Furthest column %d, gave up at column %d row %d of %s. Look at -show %s",
 				lv.id, r.col, r.stuck.col, r.stuck.row, r.area, lv.id)
 		}
-		if w := playWin(t, v); w.status != statusWon {
+		if w := playWin(t, v); w.status != statusWon || w.warp != 0 {
 			t.Fatalf("the actions of the bot do not win: status %d", w.status)
 		}
 		name := winName(v.level, v.quest)
@@ -358,6 +404,22 @@ func showWay(lv *level, v win, r botResult) string {
 	return b.String()
 }
 
+// A player on the very edge may already be doomed. Check every sequence
+// of bot moves for half a second, with the real seed and no pruning.
+func forcedLoss(w *world, stepsLeft int) bool {
+	if stepsLeft == 0 || w.time*timerTicks-w.clock <= stepsLeft*botStep {
+		return false
+	}
+	for _, m := range botMoves {
+		c := w.clone()
+		end := runStep(c, nil, m, false, nil)
+		if end == stepGoal || end == stepOn && !forcedLoss(c, stepsLeft-1) {
+			return false
+		}
+	}
+	return true
+}
+
 func TestRule4(t *testing.T) {
 	forLevels(t, *rule4Flag, func(t *testing.T, lv *level) {
 		v, err := loadWin(lv.id, *questFlag)
@@ -365,7 +427,8 @@ func TestRule4(t *testing.T) {
 			t.Fatalf("record a win first: %v", err)
 		}
 		r := rng{1}
-		for place := range 20 {
+		places := 0
+		for attempts := 0; places < 20 && attempts < 400; attempts++ {
 			// A random place: a part of the win, then random keys.
 			w := newWorld(lv, v.seed, newPlayerState(), v.quest)
 			cut := r.between(0, len(v.actions)-1)
@@ -382,12 +445,17 @@ func TestRule4(t *testing.T) {
 			if w.status != statusPlay {
 				continue
 			}
+			places++
 			col, row := cellOf(w)
-			res := newBot(w, r.next(), false).run(botPlans / 2)
-			if !res.won && !res.dead {
+			area := lv.areas[w.cur].name
+			res := newBot(w.clone(), r.next(), false).run(botPlans / 2)
+			if !res.won && !res.dead && !forcedLoss(w, 5) {
 				t.Errorf("levels/%s.txt: column %d: place %d (row %d of %s) is a trap or too hard: the bot stayed alive at column %d",
-					lv.id, col, place, row, lv.areas[w.cur].name, res.stuck.col)
+					lv.id, col, places, row, area, res.stuck.col)
 			}
+		}
+		if places < 20 {
+			t.Errorf("only %d playable positions sampled", places)
 		}
 	})
 }
@@ -554,6 +622,11 @@ func TestBotHardMaps(t *testing.T) {
 			if again.status != statusWon {
 				t.Errorf("the actions do not win again: status %d", again.status)
 			}
+			if m.fallback {
+				if at := fallbackKeys(lv, win{seed: 1, quest: 1, actions: r.actions}); at >= 0 {
+					t.Errorf("tick %d: no key press of the fallback gives these actions", at)
+				}
+			}
 		})
 	}
 }
@@ -647,5 +720,40 @@ func TestBotFallIsNoTrap(t *testing.T) {
 	w.p.x, w.p.y, w.p.onGround = 25*tileSize, 6*tileSize, false
 	if r := newBot(w, 1, false).run(botPlans); !r.dead {
 		t.Errorf("not dead: won %v after %d plans", r.won, r.plans)
+	}
+}
+
+// A living player in a sealed space must not count as an unavoidable fall.
+func TestBotTraps(t *testing.T) {
+	for _, tc := range []struct{ name, head, roof string }{
+		{"pit", "", ""},
+		{"room", "", "XXX"},
+		{"pool", "water: 1 1 4\n", "XXX"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			wall := "X X"
+			lv := hardLevel(t, tc.head, []string{
+				tc.roof, wall, wall, wall, wall, wall, wall,
+				"X@X                         |",
+				"################################",
+			})
+			w := newWorld(lv, 1, newPlayerState(), 1)
+			if forcedLoss(w, 5) {
+				t.Fatal("incorrect forced loss")
+			}
+			if r := newBot(w, 1, false).run(botPlans / 2); r.won || r.dead {
+				t.Fatalf("trap missed after %d plans, won %v, dead %v", r.plans, r.won, r.dead)
+			}
+		})
+	}
+}
+
+func TestWorseLives(t *testing.T) {
+	lv := hardLevel(t, "", []string{"  @                    |", "####                    ####"})
+	a, won := worseGame(lv, 1, 1)
+	b, again := worseGame(lv, 1, 1)
+	if won || again || len(a) != newPlayerState().lives || !slices.Equal(a, b) {
+		t.Fatalf("expected identical losses of all lives, got %v and %v", a, b)
 	}
 }

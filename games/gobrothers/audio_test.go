@@ -268,17 +268,26 @@ func TestDemo(t *testing.T) {
 	if d.w == nil {
 		t.Fatal("no demo")
 	}
-	first := d.w
-	won := false
-	for range 10000 {
-		d.step()
-		won = won || first.status == statusWon
-		if d.w != first {
-			break
+	for _, stage := range demoStages {
+		first := d.w
+		if first == nil || first.lv.id != stage.id() {
+			t.Fatalf("expected demo of %s", stage.id())
 		}
-	}
-	if !won || d.w == first || d.w == nil {
-		t.Errorf("won %v, started again %v", won, d.w != first)
+		for range 10000 {
+			if first.status == statusWon || d.w != first {
+				break
+			}
+			d.step()
+		}
+		if first.status != statusWon || d.w != first {
+			t.Fatalf("%s demo ended without a win", stage.id())
+		}
+		for range demoRest - d.rest {
+			d.step()
+		}
+		if d.w == first || d.w == nil {
+			t.Fatalf("no new demo after %s", stage.id())
+		}
 	}
 }
 

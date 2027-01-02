@@ -17,7 +17,12 @@
 
 package main
 
-import "slices"
+import (
+	"slices"
+	"time"
+
+	gp "github.com/nivanov/ghostplay"
+)
 
 /*
    ______________              ___________________
@@ -45,7 +50,6 @@ import "slices"
 
 const (
 	botStep    = 6  // Ticks for which a move is held.
-	botShort   = 6  // Ticks of the short jump of the fallback.
 	botMaxFail = 40 // Times that the bot goes back before it gives up.
 
 	budgetUp     = 5 // Tiles that a jump can gain, in the estimate.
@@ -78,37 +82,37 @@ const (
 	fallKeys
 )
 
-// botKeys is what the keys of the fallback keep between ticks: a walk that
-// goes on, the run switch, the duck and the rest of a jump.
+// fallPress are the keys of the terminal behind the keys of the fallback.
+var fallPress = [fallKeys]gp.KeyboardKey{
+	keyRight: gp.KeyRight,
+	keyLeft:  gp.KeyLeft,
+	keyDown:  gp.KeyDown,
+	keyRun:   gp.KeyLoX,
+	keyJump:  gp.KeySpace,
+	keyHop:   gp.KeyLoC,
+}
+
+// botKeys is what the keys of the fallback keep between ticks. It is the control
+// of the game itself, so that the bot is held to its limits: a key that is
+// pressed again soon counts as a repeat, and run presses the run key once.
 type botKeys struct {
-	dir       int8
-	run, duck bool
-	jump      int16 // Ticks for which the jump is still held.
+	c control
+	n int // Ticks that the keys were used.
+}
+
+func (k *botKeys) now() time.Time {
+	return time.Time{}.Add(time.Hour + time.Duration(k.n)*time.Second/ticksPerSecond)
 }
 
 func (k *botKeys) press(key fallKey) {
-	if key == keyNothing {
-		return
+	if key != keyNothing {
+		k.c.press(k.now(), fallPress[key], time.Duration(k.n)*time.Second < ignoreAfter*ticksPerSecond)
 	}
-	wasDuck := k.duck
-	k.duck = false
-	switch key {
-	case keyRight:
-		k.dir = 1
-	case keyLeft:
-		k.dir = -1
-	case keyDown:
-		if k.dir == 0 && !wasDuck {
-			k.duck = true
-		}
-		k.dir = 0
-	case keyRun:
-		k.run = !k.run
-	case keyJump:
-		k.jump = heldJump
-	case keyHop:
-		k.jump = botShort
-	}
+}
+
+func (k *botKeys) tick() action {
+	k.n++
+	return k.c.tick()
 }
 
 // botMove is what the bot does in a step: an action that is held, or a key of
@@ -163,20 +167,17 @@ func endOf(w *world) stepEnd {
 // if log isn't nil.
 func runStep(w *world, k *botKeys, m botMove, fallback bool, log *[]action) stepEnd {
 	// A held jump key has to be released before it can jump again.
-	wantJump := m.act.jump || fallback && (m.key == keyJump || m.key == keyHop)
-	release := wantJump && w.p.prevJump && (w.p.onGround || w.swimming())
+	release := m.act.jump && w.p.prevJump && (w.p.onGround || w.swimming())
 	if fallback {
 		k.press(m.key)
 	}
 	for i := range botStep {
 		in := m.act
 		if fallback {
-			in = action{dir: int(k.dir), run: k.run, duck: k.duck, jump: k.jump > 0}
+			in = k.tick()
 		}
 		if release && i == 0 {
 			in.jump = false
-		} else if fallback && k.jump > 0 {
-			k.jump--
 		}
 		w.tick(in)
 		if log != nil {
@@ -527,7 +528,6 @@ type bot struct {
 
 	actions []action
 	plans   int
-	expands int
 }
 
 // botResult is the outcome of a run of the bot.
@@ -613,7 +613,14 @@ func (b *bot) key(w *world, k botKeys) uint64 {
 	mix(w.wait)
 	mix(w.freeze)
 	if b.fallback {
-		mix(int(k.dir) + 2 | bit(k.run)<<3 | bit(k.duck)<<4 | int(k.jump+botStep-1)/botStep<<5)
+		c := &k.c
+		mix(c.dir + 2 | bit(c.running)<<3 | bit(c.duck)<<4 | bit(c.jumpGap)<<5 | c.runPulse<<6 |
+			(c.jumpLeft+botStep-1)/botStep<<8)
+		// While the last key can still count as repeated, it is part of the state.
+		now := k.now()
+		if now.Sub(c.lastAt) < repeatGap || !c.repeated && now.Sub(c.pressedAt) <= firstRepeat {
+			mix(int(c.last)<<8 | int(now.Sub(c.pressedAt)/(botStep*time.Second/ticksPerSecond))<<1 | bit(c.repeated))
+		}
 	}
 	a := w.here()
 	alive, near := 0, false
@@ -728,7 +735,6 @@ func (b *bot) plan(horizon, budget, play int) stepEnd {
 			b.trace(n)
 			return stepOn
 		}
-		b.expands++
 		alive := false
 		for mi, m := range moves {
 			if !b.useful(node.w, m) {

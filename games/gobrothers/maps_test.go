@@ -756,7 +756,7 @@ func TestMaps(t *testing.T) {
 		}
 	}
 	if len(missing) > 0 {
-		t.Logf("levels without a file: %s", strings.Join(missing, " "))
+		t.Errorf("levels without a file: %s", strings.Join(missing, " "))
 	}
 	for _, id := range ids {
 		t.Run(id, func(t *testing.T) {

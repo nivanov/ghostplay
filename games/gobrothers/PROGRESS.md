@@ -59,3 +59,5 @@ Stopped on 2027-01-01 at the wish of the user. All 32 levels are in, and the rev
 ## Open problems
 
 - A kicked shell bounces off the far side of a 1-tile gap. Left as it is.
+
+Bot review complete. Regenerated all five fallback files. Rule 4 now samples 20 playable positions. All repo tests passed before editing 6-4.
