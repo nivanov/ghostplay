@@ -27,6 +27,7 @@ import (
 
 	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
+	"github.com/nivanov/ghostplay/prefabs/particles"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -111,7 +112,7 @@ type playScene struct {
 	boost            *gp.ImageSprite // Announces a boost.
 	serve, won, lost *dialogSprite
 
-	fx     *effects
+	fx     *particles.Effects
 	trail  trail
 	endAge int // Frames since the end of the game.
 }
@@ -122,7 +123,7 @@ func newPlayScene(snd *audio) *playScene {
 		serve: newDialog(serveImg),
 		won:   newDialog(nil),
 		lost:  newDialog(nil),
-		fx:    newEffects(),
+		fx:    particles.NewEffects(),
 	}
 	s.player = newPaddle(s, "player", "YOU", playerColor, playerMove)
 	s.npc = newPaddle(s, "npc", "CPU", npcColor, s.npcMove)
@@ -145,7 +146,7 @@ func newPlayScene(snd *audio) *playScene {
 		BgPx:        bgPx.WithChar(' '),
 		AutoStart:   true,
 	})
-	light := &lightShader{fx: s.fx, ambient: rgb{0.78, 0.78, 0.84}, lamps: s.addLights}
+	look := lookShaders(s.fx, shaders.RGB{R: 0.78, G: 0.78, B: 0.84}, s.addLights)
 	s.objs = []gp.SceneObject{
 		newQuitSprite(),
 		gp.NewKeySprite(func(gp.SceneObjectContext) { s.toggleAudio() }, gp.KeyCtrlA),
@@ -156,11 +157,11 @@ func newPlayScene(snd *audio) *playScene {
 		s.boost,
 		gp.NewUpdateSprite(s.control),
 		gp.NewUpdateSprite(s.animate),
-		s.fx.newSprite(),
+		s.fx.NewSprite("particles"),
 		s.serve,
 		s.lost,
 		s.won,
-		gp.NewOffScreenSprite("", []gp.Shader{light, &waveShader{fx: s.fx}, fadeIn}),
+		gp.NewOffScreenSprite("", append(look, fadeIn)),
 	}
 	s.BaseScene = gp.NewScene("play", gp.Dim{}, bgPx, s.objs...)
 
@@ -173,7 +174,7 @@ func (s *playScene) OnActivate() {
 	s.player.setScore(0)
 	s.npc.setScore(0)
 	s.setBoost(false)
-	s.fx.clear()
+	s.fx.Clear()
 	s.trail.clear()
 	for _, d := range []*dialogSprite{s.serve, s.won, s.lost} {
 		d.SetVisible(false)
@@ -273,7 +274,7 @@ func (s *playScene) addPoint(p *paddle) {
 
 // animate moves everything that is only there to be looked at, and shows the dialog at the end.
 func (s *playScene) animate(ctx gp.SceneObjectContext) {
-	s.fx.update()
+	s.fx.Update()
 	for _, p := range []*paddle{s.player, s.npc} {
 		p.hit, p.pop = max(p.hit-1, 0), max(p.pop-1, 0)
 	}
@@ -292,7 +293,7 @@ func (s *playScene) animate(ctx gp.SceneObjectContext) {
 	hasWon := s.player.score >= winScore
 	if hasWon && s.endAge%14 == 1 {
 		c := ctx.Canvas()
-		s.fx.firework(random(0.1, 0.9)*float32(c.Width()), float32(c.Height()-1))
+		s.fx.Firework(gp.RandFloat(0.1, 0.9)*float32(c.Width()), float32(c.Height()-1), fireColors[1:4], fxZ)
 	}
 	if s.endAge >= endDelay {
 		if hasWon {
@@ -303,7 +304,7 @@ func (s *playScene) animate(ctx gp.SceneObjectContext) {
 	}
 }
 
-func (s *playScene) addLights(m *lightMap) {
+func (s *playScene) addLights(m *shaders.LightMap) {
 	if !s.over {
 		ballLight(m, s.ball.X(), s.ball.Y(), s.ball.isBoosted)
 	}
@@ -315,7 +316,7 @@ func (s *playScene) addLights(m *lightMap) {
 // drawCourt draws everything that is behind the ball.
 func (s *playScene) drawCourt(ctx gp.SceneObjectContext) {
 	c := ctx.Canvas()
-	drawCourt(c, s.fx.tick)
+	drawCourt(c, s.fx.Tick())
 	s.player.drawScore(c, c.Width()/5)
 	s.npc.drawScore(c, c.Width()-c.Width()/5)
 	s.trail.draw(c, s.ball.isBoosted)
@@ -325,8 +326,8 @@ func (s *playScene) drawCourt(ctx gp.SceneObjectContext) {
 func (s *playScene) burn(c *gp.Canvas, r gp.Rect) {
 	for x, y := range r.Intersect(c.Rect()).Points() {
 		if zpx := c.ZPixel(x, y); s.ball.isBoosted && zpx.Z == fxZ && zpx.Px.Char != ' ' {
-			heat := noise(float32(x)*0.35, float32(y)*0.6+float32(s.fx.tick)*0.25)
-			c.DrawPixel(zpx.Px.WithFg(gradient(fireColors[:4], heat*1.1)), x, y, fxZ)
+			heat := shaders.Noise(float32(x)*0.35, float32(y)*0.6+float32(s.fx.Tick())*0.25)
+			c.DrawPixel(zpx.Px.WithFg(shaders.Gradient(fireColors[:4], heat*1.1)), x, y, fxZ)
 		}
 	}
 }
@@ -417,24 +418,24 @@ func (p *paddle) drawScore(c *gp.Canvas, x int) {
 		if px.IsXRay() || px.Char == ' ' {
 			continue
 		}
-		fg := mix(p.color, white, 0.35-0.1*float32(dy))
+		fg := shaders.Mix(p.color, white, 0.35-0.1*float32(dy))
 		if px.Char != '█' {
-			fg = mix(fg, nightColor, 0.55)
+			fg = shaders.Mix(fg, nightColor, 0.55)
 		}
-		c.DrawPixel(px.WithFg(mix(mix(fg, nightColor, 0.25), white, pop)), x0+dx, 2+dy, scoreZ)
+		c.DrawPixel(px.WithFg(shaders.Mix(shaders.Mix(fg, nightColor, 0.25), white, pop)), x0+dx, 2+dy, scoreZ)
 	}
 	y := 2 + p.digits.Height()
 	label := p.name
 	if p.score == winScore-1 && !p.scene.over {
 		label = "MATCH POINT"
 	}
-	c.DrawPixels(gp.StyledString(label, mix(textColor, p.color, 0.5)), x-len(label)/2, y, scoreZ)
+	c.DrawPixels(gp.StyledString(label, shaders.Mix(textColor, p.color, 0.5)), x-len(label)/2, y, scoreZ)
 	for i := range winScore {
 		px := gp.NewPixel('.', dimColor)
 		if i < p.score {
-			px = gp.NewPixel('■', mix(p.color, white, 0.2))
+			px = gp.NewPixel('■', shaders.Mix(p.color, white, 0.2))
 			if i == p.score-1 {
-				px = px.WithFg(mix(px.Fg, white, pop))
+				px = px.WithFg(shaders.Mix(px.Fg, white, pop))
 			}
 		}
 		c.DrawPixel(px, x-winScore/2+i, y+1, scoreZ)
@@ -492,7 +493,7 @@ func newBall(scene *playScene) *ball {
 // Render implements [gp.SceneObject].
 func (b *ball) Render(ctx gp.SceneObjectContext) {
 	if !b.scene.over { // It has exploded.
-		drawBall(ctx.Canvas(), b.X(), b.Y(), b.isBoosted, b.scene.fx.tick)
+		drawBall(ctx.Canvas(), b.X(), b.Y(), b.isBoosted, b.scene.fx.Tick())
 	}
 }
 

@@ -20,6 +20,7 @@ package main
 import (
 	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/games/pong/palette"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -61,17 +62,17 @@ var (
 	lampColor   = hex(0xffd76a)
 	winColor    = hex(0x6fe06a)
 	lostColor   = hex(0xff3b4e)
-	dialogColor = mix(hex(0x0a0c1e), palette.C5, 0.1)
-	borderColor = mix(hex(0x141428), playerColor, 0.35)
+	dialogColor = shaders.Mix(hex(0x0a0c1e), palette.C5, 0.1)
+	borderColor = shaders.Mix(hex(0x141428), playerColor, 0.35)
 
 	fireColors = []gp.Color{white, hex(0xffe08a), hex(0xff9a2e), hex(0xe0401a), hex(0x5a1410)}
 
 	// The palette is picked at random, and some of its colors are too dark for the things on the court.
 	playerColor = vivid(palette.C5)
 	npcColor    = pickNPCColor()
-	ballColor   = mix(vivid(palette.C1), white, 0.25)
+	ballColor   = shaders.Mix(vivid(palette.C1), white, 0.25)
 	lineColor   = vivid(palette.C2)
-	logoColors  = []gp.Color{mix(playerColor, white, 0.4), playerColor, npcColor}
+	logoColors  = []gp.Color{shaders.Mix(playerColor, white, 0.4), playerColor, npcColor}
 )
 
 // pickNPCColor returns a color of the palette that is easy to tell from the one of the player.
@@ -85,6 +86,8 @@ func pickNPCColor() gp.Color {
 	}
 	return vivid(palette.C3)
 }
+
+func hex(rgb int) gp.Color { return gp.ColorFromRGB(rgb) }
 
 // vivid returns a bright and saturated version of a color.
 func vivid(c gp.Color) gp.Color {

@@ -23,6 +23,7 @@ import (
 	"testing"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/particles"
 )
 
 /*
@@ -75,7 +76,7 @@ func TestTitle(t *testing.T) {
 // TestDemo checks that the snake on the title screen stays away from the text, and eats.
 func TestDemo(t *testing.T) {
 	text := gp.NewRect(10, 6, gp.MustDim(60, 14))
-	d := newDemo(gp.NewRect(0, 0, gp.MustDim(81, 24)), []gp.Rect{text}, newEffects())
+	d := newDemo(gp.NewRect(0, 0, gp.MustDim(81, 24)), []gp.Rect{text}, particles.NewEffects())
 	longest := 0
 	for range 5000 {
 		d.update()

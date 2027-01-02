@@ -22,6 +22,7 @@ import (
 
 	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
+	"github.com/nivanov/ghostplay/prefabs/particles"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -61,22 +62,21 @@ type titleScene struct {
 	objs    []gp.SceneObject
 	snd     *audio
 	logo    *gp.Image
-	fx      *effects
+	fx      *particles.Effects
 	demo    *demo // It is nil until the size of the screen is known.
-	light   *lightShader
-	age     int  // Frames since the scene was shown.
-	isGone  bool // Whether the logo is gone, because a round starts.
+	age     int   // Frames since the scene was shown.
+	isGone  bool  // Whether the logo is gone, because a round starts.
 	fadeIn  *shaders.FadeInShader
 	fadeOut *gp.FadeOutShader
 }
 
 func newTitleScene(snd *audio) *titleScene {
-	s := &titleScene{snd: snd, fx: newEffects(), logo: fonts.ANSIShadow().Render("SNAKE", white).TrimBg()}
-	s.light = &lightShader{fx: s.fx, ambient: rgb{0.72, 0.72, 0.78}, lamps: func(m *lightMap) {
+	s := &titleScene{snd: snd, fx: particles.NewEffects(), logo: fonts.ANSIShadow().Render("SNAKE", white).TrimBg()}
+	look := lookShaders(s.fx, shaders.RGB{R: 0.72, G: 0.72, B: 0.78}, func(m *shaders.LightMap) {
 		if s.demo != nil {
 			s.demo.addLights(m)
 		}
-	}}
+	})
 	s.fadeIn = shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    time.Second,
@@ -96,8 +96,8 @@ func newTitleScene(snd *audio) *titleScene {
 	s.objs = []gp.SceneObject{
 		gp.NewUpdateSprite(s.update),
 		gp.NewCanvasSprite("screen", s.draw, nil),
-		s.fx.newSprite(),
-		gp.NewOffScreenSprite("", []gp.Shader{s.light, &waveShader{fx: s.fx}, s.fadeIn, s.fadeOut}),
+		s.fx.NewSprite("particles"),
+		gp.NewOffScreenSprite("", append(look, s.fadeIn, s.fadeOut)),
 		newQuitSprite(),
 		gp.NewKeySprite(func(gp.SceneObjectContext) { s.toggleAudio() }, gp.KeyCtrlA),
 		gp.NewKeySprite(func(ctx gp.SceneObjectContext) { s.start(ctx.Canvas()) }, gp.KeyEnter),
@@ -120,13 +120,13 @@ func (s *titleScene) start(c *gp.Canvas) {
 			continue
 		}
 		px, py := float32(r.X+x)+0.5, float32(r.Y+y)+0.5
-		s.fx.add(particle{
-			x: px, y: py, vx: (px-cx)*0.03 + random(-0.4, 0.4), vy: (py-cy)*0.08 + random(-0.4, 0.2), gravity: 0.03,
-			life: int(random(12, 26)), chars: "#@*+.", colors: logoColors, z: fxZ,
+		s.fx.Add(particles.Particle{
+			X: px, Y: py, VX: (px-cx)*0.03 + gp.RandFloat(-0.4, 0.4), VY: (py-cy)*0.08 + gp.RandFloat(-0.4, 0.2), Gravity: 0.03,
+			Life: int(gp.RandFloat(12, 26)), Chars: "#@*+.", Colors: logoColors, Z: fxZ,
 		})
 	}
-	s.fx.flash(cx, cy, 70, toRGB(yamColor), 14)
-	s.fx.wave(cx, cy, 90, toRGB(yamColor), 3, 18)
+	s.fx.Flash(cx, cy, 70, shaders.ToRGB(yamColor), 14)
+	s.fx.Wave(cx, cy, 90, shaders.ToRGB(yamColor), 3, 18)
 }
 
 func (s *titleScene) logoRect(c *gp.Canvas) gp.Rect {
@@ -142,13 +142,13 @@ func (s *titleScene) panelRect(c *gp.Canvas) gp.Rect {
 func (s *titleScene) update(ctx gp.SceneObjectContext) {
 	c := ctx.Canvas()
 	s.age++
-	s.fx.update()
+	s.fx.Update()
 	if s.demo == nil || s.demo.field != c.Rect() {
 		s.demo = newDemo(c.Rect(), []gp.Rect{s.logoRect(c), s.panelRect(c)}, s.fx)
 	}
 	s.demo.update()
-	if r := s.logoRect(c); !s.isGone && s.age > 40 && chance(0.12) {
-		s.fx.sparkle(float32(r.X)+random(0, float32(r.Width())), float32(r.Y)+random(0, float32(r.Height())),
+	if r := s.logoRect(c); !s.isGone && s.age > 40 && gp.RandFloat(0, 1) < 0.12 {
+		s.fx.Sparkle(float32(r.X)+gp.RandFloat(0, float32(r.Width())), float32(r.Y)+gp.RandFloat(0, float32(r.Height())),
 			[]gp.Color{white, lampColor, yamColor}, fxZ)
 	}
 }
@@ -180,7 +180,7 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 			continue
 		}
 		drawKeys(line, func(i int, ch rune, fg gp.Color) {
-			c.DrawPixel(gp.NewPixel(ch, toRGB(fg).scale(brightness).color()), x0+i, y, hudZ)
+			c.DrawPixel(gp.NewPixel(ch, shaders.ToRGB(fg).Scale(brightness).Color()), x0+i, y, hudZ)
 		})
 	}
 	prompt := "Press [ENTER] to start"
@@ -205,27 +205,27 @@ func drawLogo(c *gp.Canvas, img *gp.Image, r gp.Rect, age int) {
 			continue
 		}
 		if behind < 14 && age*logoSpeed < w*img.Height()+14 {
-			color := mix(headColor, bodyColors[1], float32(behind)/14)
-			c.DrawPixel(gp.NewPixelBg('▀', mix(color, white, 0.2), color), r.X+x, r.Y+y, logoZ)
+			color := shaders.Mix(headColor, bodyColors[1], float32(behind)/14)
+			c.DrawPixel(gp.NewPixelBg('▀', shaders.Mix(color, white, 0.2), color), r.X+x, r.Y+y, logoZ)
 			continue
 		}
 		if px.IsXRay() || px.Char == ' ' {
 			continue
 		}
-		fg := gradient(logoColors, float32(y)/float32(img.Height()-1))
+		fg := shaders.Gradient(logoColors, float32(y)/float32(img.Height()-1))
 		if px.Char != '█' {
-			fg = mix(fg, blueBlack, 0.55)
+			fg = shaders.Mix(fg, blueBlack, 0.55)
 		}
 		if pos := (age*3 - x - 2*y) % 260; pos >= 0 && pos < 7 {
-			fg = mix(fg, white, 0.8)
+			fg = shaders.Mix(fg, white, 0.8)
 		}
-		c.DrawPixel(gp.NewPixel(px.Char, mix(white, fg, float32(behind-14)/120)), r.X+x, r.Y+y, logoZ)
+		c.DrawPixel(gp.NewPixel(px.Char, shaders.Mix(white, fg, float32(behind-14)/120)), r.X+x, r.Y+y, logoZ)
 	}
 }
 
 func (s *titleScene) OnActivate() {
 	s.age, s.isGone = 0, false
-	s.fx.clear()
+	s.fx.Clear()
 	s.fadeIn.Start()
 	if s.snd.on {
 		s.startMusic()

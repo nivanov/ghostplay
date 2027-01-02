@@ -1123,6 +1123,12 @@ Added on 2027-01-01 for games that need held keys, such as shooters and platform
 - Bird has a best score, which is not saved, and medals. Both are only in the dialog.
 - Macarena got the same kind of looks later on 2027-01-01. The five dances, their speed and the keys 1 to 5 are still the ones of Scala. The club in `club.go`, the letters in `title.go` and the equalizer in `music.go` are new. The text with the keys, Ctrl-A for the sound and the party when all five dance are new too.
 
+### Prefabs without a Scala file
+
+- `RGB`, `Hash`, `Noise`, `LightMap`, `LightShader`, `Waves`, `WaveShader` and `IrisShader` in `prefabs/shaders`, and `Particle` and `Effects` in `prefabs/particles`, come from the Go games, which all had copies of this code.
+- Snake and Pong use them. The other games still have their own copies.
+- The shaders must not import `prefabs/particles`, because `Effects` uses `shaders`.
+
 ### CPSnakeGame, CPSnakeTitleScene, CPSnakePlayScene
 
 - `audioOn` and the sounds are in the `audio` struct, which both scenes use. All sounds are loaded before the game starts. In Scala the play scene loads its sounds each time it is created.

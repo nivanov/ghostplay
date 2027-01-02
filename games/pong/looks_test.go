@@ -22,6 +22,7 @@ import (
 	"testing"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/particles"
 )
 
 /*
@@ -74,7 +75,7 @@ func TestTitle(t *testing.T) {
 // TestDemo checks that the paddles on the title screen always reach the ball.
 func TestDemo(t *testing.T) {
 	for _, dim := range testDims {
-		d, fx := newDemo(dim.Width(), dim.Height()), newEffects()
+		d, fx := newDemo(dim.Width(), dim.Height()), particles.NewEffects()
 		for range 10000 {
 			d.update(fx)
 			for i, hit := range d.hits {

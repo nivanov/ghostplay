@@ -21,6 +21,8 @@ import (
 	"slices"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/particles"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -45,7 +47,7 @@ const (
 // demo is a snake that finds its way to the yams on the title screen, around the text.
 type demo struct {
 	*garden
-	fx      *effects
+	fx      *particles.Effects
 	blocked []gp.Rect // Where the text is, in characters.
 	cells   []gp.Int2 // From the head to the tail.
 	dir     gp.Int2   // Of the last step.
@@ -60,7 +62,7 @@ var directions = []gp.Int2{{X: 1}, {Y: 1}, {X: -1}, {Y: -1}}
 
 func add(a, b gp.Int2) gp.Int2 { return gp.Int2{X: a.X + b.X, Y: a.Y + b.Y} }
 
-func newDemo(screen gp.Rect, blocked []gp.Rect, fx *effects) *demo {
+func newDemo(screen gp.Rect, blocked []gp.Rect, fx *particles.Effects) *demo {
 	d := &demo{garden: newGarden(screen), fx: fx, blocked: blocked}
 	d.restart()
 	return d
@@ -153,7 +155,7 @@ func (d *demo) update() {
 	n, ok := d.next()
 	if !ok {
 		for i, cell := range d.cells {
-			explodeCell(d.fx, cell, gradient(bodyColors, float32(i)/float32(len(d.cells))))
+			explodeCell(d.fx, cell, shaders.Gradient(bodyColors, float32(i)/float32(len(d.cells))))
 		}
 		d.restart()
 		return
@@ -178,11 +180,11 @@ func (d *demo) draw(c *gp.Canvas) {
 }
 
 // addLights adds the light of the snake and of the yam.
-func (d *demo) addLights(m *lightMap) {
+func (d *demo) addLights(m *shaders.LightMap) {
 	headLight(m, d.cells[0])
 	yamLight(m, d.yam.X*2, d.yam.Y, d.tick)
 }
 
-func headLight(m *lightMap, head gp.Int2) {
-	m.add(float32(head.X*2)+1, float32(head.Y)+0.5, 18, toRGB(headColor).scale(0.55))
+func headLight(m *shaders.LightMap, head gp.Int2) {
+	m.Add(float32(head.X*2)+1, float32(head.Y)+0.5, 18, shaders.ToRGB(headColor).Scale(0.55))
 }
