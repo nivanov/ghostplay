@@ -8,14 +8,14 @@ map:
 XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX                       
 XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX                       
                                                                                                                                                                                |        
-                                                                                                                                                                       X       |        
+                                          B?BB                                                                                                                         X       |        
                                                                                                                                                                       XX       |        
                                                            oo             o                                                                                          XXX       |        
-                ooooo                 oooo             ooo                                                     ooo                  oooo                            XXXX       |        
-        ?P?     BBmBB              BBBBBBBBBBBBBB   BBBmBBBBBBBB                  B?B                  BBpBB  BBBBB  BBBBo    e   BBBBBBBB                         XXXXX       |        
+                ooooo                 oooo    c        ooo   r                                                 ooo                  oooo c                          XXXX       |        
+         oo     BpmBB              BBBBBBBBBBBBBB   BBBmBBBBBBBB                  B?B                  BBpBB  BBBBB  BBBBo    e   BBBBBBBB   B?B              i    XXXXX       |        
             oo                                                            e                                                   []             ooo                  XXXXXX       |        
-                               XX                                         []                      []                          ()                    []    oo     XXXXXXX       |        
-  @                    c       XX        c   c           f    o           ()              :       ()           r    c         ()    f   c           ()          XXXXXXXX       |        
+           XX                  XX                                         []                      []                          ()                    []    oo     XXXXXXX       |        
+  @     X  XX          c    r  XX        c   c           f    o c  c      ()      f  c    :       ()           r    c  c      ()    f   c   r  c    ()       c  XXXXXXXX       |        
 #################################################   ####################################################################   ##################   ########################################
 #################################################   ####################################################################   ##################   ########################################
 

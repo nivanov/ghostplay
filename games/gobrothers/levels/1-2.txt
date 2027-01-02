@@ -3,7 +3,7 @@ kind: treetops
 time: 300
 next: 1-3
 lift: 46 10 3 vertical -4
-lift: 60 10 3 horizontal 5
+lift: 59 10 4 horizontal 4
 lift: 99 9 3 vertical -3
 lift: 104 6 3 vertical 4
 lift: 136 10 3 falling
@@ -11,14 +11,14 @@ lift: 136 10 3 falling
 map:
                                                                                                                                                                     
                                                                                                                                                                     
-                                                                                                                                                              |     
-                                                                                                                R                                     X       |     
-                                                                                                                                                     XX       |     
-                                                    oooooo                                    P                                                     XXX       |     
-                                                   ========                                                 oo                oo                   XXXX       |     
-        ?P?           oo      oo                             ooo        oo                                                                        XXXXX       |     
-              oo                                                                           :                 ######        f             oo      XXXXXX       |     
-            oo           ####       r                                          F         #######            ########    #####                   XXXXXXX       |     
+                                                                                                                       oo                                     |     
+                                                                                                               oooo   ====                            X       |     
+                                                                      ooo                                     ======                                 XX       |     
+                                  ooo              Foooooo           =====                    P                                                     XXX       |     
+                 BpB             =====             ========                                                 oo                oo                  rXXXX       |     
+                      oo      oo                             ooo        oo                                       r                                XXXXX       |     
+              oo           r                                                               :                 ######      F f             oo      XXXXXX       |     
+            oo           ####       r                                   r      F   f     #######            ########    #####      r            XXXXXXX       |     
   @              ####   ######   ######                              ################   #########           ########   #######   ####          XXXXXXXX       |     
 ##############  ######  ######  ########  ################          ##################  #########           ########   #######  ######       #######################
 ##############  ######  ######  ########  ################          ##################  #########           ########   #######  ######       #######################
