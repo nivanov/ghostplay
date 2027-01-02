@@ -46,6 +46,8 @@ type demo struct {
 	v    win
 	i    int // Next action.
 	rest int
+	from int // Row of the picture of the level at the top of the window.
+	rows int // Height of the window, 0 before it was drawn.
 	pic  painter
 }
 
@@ -67,6 +69,7 @@ func (d *demo) load() {
 			continue
 		}
 		d.v, d.w, d.i, d.rest = v, newWorld(lv, v.seed, newPlayerState(), 1), 0, 0
+		d.from = hudRows + levelH // Set by the first look at the player.
 		return
 	}
 }
@@ -87,17 +90,41 @@ func (d *demo) step() {
 		d.w.tick(d.v.actions[d.i])
 		d.i++
 	}
+	d.follow()
 }
 
-// draw shows the lowest rows of the level in a window of logicalW columns, with
+// follow moves the window with the player, a row in a frame. It shows the
+// ground of the level, and goes up only if the player would leave it at the top.
+func (d *demo) follow() {
+	if d.rows == 0 {
+		return
+	}
+	v := newView(logicalW, hudRows+levelH, d.w.scroll, d.w.here().def.width)
+	pl := &d.w.p
+	head, feet := v.y(pl.y-pl.h)/2, v.y(pl.y)/2
+	low := hudRows + levelH - d.rows
+	// Ground of two tiles: one of them is in the window.
+	ground := hudRows + levelH - tileLine - d.rows
+	want := min(max(min(ground, head-1), 0), low)
+	if d.from > low {
+		d.from = want
+		return
+	}
+	d.from += min(max(want-d.from, -1), 1)
+	// A fast fall or jump moves the window faster: the player stays inside.
+	d.from = min(max(d.from, min(feet+1-d.rows, low)), max(head, 0))
+}
+
+// draw shows the rows around the player in a window of logicalW columns, with
 // its upper left corner at the character x, y.
 func (d *demo) draw(p *painter, x, y, height int) {
+	d.rows = height
 	if d.w == nil {
 		return
 	}
 	d.pic.reset(logicalW, hudRows+levelH, colorDark)
 	drawWorld(&d.pic, d.w)
-	p.paste(&d.pic, x, y, d.pic.h-height, height)
+	p.paste(&d.pic, x, y, min(d.from, d.pic.h-height), height)
 }
 
 // paste copies height rows of src, from the row from on, to the character x, y.

@@ -41,7 +41,8 @@ const (
 	worldGale  = 7
 	worldHush  = 8
 
-	mouthTicks = 30 // The mouth is open this long before a ring.
+	mouthTicks     = 30 // The mouth is open this long before a ring.
+	wardenHitTicks = 20 // A hit shows this long.
 )
 
 // ringHeights are the heights of the lower edge of a ring above the bridge, in
@@ -85,6 +86,9 @@ func (a *area) warden() int {
 // updateWarden: walks, hops and, while it is in the view, attacks. The empty
 // bell of the Hush only walks and hops.
 func (w *world) updateWarden(e *enemy) {
+	if e.timer > 0 {
+		e.timer--
+	}
 	w.moveWarden(e)
 	b := &w.here().boss
 	if b.revealed || e.x-w.scroll >= viewTiles*tileSize {
@@ -258,6 +262,7 @@ func (w *world) sparkHitsWarden(e *enemy) {
 		return
 	}
 	e.n++
+	e.timer = wardenHitTicks // For the view.
 	w.emit(evWardenHit, e.midX(), e.y, max(wardenSparks-e.n, 0), 0)
 	if e.n < wardenSparks {
 		return

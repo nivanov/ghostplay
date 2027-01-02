@@ -44,7 +44,7 @@ import (
 // reason to be silent, and only one of them.
 func TestEveryEventIsHeardOrSilentForAReason(t *testing.T) {
 	for k := evNone + 1; k < eventCount; k++ {
-		_, isEffect := effects[k]
+		_, isEffect := effectSounds[k]
 		_, isJingle := jingleEvents[k]
 		reason, isSilent := silentEvents[k]
 		n := 0
@@ -65,7 +65,7 @@ func TestSoundFilesLoadAndAreUsed(t *testing.T) {
 		t.Fatal(err)
 	}
 	used := map[string]bool{}
-	for _, e := range effects {
+	for _, e := range effectSounds {
 		used[e.name] = true
 	}
 	for kind, name := range jingleEvents {
@@ -279,5 +279,26 @@ func TestDemo(t *testing.T) {
 	}
 	if !won || d.w == first || d.w == nil {
 		t.Errorf("won %v, started again %v", won, d.w != first)
+	}
+}
+
+// The window of the demo follows the player, so that a jump stays in it.
+func TestDemoFollowsThePlayer(t *testing.T) {
+	g := newGame(openSave(""), silence{})
+	d := demo{g: g, rows: demoMin}
+	d.step()
+	moved := false
+	for range 600 {
+		before := d.from
+		d.step()
+		v := newView(logicalW, hudRows+levelH, d.w.scroll, d.w.here().def.width)
+		feet := v.y(d.w.p.y) / 2
+		if d.w.status == statusPlay && d.w.p.onGround && (feet <= d.from || feet > d.from+d.rows && d.from < hudRows+levelH-d.rows) {
+			t.Fatalf("the player is at row %d, the window at %d", feet, d.from)
+		}
+		moved = moved || d.from != before
+	}
+	if !moved {
+		t.Error("the window never moves")
 	}
 }

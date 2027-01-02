@@ -324,6 +324,7 @@ func TestFlow(t *testing.T) {
 	heard("play", "surface")
 
 	// Walk into the pit behind the halfway point.
+	fakes["lost"].length = 2900 * time.Millisecond
 	c.frame(gp.KeyRight)
 	c.waitFor("a lost life", func() bool { return g.play.phase == phaseDeath })
 	heard("death", "")
@@ -333,7 +334,12 @@ func TestFlow(t *testing.T) {
 	c.waitFor("the card", func() bool { return g.play.phase == phaseCard })
 	c.frame(gp.KeyUnknown)
 	c.want("x 2")
+	if fakes["card"].replays != 1 {
+		t.Error("the card cuts the jingle of the lost life")
+	}
 	c.waitFor("play", c.playing)
+	heard("play while the jingle ends", "")
+	c.wait(20)
 	if col := g.play.w.p.x / tileSize; col != 8 {
 		t.Errorf("start at column %d, want the halfway point 8", col)
 	}

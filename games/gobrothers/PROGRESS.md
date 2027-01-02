@@ -8,12 +8,15 @@ Read this first when you go on after a break. Delete it in the last milestone.
 - Milestone 2: the terminal writer (6bfe762).
 - Milestone 3: keys, camera, simple drawing, scenes, save file. 10 KB per frame at 96x41, 20 KB at 200x60, before the art.
 - Milestone 4: all enemies, lifts, flues, vines, springs, water, castles, Wardens, second quest.
+- The bot, the checks of the maps, and the first six levels (1-1 to 1-4, 2-3, 3-4).
+- Milestone 6, look: art, backgrounds, light, weather, effects. At 200x60 a castle has 99 KB per frame at most, at 96x41 45 KB. A frame takes 0.24 ms at 96x41 and 0.65 ms at 200x60.
+- Milestone 7, sound: generator, music, effects, audio.go.
 
 ## Next
 
-- The bot and the checks of the maps, then the levels world by world (milestone 5).
-- Look (milestone 6) and audio.go (milestone 7). `internal/gensounds` and `sounds` are ready, but not committed.
-- Checks for the maps of castles: a loop looks the same from 7 columns before to 9 after both of its ends, has no lifts or things to collect, and starts at column 7 or later. The arrival column of `back:` and of a flue without a rim needs ground.
+- Milestone 5: all 32 levels. Four agents make them, two worlds each, and also enrich the first six.
+- After that: bytes and time per frame with real levels, both quests, `tmux`, the review (milestone 8), docs, delete this file and `levels/AUTHORS.md`.
+- Title: "GOBROTHERS" still reads like two words.
 
 ## Choices and deviations, for the final report
 
@@ -34,6 +37,11 @@ Read this first when you go on after a break. Delete it in the last milestone.
 - After the lever, the time is counted into points as after the rope, without extra bells.
 - Rising out of water with jump held gives a standing jump, so that the player gets onto a bank.
 - The held jump of the fallback is 60 ticks. `-level` skips the title.
+
+- World 2: the outline has a contrast of 2.77 to the upper sky, because no color has 3 to both the dark upper and the light lower sky.
+- Where a dark edge can't be seen, such as at night, the edge is light.
+- Effects are drawn by the painter of the game, not by engine shaders. The light map leaves out the actors, so that they stay readable.
+- The bot holds each action for 6 ticks, but it knows a map of distances with walls, flues and lifts.
 
 ## Open problems
 

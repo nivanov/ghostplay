@@ -309,12 +309,18 @@ const landH = 16 // Dots of the pictures of the worlds.
 // the upper edge on dot row y. A world is gray until its bell hangs, and then
 // gets its light.
 func drawLand(p *painter, y, age int) {
-	const step, width = 12, 11
+	const width, step = 10, 11
+	total := numWorlds*step - 1
+	// An extra column in the middle keeps both margins the same.
+	odd := (p.w - total) & 1
 	gray := hex(0x3a3842)
-	x0 := (p.w - (numWorlds*step - 1)) / 2
+	x0 := (p.w - total - odd) / 2
 	for i := range numWorlds {
 		th := worldThemes[i]
 		x := x0 + i*step
+		if i >= numWorlds/2 {
+			x += odd
+		}
 		// Eight steps, so that little changes from frame to frame.
 		light := float32(min(max(age-hungAt(i), 0)/6, 8)) / 8
 		col := func(c gp.Color) gp.Color { return gp.MixColors(gray, c, light) }
@@ -327,13 +333,13 @@ func drawLand(p *painter, y, age int) {
 		}
 		p.fill(x, y+landH-3, width, 3, col(th.ground))
 		// A house with a window that lights up.
-		p.fill(x+3, y+landH-7, 5, 4, col(hex(0xd8d0c0)).Darker(0.15))
-		p.fill(x+2, y+landH-8, 7, 1, col(th.accent))
-		p.fill(x+3, y+landH-9, 5, 1, col(th.accent))
+		p.fill(x+2, y+landH-7, 6, 4, col(hex(0xd8d0c0)).Darker(0.15))
+		p.fill(x+1, y+landH-8, 8, 1, col(th.accent))
+		p.fill(x+2, y+landH-9, 6, 1, col(th.accent))
 		window := dimWindow
 		if light == 1 {
 			window = colorCore
 		}
-		p.fill(x+5, y+landH-6, 1, 2, window)
+		p.fill(x+4, y+landH-6, 2, 2, window)
 	}
 }

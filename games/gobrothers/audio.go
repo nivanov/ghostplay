@@ -110,9 +110,9 @@ type effect struct {
 	rate float64
 }
 
-// effects are the sounds of the events. Each kind is here, in jingleEvents or
+// effectSounds are the sounds of the events. Each kind is here, in jingleEvents or
 // in silentEvents.
-var effects = map[eventKind]effect{
+var effectSounds = map[eventKind]effect{
 	evJumpSmall: {name: "jump_small"}, evJumpBig: {name: "jump_big"}, evSwim: {name: "swim"},
 	evSkid: {name: "skid"}, evStomp: {name: "stomp"}, evKick: {name: "kick"}, evHit: {name: "hit"},
 	evLife: {name: "life"}, evBump: {name: "bump"}, evThud: {name: "bump", rate: 0.75},
@@ -236,7 +236,7 @@ func pan(x, scroll int) float64 {
 
 // effectOf returns how an event sounds, with the pitch that its numbers ask for.
 func effectOf(e event) (effect, bool) {
-	s, ok := effects[e.kind]
+	s, ok := effectSounds[e.kind]
 	if !ok {
 		return s, false
 	}
@@ -289,6 +289,10 @@ func (b *soundboard) playEvents(events []event, scroll int) {
 }
 
 func (b *soundboard) jingle(name string) {
+	// The card of a new try stays silent while the jingle of the lost life plays.
+	if name == "card" && b.jingleName == "lost" && b.left > 0 {
+		return
+	}
 	if v := b.voices[b.jingleName]; v != nil {
 		v.Stop(0)
 	}

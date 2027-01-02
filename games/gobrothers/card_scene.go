@@ -61,9 +61,9 @@ func drawCard(p *painter, c *campaign, w *world) {
 	}
 
 	// The map: 4 places on a path across a strip of the world.
-	const step, mapW = 20, 72
+	const step, mapW = 18, 80
 	x0, y0 := (p.w-mapW)/2, (top+17)*2
-	const first = 10 // Of the first place from the left edge of the map.
+	const first = 14 // Of the first place from the left edge of the map.
 	p.fill(x0, y0, mapW, 24, th.skyLow)
 	for i := range mapW { // Hills.
 		h := 8 + int(math.Round(3*math.Sin(float64(i)*0.16)+2*math.Sin(float64(i)*0.41)))
@@ -101,8 +101,8 @@ func drawCard(p *painter, c *campaign, w *world) {
 		label, fg := fmt.Sprintf("%d-%d", c.at.world, i+1), colorText
 		if i+1 == c.at.number {
 			label, fg = "["+label+"]", colorGold
-			// On the path, in front of the place.
-			drawBrother(p, cx-11, y0+20, poseStand, w.ps.form != formSmall, false, 0, brotherColors(c.quest, w.ps.form))
+			// On the path, at the door of the place.
+			drawBrother(p, cx-11, y0+19, poseStand, w.ps.form != formSmall, false, 0, brotherColors(c.quest, w.ps.form))
 		}
 		p.text(cx-len(label)/2, (y0+24)/2+1, label, fg)
 	}

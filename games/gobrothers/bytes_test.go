@@ -18,6 +18,7 @@
 package main
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -108,6 +109,9 @@ func runLevel(t testing.TB, world int, kind string) *level {
 				line[c] = "B=oo"[c%17]
 			case r == 5 && c%9 == 3:
 				line[c] = 'o'
+				if kind == "castle" {
+					line[c] = '^' // Its light moves over the wall.
+				}
 			case r == 10 && c%13 == 12:
 				line[c] = 'c'
 			}
@@ -158,44 +162,38 @@ func median(c *testContext, w, h int) int {
 	return n[measured/2]
 }
 
+// areaKinds are the kinds of areas that a level can have.
+var areaKinds = []string{"surface", "underground", "treetops", "water", "castle"}
+
 func TestBytesPerFrame(t *testing.T) {
-	if gp.Uses8BitColors() {
+	if eightBit {
 		t.Skip("the limits are for 24-bit colors")
 	}
 	sizes := []struct{ w, h, limit int }{{96, 41, 60_000}, {200, 60, 120_000}}
 	for _, size := range sizes {
 		for world := 1; world <= numWorlds; world++ {
-			kind := []string{"surface", "underground", "treetops", "castle"}[(world-1)%4]
-			c := runContext(t, runLevel(t, world, kind), size.w, size.h)
-			from := c.g.play.w.p.x
-			got := median(c, size.w, size.h)
-			if moved := (c.g.play.w.p.x - from) / tileSize; moved < 30 {
-				t.Fatalf("world %d: the run covers only %d tiles", world, moved)
-			}
-			t.Logf("%dx%d world %d (%s): %d bytes per frame", size.w, size.h, world, kind, got)
-			if got > size.limit {
-				t.Errorf("%dx%d world %d: %d bytes per frame, limit %d", size.w, size.h, world, got, size.limit)
-			}
-		}
-	}
-}
-
-func BenchmarkFrame(b *testing.B) {
-	for _, size := range []struct {
-		name string
-		w, h int
-	}{{"96x41", 96, 41}, {"200x60", 200, 60}} {
-		b.Run(size.name, func(b *testing.B) {
-			lv := runLevel(b, 1, "surface")
-			c := runContext(b, lv, size.w, size.h)
-			for b.Loop() {
-				if c.g.play.w.p.x > 100*tileSize {
-					b.StopTimer()
-					c = runContext(b, lv, size.w, size.h)
-					b.StartTimer()
+			line := ""
+			for _, kind := range areaKinds {
+				if testing.Short() && kind != areaKinds[(world-1)%len(areaKinds)] {
+					continue
 				}
-				c.wait(1)
+				c := runContext(t, runLevel(t, world, kind), size.w, size.h)
+				from := c.g.play.w.p.x
+				got := median(c, size.w, size.h)
+				// Swimming is slower than a run.
+				least := 30
+				if kind == "water" {
+					least = 12
+				}
+				if moved := (c.g.play.w.p.x - from) / tileSize; moved < least {
+					t.Fatalf("world %d %s: the run covers only %d tiles", world, kind, moved)
+				}
+				line += fmt.Sprintf("  %s %d", kind, got)
+				if got > size.limit {
+					t.Errorf("%dx%d world %d %s: %d bytes per frame, limit %d", size.w, size.h, world, kind, got, size.limit)
+				}
 			}
-		})
+			t.Logf("%dx%d world %d, bytes per frame:%s", size.w, size.h, world, line)
+		}
 	}
 }

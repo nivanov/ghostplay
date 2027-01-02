@@ -48,8 +48,9 @@ import (
 //
 //	go test ./games/gobrothers -run Snap -snap /tmp/pictures -snaplevel 1-1 -snapsize 96x41 -snaptick 600
 //
-// It writes the screens title, card, play, pause, gameover and ending, and
-// gallery with all enemies, items, shots and tiles, each as name.txt (the
+// It writes the screens title, card, play, pause, gameover and ending, gallery
+// with enemies and tiles in a room, and sheets of all pictures and of the tiles
+// of each world (art_test.go), each as name.txt (the
 // characters) and name.png (a character is 6x12 pixels, so that a dot is
 // square). The folder should be given as an absolute path. play shows the level
 // after -snaptick ticks of its recorded win, or of a run to the right if there
@@ -91,6 +92,7 @@ func TestSnap(t *testing.T) {
 	writeSnap(t, c, "card")
 
 	c.waitFor("play", c.playing)
+	g.play.fx.iris = iris{} // No circle over the picture.
 	world := g.play.w
 	win, err := loadWin(at.id(), *snapQuest)
 	if err == nil {
@@ -126,9 +128,11 @@ func TestSnap(t *testing.T) {
 	c.cur = g.play.screen
 	c.waitFor("play", c.playing)
 	fillGallery(g.play.w)
+	g.play.fx.iris = iris{}
 	g.play.phase, g.play.wait = phaseDeath, 100
 	c.wait(1)
 	writeSnap(t, c, "gallery")
+	writeSheets(t, *snapDir)
 }
 
 // galleryLevel is a room of one view with all tiles.

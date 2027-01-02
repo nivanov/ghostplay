@@ -118,17 +118,17 @@ func (s *titleScene) update(ctx gp.SceneObjectContext, key gp.KeyboardKey) {
 }
 
 const (
-	titleRows  = 41 // Of the smallest terminal.
-	demoMin    = 18 // Rows of the demo there.
-	demoMax    = 30 // Rows of the demo at most.
-	logoBellsY = 1  // Row of the name.
+	titleRows = 41 // Of the smallest terminal.
+	demoMin   = 14 // Rows of the demo there.
+	demoMax   = 30 // Rows of the demo at most.
 )
 
 func (s *titleScene) draw(ctx gp.SceneObjectContext, p *painter) {
 	g := s.g
 	drawNight(p, p.h*2)
 
-	// A wider terminal has a frame around the demo, and a row above and below it.
+	// A wider terminal has a frame around the demo, which takes a row above and
+	// below it.
 	frame := 0
 	if p.w > logicalW {
 		frame = 1
@@ -136,16 +136,16 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext, p *painter) {
 	spare := max(p.h-titleRows-2*frame, 0)
 	demoH := min(demoMin+spare, demoMax)
 	top := max(spare-(demoH-demoMin), 0) / 2
-	drawBellName(p, (top+logoBellsY)*2, s.age)
+	drawBellName(p, (top+1)*2, s.age)
 
-	dx, dy := (p.w-logicalW)/2, top+11+frame
+	dx, dy := (p.w-logicalW)/2, top+12+frame
 	if dx > 0 {
 		p.fill(dx-2, dy*2-2, logicalW+4, demoH*2+4, colorGold.Darker(0.5))
 		p.fill(dx-1, dy*2-1, logicalW+2, demoH*2+2, colorDark)
 	}
 	s.demo.draw(p, dx, dy, demoH)
 
-	y := dy + demoH + frame
+	y := dy + demoH + frame + 1
 	s.drawBells(p, y)
 
 	choice := fmt.Sprintf("World < %d >", g.world)
@@ -157,7 +157,7 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext, p *painter) {
 		choice += fmt.Sprintf("     [T] Quest: %s", name)
 	}
 	choice += fmt.Sprintf("     High score %d", g.save.HighScore)
-	p.center(y+4, choice, colorText)
+	p.center(y+5, choice, colorText)
 
 	enter := "[Enter] Start"
 	if g.c != nil {
@@ -167,30 +167,30 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext, p *painter) {
 	if s.age/20%4 == 3 {
 		c = colorGold.Darker(0.5)
 	}
-	p.center(y+5, enter, c)
+	p.center(y+6, enter, c)
 
 	for i, l := range titleKeys(ctx.HasKeyReleases()) {
-		p.center(y+6+i, l, colorText)
+		p.center(y+8+i, l, colorText)
 	}
-	p.center(y+11, "Inspired by Super Mario Bros. (1985)", colorDim)
+	p.center(y+13, "Inspired by Super Mario Bros. (1985)", colorDim)
 }
 
-// titleKeys are the keys of the mode that is active.
+// titleKeys are the keys of the mode that is active, in at most 4 lines.
 func titleKeys(releases bool) []string {
-	var lines []string
+	const menu = "[P] Pause   [Esc] Title   [Ctrl-A] Sound   [Q] Quit"
 	if releases {
-		lines = []string{
+		return []string{
 			"[Left/Right] or [A/D] Move   [Z/K/Space] Jump, swim   [X/J] Run, spark",
 			"[Down/S] Duck, enter a flue   [Up/W] Climb",
-		}
-	} else {
-		lines = []string{
-			"[Left/Right] Walk on   [Down] Stop, then duck or enter   [Up] Climb",
-			"[Space/Z/K] Jump   [C] Short jump   [X] Run on and off, spark",
-			"To hold keys down, use kitty, Ghostty, WezTerm or iTerm2.",
+			menu,
 		}
 	}
-	return append(lines, "[P] Pause   [Esc] Title   [Ctrl-A] Sound   [Q] Quit")
+	return []string{
+		"[Left/Right] Walk on   [Down] Stop, duck or enter   [Up] Climb",
+		"[Space/Z/K] Jump   [C] Short jump   [X] Run on and off, spark",
+		menu,
+		"To hold keys down, use kitty, Ghostty, WezTerm or iTerm2.",
+	}
 }
 
 // drawBells draws the eight bells with their worlds in the rows from y on. Free
@@ -233,38 +233,47 @@ func drawBell7(p *painter, x, y int, metal gp.Color) {
 // drawBellName draws the name in letters that are made of bells, with the upper
 // edge on dot row y. After age frames the letters swing one after the other.
 func drawBellName(p *painter, y, age int) {
-	const pitch = 2 // Dots from bell to bell. Bells next to each other overlap.
-	gap := 2        // Between letters, more if there is room.
+	gap := 2 // Between letters, and twice between the words, more if there is room.
 	if p.w >= 112 {
 		gap = 4
 	}
-	const letter = (glyphW-1)*pitch + 3
-	x := (p.w - (len(gameName)*(letter+gap) - gap)) / 2
+	// The bells of a letter overlap, except in the O: its hole would be a slit.
+	pitchOf := func(r rune) int {
+		if r == 'O' {
+			return 3
+		}
+		return 2
+	}
+	width := gap // Between the words.
+	for _, r := range gameName {
+		width += 2*pitchOf(r) + 3 + gap
+	}
+	x := (p.w - (width - gap)) / 2
 	for i, r := range gameName {
 		swing := 0
 		if t := age - i*5; t > 0 && t < 60 {
 			swing = int(math.Round(1.4 * math.Sin(float64(t)*0.3) * math.Exp(-float64(t)/22)))
 		}
-		// Bronze and gold in turn, so that the letters stay apart.
-		metal := colorGold
-		if i%2 == 1 {
-			metal = hex(0xf09a4a)
-		}
+		pitch := pitchOf(r)
 		for row := range glyphH {
 			for col := range glyphW {
-				if glyphDot(r, col, row) {
-					drawBell3(p, x+col*pitch, y+row*4, swing, metal)
+				// A square O: a round one looks like a zero with a stroke.
+				if glyphDot(r, col, row) || r == 'O' && col != 1 && (row == 0 || row == glyphH-1) {
+					drawBell3(p, x+col*pitch, y+row*4, swing)
 				}
 			}
 		}
-		x += letter + gap
+		x += 2*pitch + 3 + gap
+		if i == 1 {
+			x += gap
+		}
 	}
 }
 
 // drawBell3 draws a bell that is 3 dots wide and 4 high. Its lower part swings
 // by a number of dots.
-func drawBell3(p *painter, x, y, swing int, metal gp.Color) {
-	light, shade := metal.Lighter(0.55), metal.Darker(0.3)
+func drawBell3(p *painter, x, y, swing int) {
+	light, metal, shade := colorGold.Lighter(0.55), colorGold, colorGold.Darker(0.3)
 	p.dot(x+1, y, shade)
 	p.dot(x+swing/2, y+1, light)
 	p.dot(x+1+swing/2, y+1, metal)

@@ -61,12 +61,11 @@ type playScene struct {
 	paused  bool
 	warp    int  // World of a warp that was taken, 0 for none.
 	entered bool // The keys have to be reset.
-	// pauseScarf draws the scarf that still moves in the pause, if set.
-	pauseScarf func(*painter, view)
+	fx      *effects
 }
 
 func newPlayScene(g *game) *playScene {
-	s := &playScene{keys: &control{}}
+	s := &playScene{keys: &control{}, fx: newEffects()}
 	s.screen = newScreen(g, "play", s.update, s.draw)
 	return s
 }
@@ -75,6 +74,7 @@ func newPlayScene(g *game) *playScene {
 func (s *playScene) start() {
 	g := s.g
 	s.paused, s.warp, s.w = false, 0, nil
+	s.fx.reset()
 	s.phase, s.wait, s.entered = phaseCard, cardFrames, true
 	lv, err := g.load(g.c.at)
 	if err != nil {
@@ -133,7 +133,11 @@ func (s *playScene) update(ctx gp.SceneObjectContext, key gp.KeyboardKey) {
 		}
 	}
 	if s.paused {
+		s.fx.blowInWind(s.w)
 		return
+	}
+	if s.phase != phaseCard {
+		defer s.effectsFrame()
 	}
 	switch s.phase {
 	case phaseCard:
@@ -161,6 +165,7 @@ func (s *playScene) tick() {
 	for range ticksPerFrame {
 		events := s.w.tick(s.keys.tick())
 		s.g.audio.playEvents(events, s.w.scroll/unit)
+		s.fx.events(s.w, events)
 		for _, e := range events {
 			switch e.kind {
 			case evWarp:
@@ -183,6 +188,13 @@ func (s *playScene) tick() {
 			s.phase, s.wait = phaseWin, winFrames
 			return
 		}
+	}
+}
+
+// effectsFrame moves the effects, unless the level has just been left.
+func (s *playScene) effectsFrame() {
+	if s.phase != phaseCard && s.w != nil {
+		s.fx.update(s.w)
 	}
 }
 
@@ -227,14 +239,10 @@ func (s *playScene) draw(ctx gp.SceneObjectContext, p *painter) {
 		drawCard(p, s.g.c, s.w)
 		return
 	}
-	v := drawWorld(p, s.w)
+	v := drawScene(p, s.w, s.fx)
 	drawHUD(p, v, s.hud(ctx))
 	if s.paused {
-		var scarf func(*painter)
-		if s.pauseScarf != nil {
-			scarf = func(p *painter) { s.pauseScarf(p, v) }
-		}
-		drawPause(p, ctx.HasKeyReleases(), scarf)
+		drawPause(p, ctx.HasKeyReleases(), nil)
 	}
 }
 

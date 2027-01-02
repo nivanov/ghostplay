@@ -114,6 +114,7 @@ type painter struct {
 	w, h    int // Characters.
 	dots    []gp.Color
 	letters []letter
+	outline outline // Of the actors; reset keeps it.
 }
 
 // reset clears the picture and sets its size.
