@@ -22,6 +22,7 @@ import (
 	"slices"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -61,12 +62,12 @@ const (
 
 // The light. 1 leaves a color as it is.
 var (
-	heldAmbient = rgb{0.74, 0.74, 0.80}
-	awayAmbient = rgb{0.35, 0.35, 0.42}
-	heldLight   = rgb{0.66, 0.50, 0.26} // Of the lantern in the hand.
-	glowLight   = rgb{0.46, 0.36, 0.24} // Around the player while the lantern is away.
-	flyLight    = rgb{1.05, 0.78, 0.38}
-	fireLight   = rgb{0.62, 0.30, 0.08}
+	heldAmbient = shaders.RGB{R: 0.74, G: 0.74, B: 0.80}
+	awayAmbient = shaders.RGB{R: 0.35, G: 0.35, B: 0.42}
+	heldLight   = shaders.RGB{R: 0.66, G: 0.50, B: 0.26} // Of the lantern in the hand.
+	glowLight   = shaders.RGB{R: 0.46, G: 0.36, B: 0.24} // Around the player while the lantern is away.
+	flyLight    = shaders.RGB{R: 1.05, G: 0.78, B: 0.38}
+	fireLight   = shaders.RGB{R: 0.62, G: 0.30, B: 0.08}
 )
 
 const (
@@ -81,7 +82,7 @@ const (
 	fullEdge   = 60 // The difference in brightness, out of 255, from which on an edge is as bright as it gets.
 )
 
-var sonarColor = rgb{0.50, 0.88, 1.00}
+var sonarColor = shaders.RGB{R: 0.50, G: 0.88, B: 1.00}
 
 type mark struct {
 	x, y int // In characters.
@@ -140,7 +141,7 @@ type look struct {
 
 	slowFrom, slowTo int // Ticks of the world that run at half speed.
 
-	light   lightMap
+	light   shaders.LightMap
 	shadows shadows
 	view    gp.Rect // The camera frame of the last picture.
 }
@@ -257,7 +258,7 @@ func (s *roundSprite) advanceLook() {
 			s.crumbs.kick(s.fx, x, y, float32(dirSteps[cr.look].x))
 		}
 		if cr.gnaws && s.fx.chance(0.35) {
-			s.spray(cr.to, 1, toRGB(s.colors.light))
+			s.spray(cr.to, 1, shaders.ToRGB(s.colors.light))
 		}
 	}
 	s.crumbs.update(s.isWallAt)
@@ -358,17 +359,17 @@ func (s *roundSprite) ambience() {
 
 func goldSparks() []gp.Color { return []gp.Color{whiteColor, goldColor, goldColor} }
 
-func (s *roundSprite) crumbColor() rgb {
+func (s *roundSprite) crumbColor() shaders.RGB {
 	k := s.colors
-	return toRGB(k.dark).mix(toRGB(k.light), s.fx.random(0, 1)).scale(1.3)
+	return shaders.ToRGB(k.dark).Mix(shaders.ToRGB(k.light), s.fx.random(0, 1)).Scale(1.3)
 }
 
 // spray throws n crumbs out of a cell.
-func (s *roundSprite) spray(p pos, n int, color rgb) {
+func (s *roundSprite) spray(p pos, n int, color shaders.RGB) {
 	for range n {
 		s.crumbs.add(crumb{
 			x: float32(p.x*cellW) + s.fx.random(0, cellW-0.1), y: float32(p.y*cellH) + s.fx.random(0, cellH-0.1),
-			vx: s.fx.random(-0.35, 0.35), vy: s.fx.random(-0.45, 0), color: color.scale(s.fx.random(0.8, 1.15)),
+			vx: s.fx.random(-0.35, 0.35), vy: s.fx.random(-0.45, 0), color: color.Scale(s.fx.random(0.8, 1.15)),
 		})
 	}
 }
@@ -400,49 +401,49 @@ func (s *roundSprite) react(events []event) {
 		x, y := centerOf(e.at)
 		switch e.kind {
 		case evDig:
-			s.spray(e.at, 5, toRGB(s.colors.light).scale(1.1))
+			s.spray(e.at, 5, shaders.ToRGB(s.colors.light).Scale(1.1))
 		case evGold:
 			s.pop(e.at, 10, 0.35, 16, "$*+.", whiteColor, goldColor, goldColor)
 			s.glint(e.at)
 		case evRelic:
 			s.pop(e.at, 30, 0.6, 30, "*+*+..", whiteColor, lanternColor, goldColor)
-			s.fx.flash(x, y, 26, rgb{0.9, 0.75, 0.4}, 20)
-			s.fx.wave(x, y, 40, rgb{0.7, 0.55, 0.25}, 22)
+			s.fx.flash(x, y, 26, shaders.RGB{R: 0.9, G: 0.75, B: 0.4}, 20)
+			s.fx.wave(x, y, 40, shaders.RGB{R: 0.7, G: 0.55, B: 0.25}, 22)
 		case evTearWeb, evBurnWeb:
 			s.pop(e.at, 8, 0.25, 14, "/\\~.", whiteColor, webColor, dimColor)
 		case evThrow:
 			px, py := s.playerPos()
-			s.fx.flash(float32(px)+2, float32(py)+1, 14, rgb{0.5, 0.36, 0.16}, 8)
+			s.fx.flash(float32(px)+2, float32(py)+1, 14, shaders.RGB{R: 0.5, G: 0.36, B: 0.16}, 8)
 		case evTurn:
 			s.pop(e.at, 12, 0.45, 11, "*+·.", whiteColor, lanternColor, fireColors[2])
 		case evCatch:
 			px, py := s.playerPos()
 			s.fx.sparkle(float32(px)+3, float32(py), 0, goldSparks())
-			s.fx.flash(float32(px)+2, float32(py)+1, 10, rgb{0.4, 0.3, 0.14}, 8)
+			s.fx.flash(float32(px)+2, float32(py)+1, 10, shaders.RGB{R: 0.4, G: 0.3, B: 0.14}, 8)
 			s.sonar = sonar{x: float32(px) + 2, y: float32(py) + 1, left: sonarLife}
 		case evDazzle:
 			if e.id < len(s.flashed) {
 				s.flashed[e.id] = flashFrames
 			}
-			s.fx.flash(x, y, 18, rgb{0.9, 0.85, 0.7}, 9)
+			s.fx.flash(x, y, 18, shaders.RGB{R: 0.9, G: 0.85, B: 0.7}, 9)
 			s.pop(e.at, 8, 0.45, 9, "*+.", whiteColor, lanternColor)
 		case evKick:
 			s.pop(e.at, 10, 0.4, 10, "=-·", whiteColor, lanternColor)
 			predict = true
 		case evTake:
-			s.fx.flash(x, y, 10, rgb{0.6, 0.45, 0.2}, 6)
+			s.fx.flash(x, y, 10, shaders.RGB{R: 0.6, G: 0.45, B: 0.2}, 6)
 			s.pop(e.at, 8, 0.5, 10, "*+.", whiteColor, s.creatureColor(e.id))
 		case evBurst:
 			s.clock.hold = 3
 			hot := heatColor(e.n)
-			s.fx.flash(x, y, 16+4*float32(e.n), rgb{1, 0.85, 0.6}, 12)
-			s.fx.wave(x, y, 24+8*float32(e.n), toRGB(hot).scale(0.8), 18)
+			s.fx.flash(x, y, 16+4*float32(e.n), shaders.RGB{R: 1, G: 0.85, B: 0.6}, 12)
+			s.fx.wave(x, y, 24+8*float32(e.n), shaders.ToRGB(hot).Scale(0.8), 18)
 			s.pop(e.at, 16+10*e.n, 0.55+0.1*float32(e.n), 26, "**+:..", whiteColor, hot, hot, fireColors[3])
-			s.spray(e.at, 8+4*e.n, toRGB(s.colors.light))
+			s.spray(e.at, 8+4*e.n, shaders.ToRGB(s.colors.light))
 		case evWeave:
 			s.pop(e.at, 5, 0.15, 10, "·.", webColor)
 		case evIgnite:
-			s.fx.flash(x, y, 16, rgb{0.4, 0.55, 0.8}, 8)
+			s.fx.flash(x, y, 16, shaders.RGB{R: 0.4, G: 0.55, B: 0.8}, 8)
 			predict = true
 		case evFire:
 			s.heat[e.at.y][e.at.x] = 1
@@ -452,10 +453,10 @@ func (s *roundSprite) react(events []event) {
 			})
 		case evScorch:
 			s.heat[e.at.y][e.at.x] = 1
-			s.spray(e.at, 4, toRGB(s.colors.dark))
+			s.spray(e.at, 4, shaders.ToRGB(s.colors.dark))
 		case evKill:
 			c := s.creatureColor(e.id)
-			s.fx.flash(x, y, 14, rgb{0.9, 0.6, 0.3}, 9)
+			s.fx.flash(x, y, 14, shaders.RGB{R: 0.9, G: 0.6, B: 0.3}, 9)
 			s.pop(e.at, 22, 0.55, 22, "**+:..", whiteColor, c, c, fireColors[3])
 		case evScore:
 			if e.points > 0 {
@@ -463,7 +464,7 @@ func (s *roundSprite) react(events []event) {
 			}
 		case evPropBreaks:
 			s.pop(e.at, 16, 0.5, 18, "|/-\\.", woodColor, woodColor, dimColor)
-			s.spray(e.at, 5, toRGB(woodColor))
+			s.spray(e.at, 5, shaders.ToRGB(woodColor))
 		case evSlabLands:
 			s.crumbs.jump(s.fx)
 			s.shake = 6
@@ -479,7 +480,7 @@ func (s *roundSprite) react(events []event) {
 			s.pop(e.at, 10, 0.35, 14, "*+.", lanternColor, filchFg)
 		case evAnger:
 			px, py := s.playerPos()
-			s.fx.wave(float32(px)+2, float32(py)+1, 80, toRGB(s.colors.accent).scale(0.6), 24)
+			s.fx.wave(float32(px)+2, float32(py)+1, 80, shaders.ToRGB(s.colors.accent).Scale(0.6), 24)
 		case evExtraLife:
 			px, py := s.playerPos()
 			for i := range 10 {
@@ -544,12 +545,12 @@ func (s *roundSprite) glint(from pos) {
 
 // heatColor returns the color of a slide with n creatures, from white to gold to red.
 func heatColor(n int) gp.Color {
-	return gradient([]gp.Color{whiteColor, goldColor, fireColors[2], angryEye}, float32(n-1)/3)
+	return shaders.Gradient([]gp.Color{whiteColor, goldColor, fireColors[2], angryEye}, float32(n-1)/3)
 }
 
 // drawTrails draws the ribbon of light and the speed lines.
 func (s *roundSprite) drawTrails() {
-	gold := toRGB(lanternColor)
+	gold := shaders.ToRGB(lanternColor)
 	for _, m := range s.ribbon {
 		a := 1 - float32(m.age)/ribbonLife
 		for y := m.y; y < m.y+cellH; y++ {
@@ -558,7 +559,7 @@ func (s *roundSprite) drawTrails() {
 					continue
 				}
 				sp := &s.buf[y][x]
-				sp.bg = sp.bg.mix(gold, a*a*0.3)
+				sp.bg = sp.bg.Mix(gold, a*a*0.3)
 				if a > 0.3 {
 					sp.bc = classGlow
 				}
@@ -570,14 +571,14 @@ func (s *roundSprite) drawTrails() {
 							ch = '∘'
 						}
 					}
-					sp.ch, sp.fg, sp.fc = ch, gold.scale(0.4+0.6*a), classGlow
+					sp.ch, sp.fg, sp.fc = ch, gold.Scale(0.4+0.6*a), classGlow
 				}
 			}
 		}
 	}
 	for _, m := range s.speed {
 		a := 1 - float32(m.age)/speedLife
-		color := toRGB(heatColor(m.heat)).scale(0.35 + 0.65*a)
+		color := shaders.ToRGB(heatColor(m.heat)).Scale(0.35 + 0.65*a)
 		stage := min(int((1-a)*3), 2)
 		horizontal := m.dir == dirLeft || m.dir == dirRight
 		for y := m.y; y < m.y+cellH; y++ {
@@ -603,10 +604,10 @@ func (s *roundSprite) drawTrails() {
 // drawDeath draws the player of a death: the lantern falls and breaks.
 func (s *roundSprite) drawDeath() {
 	x, y := s.playerPos()
-	gold, hood := toRGB(lanternColor), toRGB(hoodColor)
+	gold, hood := shaders.ToRGB(lanternColor), shaders.ToRGB(hoodColor)
 	if s.dead < breakFrame {
 		if s.dead/2%2 == 0 {
-			hood = toRGB(angryEye)
+			hood = shaders.ToRGB(angryEye)
 		}
 		for col, ch := range []rune(` A_ `) {
 			if ch != ' ' {
@@ -623,11 +624,11 @@ func (s *roundSprite) drawDeath() {
 		return
 	}
 	for col, ch := range []rune(`_A\_`) {
-		s.body(x+col, y+1, ch, hood.scale(0.8), classGlow)
+		s.body(x+col, y+1, ch, hood.Scale(0.8), classGlow)
 	}
 	if s.dead < shrinkTo {
 		for col, ch := range []rune(`,\`) {
-			s.body(x+4+col, y+1, ch, gold.scale(1-float32(s.dead)/60), classGlow)
+			s.body(x+4+col, y+1, ch, gold.Scale(1-float32(s.dead)/60), classGlow)
 		}
 	}
 }
@@ -635,7 +636,7 @@ func (s *roundSprite) drawDeath() {
 func (s *roundSprite) breakLantern() {
 	x, y := s.playerPos()
 	fx, fy := float32(x)+3.5, float32(y)+1.5
-	s.fx.flash(fx, fy, 22, rgb{1, 0.7, 0.35}, 10)
+	s.fx.flash(fx, fy, 22, shaders.RGB{R: 1, G: 0.7, B: 0.35}, 10)
 	s.fx.burst(30, 0.5, particle{
 		x: fx, y: fy, vy: -0.15, gravity: 0.035, drag: 0.04, life: 26, chars: "*'`,.",
 		colors: []gp.Color{whiteColor, lanternColor, fireColors[2], fireColors[3]},
@@ -646,7 +647,7 @@ func (s *roundSprite) breakLantern() {
 func (s *roundSprite) drawEffects() {
 	s.fx.each(func(x, y int, ch rune, color gp.Color) {
 		if isInRound(x, y) && !s.buf[y][x].isBody {
-			s.buf.put(x, y, ch, toRGB(color), classGlow)
+			s.buf.put(x, y, ch, shaders.ToRGB(color), classGlow)
 		}
 	})
 	for i := range s.numbers {
@@ -654,7 +655,7 @@ func (s *roundSprite) drawEffects() {
 	}
 	if s.won > 0 {
 		x, y := s.risen()
-		s.buf.art(lanternArt, x, y, classGlow, toRGB(lanternColor))
+		s.buf.art(lanternArt, x, y, classGlow, shaders.ToRGB(lanternColor))
 	}
 }
 
@@ -673,18 +674,18 @@ func (s *roundSprite) drawNumber(n *bigNumber) {
 		y0 = min(max(y0, view.Y+1), view.YMax()-hudH-3)
 	}
 	x0, y0 = min(max(x0, 1), sceneW-w-1), min(max(y0, 0), playH-3)
-	color := toRGB(heatColor(n.heat))
+	color := shaders.ToRGB(heatColor(n.heat))
 	if n.age < 4 {
-		color = rgb{1, 1, 1}
+		color = shaders.RGB{R: 1, G: 1, B: 1}
 	}
 	if n.age > digitLife-12 {
-		color = color.scale(float32(digitLife-n.age) / 12)
+		color = color.Scale(float32(digitLife-n.age) / 12)
 	}
 	for y := y0; y < y0+3; y++ {
 		for x := x0 - 1; x <= x0+w; x++ {
 			if isInRound(x, y) {
 				sp := &s.buf[y][x]
-				sp.bg, sp.ch, sp.bc = sp.bg.scale(0.2), ' ', classGlow
+				sp.bg, sp.ch, sp.bc = sp.bg.Scale(0.2), ' ', classGlow
 			}
 		}
 	}
@@ -692,7 +693,7 @@ func (s *roundSprite) drawNumber(n *bigNumber) {
 		for row, line := range digitArt[d-'0'] {
 			for col, ch := range []rune(line) {
 				if ch != ' ' {
-					s.buf.put(x0+i*4+col, y0+row, ch, color.scale(1-0.12*float32(row)), classGlow)
+					s.buf.put(x0+i*4+col, y0+row, ch, color.Scale(1-0.12*float32(row)), classGlow)
 				}
 			}
 		}
@@ -715,8 +716,8 @@ func (s *roundSprite) relicGlow(p pos) float32 {
 // illuminate fills the light map of the whole round.
 func (s *roundSprite) illuminate() {
 	w := s.world
-	ambient := heldAmbient.mix(awayAmbient, s.dark)
-	s.light.reset(gp.NewRect(0, 0, gp.MustDim(sceneW, playH)), ambient)
+	ambient := heldAmbient.Mix(awayAmbient, s.dark)
+	s.light.Reset(gp.NewRect(0, 0, gp.MustDim(sceneW, playH)), ambient)
 	s.shadows.reset(w)
 	for i := range w.creatures {
 		if x, y, ok := s.creaturePos(&w.creatures[i]); ok {
@@ -724,8 +725,8 @@ func (s *roundSprite) illuminate() {
 		}
 	}
 	flicker := 0.95 + 0.1*noise(float32(s.ticks/3)*0.7, 3.3)
-	lamp := func(x, y, radius float32, light rgb) {
-		s.light.addMasked(x, y, radius, light.scale(flicker), func(cx, cy int) float32 { return s.shadows.seen(x, y, cx, cy) })
+	lamp := func(x, y, radius float32, light shaders.RGB) {
+		addLight(&s.light, x, y, radius, light.Scale(flicker), func(cx, cy int) float32 { return s.shadows.seen(x, y, cx, cy) })
 	}
 	px, py := s.playerPos()
 	x, y := float32(px)+2, float32(py)+1
@@ -753,16 +754,16 @@ func (s *roundSprite) illuminate() {
 		for cx := range roundW {
 			if w.fire[cy][cx] > 0 {
 				fx, fy := centerOf(pos{cx, cy})
-				s.light.add(fx, fy, 12, fireLight.scale(0.8+0.4*noise(float32(cx*7+cy), float32(s.ticks/3)*0.5)))
+				addLight(&s.light, fx, fy, 12, fireLight.Scale(0.8+0.4*noise(float32(cx*7+cy), float32(s.ticks/3)*0.5)), nil)
 			} else if h := s.heat[cy][cx]; h > 0.2 {
 				fx, fy := centerOf(pos{cx, cy})
-				s.light.add(fx, fy, 7, fireLight.scale(0.35*h))
+				addLight(&s.light, fx, fy, 7, fireLight.Scale(0.35*h), nil)
 			}
 		}
 	}
 	if s.won > 0 {
 		lx, ly := s.risen()
-		s.light.add(float32(lx)+2, float32(ly)+1, 8+float32(s.won)*3, flyLight.scale(min(float32(s.won)/20, 1)))
+		addLight(&s.light, float32(lx)+2, float32(ly)+1, 8+float32(s.won)*3, flyLight.Scale(min(float32(s.won)/20, 1)), nil)
 	}
 	s.fx.addLights(&s.light)
 }
@@ -772,7 +773,7 @@ func (s *roundSprite) edges() *gp.Array2D[gp.Gradient] {
 	arr := gp.NewArray2D[gp.Pixel](gp.MustDim(sceneW, playH))
 	for x, y := range arr.Rect().Points() {
 		sp := &s.buf[y][x]
-		arr.Set(x, y, gp.NewPixelBg(sp.ch, sp.fg.color(), sp.bg.color()))
+		arr.Set(x, y, gp.NewPixelBg(sp.ch, sp.fg.Color(), sp.bg.Color()))
 	}
 	return gp.NewImage(arr).Sobel(nil)
 }
@@ -796,8 +797,8 @@ func (s *roundSprite) shade(c *gp.Canvas, frame gp.Rect) {
 	s.view = frame
 	s.illuminate()
 	is8Bit := uses8Bit()
-	ambient := heldAmbient.mix(awayAmbient, s.dark)
-	accent := toRGB(s.colors.accent)
+	ambient := heldAmbient.Mix(awayAmbient, s.dark)
+	accent := shaders.ToRGB(s.colors.accent)
 
 	// The picture moves by a character against the direction of a slide, and jumps when a slab lands.
 	ox, oy := 0, 0
@@ -844,14 +845,14 @@ func (s *roundSprite) shade(c *gp.Canvas, frame gp.Rect) {
 		for x := clip.X; x <= clip.XMax(); x++ {
 			sx, sy := min(max(x-ox, 0), sceneW-1), min(max(y-oy, 0), playH-1)
 			sp := &s.buf[sy][sx]
-			light := s.light.at(sx, sy)
-			light = rgb{min(light.r, maxLight), min(light.g, maxLight), min(light.b, maxLight)}
-			lit := func(c rgb, cl class) rgb {
+			light := s.light.At(sx, sy)
+			light = shaders.RGB{R: min(light.R, maxLight), G: min(light.G, maxLight), B: min(light.B, maxLight)}
+			lit := func(c shaders.RGB, cl class) shaders.RGB {
 				switch cl {
 				case classThing:
-					return c.mul(rgb{max(light.r, thingFloor), max(light.g, thingFloor), max(light.b, thingFloor)})
+					return c.Mul(shaders.RGB{R: max(light.R, thingFloor), G: max(light.G, thingFloor), B: max(light.B, thingFloor)})
 				case classGround:
-					return c.mul(light)
+					return c.Mul(light)
 				}
 				return c
 			}
@@ -859,16 +860,16 @@ func (s *roundSprite) shade(c *gp.Canvas, frame gp.Rect) {
 			if !is8Bit { // With few colors, the light would only make spots on the surfaces.
 				bg = lit(bg, sp.bc)
 				if sp.bc == classGround { // Even black air is a bit brighter in the light.
-					over := rgb{max(light.r-ambient.r, 0), max(light.g-ambient.g, 0), max(light.b-ambient.b, 0)}
-					bg = bg.add(over.scale(airTint))
+					over := shaders.RGB{R: max(light.R-ambient.R, 0), G: max(light.G-ambient.G, 0), B: max(light.B-ambient.B, 0)}
+					bg = bg.Add(over.Scale(airTint))
 				}
 			}
 			if edges != nil {
 				if f := s.sonar.at(sx, sy); f > 0 {
 					f *= min(edges.Get(sx, sy).Magnitude()/fullEdge, 1)
-					fg = fg.mix(sonarColor, f)
+					fg = fg.Mix(sonarColor, f)
 					if !is8Bit {
-						bg = bg.mix(sonarColor.scale(0.5), f)
+						bg = bg.Mix(sonarColor.Scale(0.5), f)
 					}
 				}
 			}
@@ -877,33 +878,33 @@ func (s *roundSprite) shade(c *gp.Canvas, frame gp.Rect) {
 				if f := 1 - float32(side)/9; f > 0 {
 					f = f * s.anger * pulse
 					if sp.fc != classGlow { // Eyes stay red.
-						fg = fg.mix(accent, f*0.35)
+						fg = fg.Mix(accent, f*0.35)
 					}
 					if !is8Bit {
-						bg = bg.mix(accent, f*f*0.75+f*0.1)
+						bg = bg.Mix(accent, f*f*0.75+f*0.1)
 					}
 				}
 			}
 			if s.paused {
 				dx, dy := float32(x)+0.5-swingX, (float32(y)+0.5-swingY)*2
 				k := 0.17 + 0.95*max(1-sqrt(dx*dx+dy*dy)/24, 0)
-				warm := rgb{1, 0.86, 0.6}
-				fg = fg.scale(k).mul(warm)
+				warm := shaders.RGB{R: 1, G: 0.86, B: 0.6}
+				fg = fg.Scale(k).Mul(warm)
 				switch {
 				case !is8Bit:
-					bg = bg.scale(k).mul(warm).add(warm.scale(max(k-0.17, 0) * 0.12))
+					bg = bg.Scale(k).Mul(warm).Add(warm.Scale(max(k-0.17, 0) * 0.12))
 				case k < 0.4: // Dark around the lantern.
-					bg = rgb{}
+					bg = shaders.RGB{}
 				}
 			}
 			if s.won > 0 {
 				dx, dy := float32(x-wx-2), float32(y-wy)*2
 				f := min(max((float32(s.won)-18)*5-sqrt(dx*dx+dy*dy), 0)/60, 0.94)
-				white := rgb{1, 0.96, 0.86}
-				fg = fg.mix(white, f)
+				white := shaders.RGB{R: 1, G: 0.96, B: 0.86}
+				fg = fg.Mix(white, f)
 				switch {
 				case !is8Bit:
-					bg = bg.mix(white, f)
+					bg = bg.Mix(white, f)
 				case f > 0.5:
 					bg = white
 				}
@@ -913,12 +914,12 @@ func (s *roundSprite) shade(c *gp.Canvas, frame gp.Rect) {
 				d := s.dist[p.y][p.x] + 1.5*hash(sx, sy+77)
 				switch {
 				case d > reach:
-					ch, fg, bg = ' ', rgb{}, rgb{}
+					ch, fg, bg = ' ', shaders.RGB{}, shaders.RGB{}
 				case reach-d < 4: // The front of the light glows.
 					f := 1 - (reach-d)/4
-					fg = fg.mix(rgb{1, 0.9, 0.6}, f*0.6)
+					fg = fg.Mix(shaders.RGB{R: 1, G: 0.9, B: 0.6}, f*0.6)
 					if !is8Bit {
-						bg = bg.add(rgb{0.3, 0.2, 0.06}.scale(f))
+						bg = bg.Add(shaders.RGB{R: 0.3, G: 0.2, B: 0.06}.Scale(f))
 					}
 				}
 			}
@@ -926,21 +927,21 @@ func (s *roundSprite) shade(c *gp.Canvas, frame gp.Rect) {
 				dx, dy := float32(x)+0.5-irisX, (float32(y)+0.5-irisY)*2
 				switch d := iris - sqrt(dx*dx+dy*dy); {
 				case d <= 0:
-					ch, fg, bg = ' ', rgb{}, rgb{}
+					ch, fg, bg = ' ', shaders.RGB{}, shaders.RGB{}
 				case d < 5:
-					fg = fg.scale(d / 5)
+					fg = fg.Scale(d / 5)
 					if !is8Bit {
-						bg = bg.scale(d / 5)
+						bg = bg.Scale(d / 5)
 					}
 				}
 			}
 			if s.hidden {
-				ch, fg, bg = ' ', rgb{}, rgb{}
+				ch, fg, bg = ' ', shaders.RGB{}, shaders.RGB{}
 			}
-			bgColor := bg.color()
+			bgColor := bg.Color()
 			fgColor := bgColor // Nobody sees the color of a space, and it must not change.
 			if ch != ' ' {
-				fgColor = fg.color()
+				fgColor = fg.Color()
 			}
 			c.DrawPixel(gp.NewPixelBg(ch, fgColor, bgColor), x, y, 0)
 		}

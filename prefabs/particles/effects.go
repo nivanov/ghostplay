@@ -19,6 +19,7 @@ package particles
 
 import (
 	"fmt"
+	"iter"
 	"math"
 	"slices"
 
@@ -80,6 +81,7 @@ type flash struct {
 type Effects struct {
 	gp.BaseParticleEmitter
 	wall    func(x, y int) bool
+	glyph   func(ch rune, x, y float32) (rune, bool)
 	tick    int
 	round   int           // Changes when all effects are deleted.
 	queue   []gp.Particle // For the next frame.
@@ -103,6 +105,11 @@ func (e *Effects) NewSprite(id string) *gp.ParticleSprite {
 // SetWall sets the function that reports whether there is a wall at a position in the scene. It is for
 // particles with a [WallAction]. Without it, or if it is nil, there are no walls.
 func (e *Effects) SetWall(isWall func(x, y int) bool) { e.wall = isWall }
+
+// SetGlyph sets a function that gets the character of each particle before it is drawn, with the exact position
+// in the scene. It returns the character to draw, or false to hide the particle. Use it for particles that are
+// behind something, or for block characters that move in smaller steps than a whole character. It can be nil.
+func (e *Effects) SetGlyph(glyph func(ch rune, x, y float32) (rune, bool)) { e.glyph = glyph }
 
 func (e *Effects) isWall(x, y float32) bool { return e.wall != nil && e.wall(floor(x), floor(y)) }
 
@@ -136,12 +143,29 @@ func (e *Effects) Clear() {
 	e.waves.Clear()
 }
 
-// Add adds a particle. It panics if the particle has no life, characters or colors.
-func (e *Effects) Add(p Particle) {
+// Add adds a particle, which appears on the next frame. It panics if the particle has no life, characters or
+// colors. The result is only needed to follow or push the particle.
+func (e *Effects) Add(p Particle) *LiveParticle {
 	p.check()
-	e.queue = append(e.queue, &particle{
-		spec: p, fx: e, round: e.round, chars: []rune(p.Chars), phase: gp.RandFloat(0, 2*math.Pi),
-	})
+	live := &LiveParticle{spec: p, fx: e, round: e.round, chars: []rune(p.Chars), phase: gp.RandFloat(0, 2*math.Pi)}
+	e.queue = append(e.queue, live)
+	return live
+}
+
+// AddAtMost calls add, which adds particles to e, keeps only the first n of them and returns those. It is for
+// games that limit how many particles there are:
+//
+//	live = slices.DeleteFunc(live, func(p *particles.LiveParticle) bool { return !p.IsAlive() })
+//	live = append(live, effects.AddAtMost(maxParticles-len(live), func() { effects.Burst(40, 0.5, spark) })...)
+func (e *Effects) AddAtMost(n int, add func()) []*LiveParticle {
+	old := len(e.queue)
+	add()
+	e.queue = e.queue[:min(old+max(n, 0), len(e.queue))]
+	live := make([]*LiveParticle, 0, len(e.queue)-old)
+	for _, p := range e.queue[old:] {
+		live = append(live, p.(*LiveParticle))
+	}
+	return live
 }
 
 // Burst adds n particles like p that fly from its position in all directions, with up to the given speed in
@@ -202,6 +226,32 @@ func (e *Effects) Flash(x, y, radius float32, light shaders.RGB, life int) {
 	e.flashes = append(e.flashes, flash{x: x, y: y, radius: radius, light: light, life: life})
 }
 
+// NumFlashes returns the number of flashes.
+func (e *Effects) NumFlashes() int { return len(e.flashes) }
+
+// Flash is the state of a flash in the current frame. See [Effects.Flashes].
+type Flash struct {
+	// X and Y are the center.
+	X, Y float32
+
+	// Radius is in columns.
+	Radius float32
+
+	// Light is the light at the center now.
+	Light shaders.RGB
+}
+
+// Flashes iterates over the flashes, for games whose lights have shadows. Others call [Effects.AddFlashes].
+func (e *Effects) Flashes() iter.Seq[Flash] {
+	return func(yield func(Flash) bool) {
+		for _, f := range e.flashes {
+			if !yield(Flash{X: f.x, Y: f.y, Radius: f.radius, Light: f.light.Scale(1 - float32(f.age)/float32(f.life))}) {
+				return
+			}
+		}
+	}
+}
+
 // Wave adds a shock wave. See [shaders.Waves.Add].
 func (e *Effects) Wave(x, y, radius float32, light shaders.RGB, push float32, life int) {
 	e.waves.Add(x, y, radius, light, push, life)
@@ -216,7 +266,7 @@ func (e *Effects) Waves() *shaders.Waves { return &e.waves }
 // AddFlashes adds the light of the flashes to a map. Call it in the Lights function of a
 // [shaders.LightShader].
 func (e *Effects) AddFlashes(m *shaders.LightMap) {
-	for _, f := range e.flashes {
-		m.Add(f.x, f.y, f.radius, f.light.Scale(1-float32(f.age)/float32(f.life)))
+	for f := range e.Flashes() {
+		m.Add(f.X, f.Y, f.Radius, f.Light)
 	}
 }

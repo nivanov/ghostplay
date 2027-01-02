@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -151,7 +152,7 @@ func skyContrast(a, b gp.Color) float64 {
 }
 
 func TestSkyContrast(t *testing.T) {
-	things := map[string]skyRGB{"skiff": skySkiff, "drizzlet": skyDrizzlet, "gustling": skyGustling,
+	things := map[string]shaders.RGB{"skiff": skySkiff, "drizzlet": skyDrizzlet, "gustling": skyGustling,
 		"murk": skyMurk, "hailback": skyHailback, "stormcrown": skyCrown, "spark": skySpark, "blue": skyBlue,
 		// Things that kill have a white core, which is what is checked for them:
 		// #FF5577 itself has only 2.1 against the horizon of the spec in the Shoals.
@@ -173,7 +174,7 @@ func TestSkyContrast(t *testing.T) {
 				}
 				bg, _ := px.Bg()
 				for name, c := range things {
-					col := gp.NewColor(uint8(c.r*255), uint8(c.g*255), uint8(c.b*255))
+					col := gp.NewColor(uint8(c.R*255), uint8(c.G*255), uint8(c.B*255))
 					k := skyContrast(col, bg)
 					if px.Char != ' ' {
 						k = min(k, skyContrast(col, px.Fg))

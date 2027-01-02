@@ -17,7 +17,10 @@
 
 package main
 
-import gp "github.com/nivanov/ghostplay"
+import (
+	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
+)
 
 /*
    ______________              ___________________
@@ -206,7 +209,7 @@ func (s *arenaSprite) drawPillar(c *gp.Canvas, x, y, px, py int) {
 	sign, hasSign := s.view.sign(x, y)
 	for dy := range tileH {
 		for dx := range tileW {
-			n := hash(px-s.x0+dx, py-s.y0+dy+500)
+			n := shaders.Hash(px-s.x0+dx, py-s.y0+dy+500)
 			ch, fg, bg := ' ', k.trim, rows[dy]
 			if dx == tileW-1 {
 				bg = bg.Darker(0.18)
@@ -231,7 +234,7 @@ func (s *arenaSprite) drawPillar(c *gp.Canvas, x, y, px, py int) {
 				case dy == 0:
 					ch, fg = '▀', k.trim.Darker(0.35)
 				case hasSign && dy == 1 && dx > 0 && dx < tileW-1:
-					ch, fg = []rune("/\\[]<>{}")[int(hash(x, y)*3)*2+(dx-1)%2], sign
+					ch, fg = []rune("/\\[]<>{}")[int(shaders.Hash(x, y)*3)*2+(dx-1)%2], sign
 				case n < 0.2:
 					ch, fg = '.', lampColor.Darker(0.3)
 				}
@@ -270,8 +273,8 @@ func (s *arenaSprite) drawFloor(c *gp.Canvas, i, px, py int) {
 					}
 				}
 			}
-			if v.marks.rubble[i] > 0 && hash(ax, ay+300) < 0.22 {
-				p = p.WithChar([]rune{',', '.', '`', '-'}[int(hash(ay, ax)*4)%4]).WithFg(v.look.brick.Darker(0.25))
+			if v.marks.rubble[i] > 0 && shaders.Hash(ax, ay+300) < 0.22 {
+				p = p.WithChar([]rune{',', '.', '`', '-'}[int(shaders.Hash(ay, ax)*4)%4]).WithFg(v.look.brick.Darker(0.25))
 			}
 			s.pixel(c, p, px+dx, py+dy, 0)
 		}
@@ -282,7 +285,7 @@ func (s *arenaSprite) drawFloor(c *gp.Canvas, i, px, py int) {
 func (v *arenaView) floorPixel(x, y, kind, camera int) gp.Pixel {
 	k := v.look
 	bg := k.floor[kind]
-	n := hash(x+w1000(v.world.stage), y)
+	n := shaders.Hash(x+w1000(v.world.stage), y)
 	ch, fg := ' ', k.speck
 	switch k.world {
 	case 1:
@@ -309,7 +312,7 @@ func (v *arenaView) floorPixel(x, y, kind, camera int) gp.Pixel {
 		}
 		for layer := 1; layer <= 3; layer++ {
 			sx := x - camera*layer/5
-			if m := hash(sx+layer*4000, y+layer*70); m < 0.012 {
+			if m := shaders.Hash(sx+layer*4000, y+layer*70); m < 0.012 {
 				blink := 0.5 + 0.5*sin(float32(v.tick/10)*0.5+m*2000)
 				ch, fg = []rune{'*', '.', '.'}[layer-1], mix(k.speck, white, 0.3+0.4*blink)
 				break
@@ -324,7 +327,7 @@ func w1000(n int) int { return 1000 * n }
 // groundPixel changes a character of the floor for a hazard.
 func (v *arenaView) groundPixel(p gp.Pixel, g ground, cell, x, y, dx, dy int) gp.Pixel {
 	bg, _ := p.Bg()
-	n := hash(x+5000, y)
+	n := shaders.Hash(x+5000, y)
 	switch g {
 	case groundGrass:
 		wind := rounded(2*v.gust(x, y) + 0.7*sin(float32(v.tick/6)*0.5+float32(x)*0.3+float32(y)))
@@ -355,14 +358,14 @@ func (v *arenaView) groundPixel(p gp.Pixel, g ground, cell, x, y, dx, dy int) gp
 		}
 		return gp.NewPixelBg(ch, fg, bg)
 	case groundIce:
-		bg = mix(hex(0x3f7fa6), hex(0x6cb4d8), 0.5*noise(float32(x)*0.2, float32(y)*0.4))
+		bg = mix(hex(0x3f7fa6), hex(0x6cb4d8), 0.5*shaders.Noise(float32(x)*0.2, float32(y)*0.4))
 		ch := ' '
 		if (x+2*y)%11 == 0 {
 			ch = '/'
 		}
 		return gp.NewPixelBg(ch, hex(0xd8f4ff), bg)
 	case groundPortal:
-		light := portalLight(v.world, cell).color()
+		light := portalLight(v.world, cell).Color()
 		fx, fy := float32(dx)-2.5, 2*(float32(dy)-1)
 		ring := sin(sqrt(fx*fx+fy*fy)*2.1 - float32(v.tick)*0.25)
 		return gp.NewPixelBg([]rune("(@o  o@)")[1+dx], light, mix(bg, light, 0.32+0.22*ring))
@@ -444,15 +447,15 @@ func (s *arenaSprite) drawBrick(c *gp.Canvas, i, px, py int) {
 	for dy := range tileH {
 		for dx := range tileW {
 			ax, ay := x*tileW+dx, y*tileH+dy
-			bg := mix(k.brick, gp.ColorBlack, 0.10*float32(dy)+0.12*hash(ax/3, ay))
+			bg := mix(k.brick, gp.ColorBlack, 0.10*float32(dy)+0.12*shaders.Hash(ax/3, ay))
 			fg := k.mortar
 			ch := rune(brickArt[k.world][dy][dx])
 			if burn > 0 { // It glows from the inside, and gets cracks.
-				heat := burn * (0.6 + 0.6*noise(float32(ax)*0.6, float32(ay)*0.9+float32(v.tick)*0.2))
-				if hash(ax, ay+w1000(7)) < burn*0.6 {
-					ch = []rune{'\\', '/', 'X', '%'}[int(hash(ay, ax)*4)%4]
+				heat := burn * (0.6 + 0.6*shaders.Noise(float32(ax)*0.6, float32(ay)*0.9+float32(v.tick)*0.2))
+				if shaders.Hash(ax, ay+w1000(7)) < burn*0.6 {
+					ch = []rune{'\\', '/', 'X', '%'}[int(shaders.Hash(ay, ax)*4)%4]
 				}
-				bg = mix(bg, gradient([]gp.Color{fireColors[4], fireColors[3], fireColors[2]}, heat), min(heat*1.3, 1))
+				bg = mix(bg, shaders.Gradient([]gp.Color{fireColors[4], fireColors[3], fireColors[2]}, heat), min(heat*1.3, 1))
 				fg = mix(fireColors[1], white, burn)
 			} else if dy == 0 {
 				bg = bg.Lighter(0.10)
@@ -557,7 +560,7 @@ func (s *arenaSprite) drawBomb(c *gp.Canvas, b *bomb) {
 	for i := range left {
 		s.drawText(c, "~", hex(0xc8a878), x+2+i, y, z)
 	}
-	s.drawText(c, []string{"*", "+", "x"}[s.view.tick/2%3], gradient(fireColors[:3], hash(s.view.tick/2, 3)), x+2+left, y, z)
+	s.drawText(c, []string{"*", "+", "x"}[s.view.tick/2%3], shaders.Gradient(fireColors[:3], shaders.Hash(s.view.tick/2, 3)), x+2+left, y, z)
 }
 
 func (s *arenaSprite) drawEnemy(c *gp.Canvas, e *enemy) {

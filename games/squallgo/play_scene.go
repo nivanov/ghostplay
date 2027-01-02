@@ -23,6 +23,7 @@ import (
 	"time"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -425,20 +426,20 @@ func worldLights(k *stormLook, view fieldView, w *world) {
 	if w.skiff.alive && w.skiff.sparks > 0 {
 		x, y := view.pos(vec{w.skiff.x, toFix(mastY)})
 		power := float32(w.skiff.sparks) / maxSparks
-		k.light(skyLight{x, y, 5 + 7*power, skyOf(colSpark), 0.15 + 0.35*power})
+		k.light(skyLight{x, y, 5 + 7*power, shaders.ToRGB(colSpark), 0.15 + 0.35*power})
 	}
 	for _, sh := range w.shots {
 		x, y := view.pos(sh.pos)
-		k.light(skyLight{x, y, 3, skyOf(colSpark), 0.3})
+		k.light(skyLight{x, y, 3, shaders.ToRGB(colSpark), 0.3})
 	}
 	for _, sp := range w.sparks {
 		x, y := view.pos(sp.pos)
-		k.light(skyLight{x, y, 4, skyOf(colSparkEdge), 0.3})
+		k.light(skyLight{x, y, 4, shaders.ToRGB(colSparkEdge), 0.3})
 	}
 	if w.beamW > 0 { // A soft shaft of light from the top to the sea.
 		for y := 0; y < fieldH; y += 6 {
 			x, row := view.pos(vec{w.beamX, toFix(y)})
-			k.light(skyLight{x, row, float32(w.beamW) * 0.75, skyOf(colBrass), 0.28})
+			k.light(skyLight{x, row, float32(w.beamW) * 0.75, shaders.ToRGB(colBrass), 0.28})
 		}
 	}
 }

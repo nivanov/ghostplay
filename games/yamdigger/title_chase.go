@@ -17,7 +17,11 @@
 
 package main
 
-import gp "github.com/nivanov/ghostplay"
+import (
+	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/particles"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
+)
 
 /*
    ______________              ___________________
@@ -121,20 +125,20 @@ func (c *chase) update(w, y int) {
 		g.move()
 		isOver = isOver && (g.isGone || c.isOut(g))
 		if g.hasYam && !g.isGone && chance(0.15) {
-			c.fx.sparkle(g.x+random(0, actorW), float32(c.y)-random(1, 3), goldColors, bulletZ)
+			c.fx.sparkle(g.x+gp.RandFloat(0, actorW), float32(c.y)-gp.RandFloat(1, 3), goldColors, bulletZ)
 		}
 	}
 	if p.dir != dirNone && chance(0.25) {
-		c.fx.add(particle{
-			x: p.x + 1, y: float32(c.y) - 0.5, vy: random(-0.06, 0), life: 14, chars: ",.·", colors: dustColors, z: emberZ,
+		c.fx.add(particles.Particle{
+			X: p.x + 1, Y: float32(c.y) - 0.5, VY: gp.RandFloat(-0.06, 0), Life: 14, Chars: ",.·", Colors: dustColors, Z: emberZ,
 		})
 	}
 	if len(c.yams) > 0 && p.x+actorW/2 >= float32(c.yams[0]) {
 		x := float32(c.yams[0]) + 1
 		c.yams = c.yams[1:]
-		c.fx.flash(x, float32(c.y)-1, 16, yamLight.scale(2), 12)
-		c.fx.burst(18, 0.25, particle{
-			x: x, y: float32(c.y) - 1, vy: -0.08, gravity: 0.01, life: 24, chars: "▪*+*+·", colors: goldColors, z: bulletZ,
+		c.fx.flash(x, float32(c.y)-1, 16, yamLight.Scale(2), 12)
+		c.fx.burst(18, 0.25, particles.Particle{
+			X: x, Y: float32(c.y) - 1, VY: -0.08, Gravity: 0.01, Life: 24, Chars: "▪*+*+·", Colors: goldColors, Z: bulletZ,
 		})
 	}
 	if isOver {
@@ -157,8 +161,8 @@ func (c *chase) updateWall() {
 			c.hasBullet = false
 			c.bricks[c.shots-1] = false
 			c.fx.flash(x+1, floorY-1, 24, shotLight, 9)
-			c.fx.burst(20, 0.4, particle{
-				x: x + 1, y: floorY - 1, vy: -0.2, gravity: 0.035, life: 36, chars: "■▪%;,.", colors: debrisColors, z: bulletZ, hit: hitBounce,
+			c.fx.burst(20, 0.4, particles.Particle{
+				X: x + 1, Y: floorY - 1, VY: -0.2, Gravity: 0.035, Life: 36, Chars: "■▪%;,.", Colors: debrisColors, Z: bulletZ, Wall: particles.BounceOffWall,
 			})
 		}
 	}
@@ -171,7 +175,7 @@ func (c *chase) updateWall() {
 			c.wait = chaseReload
 			c.bullet, c.hasBullet = p.x+actorW, true
 			c.fx.flash(c.bullet, floorY-2, 14, shotLight, 6)
-			c.fx.burst(7, 0.12, particle{x: c.bullet, y: floorY - 1.5, vx: 0.6, life: 8, chars: "▪*·", colors: shotColors, z: bulletZ})
+			c.fx.burst(7, 0.12, particles.Particle{X: c.bullet, Y: floorY - 1.5, VX: 0.6, Life: 8, Chars: "▪*·", Colors: shotColors, Z: bulletZ})
 		}
 	case c.shots == chaseBricks && !c.hasBullet:
 		p.dir = dirRight
@@ -181,26 +185,26 @@ func (c *chase) updateWall() {
 		c.bricks = [...]bool{true, true, true}
 		c.guards[1].dir = dirLeft
 		x := wallX + chaseBricks
-		c.fx.flash(x, floorY-1, 26, guardLight.scale(3), 14)
+		c.fx.flash(x, floorY-1, 26, guardLight.Scale(3), 14)
 		c.fx.breakArt(runRightArt[0], floor(g.x), c.y-actorH-1, guardColors, 0.3)
-		c.fx.burst(26, 0.4, particle{x: x, y: floorY - 2, vy: -0.1, drag: 0.04, life: 34, chars: "■▪*+·", colors: guardColors, z: bulletZ})
+		c.fx.burst(26, 0.4, particles.Particle{X: x, Y: floorY - 2, VY: -0.1, Drag: 0.04, Life: 34, Chars: "■▪*+·", Colors: guardColors, Z: bulletZ})
 	}
 }
 
 // addLights adds the light of everything on the ledge.
-func (c *chase) addLights(m *lightMap) {
+func (c *chase) addLights(m *shaders.LightMap) {
 	y := float32(c.y) - 1
-	m.add(c.player.x+2, y, 26, lampLight.scale(1.6))
+	m.Add(c.player.x+2, y, 26, lampLight.Scale(1.6))
 	for i := range c.guards {
 		if g := &c.guards[i]; !g.isGone {
-			m.add(g.x+2, y, 14, lightOfGuard(g.hasYam).scale(1.6))
+			m.Add(g.x+2, y, 14, lightOfGuard(g.hasYam).Scale(1.6))
 		}
 	}
 	for _, x := range c.yams {
-		m.add(float32(x)+1, y, 8, yamLight)
+		m.Add(float32(x)+1, y, 8, yamLight)
 	}
 	if c.hasBullet {
-		m.add(c.bullet, y, 12, shotLight.scale(0.6))
+		m.Add(c.bullet, y, 12, shotLight.Scale(0.6))
 	}
 }
 
@@ -212,7 +216,7 @@ func (c *chase) draw(canv *gp.Canvas) {
 	for i, ok := range c.bricks {
 		if ok {
 			e := edges{top: true, left: i == 0 || !c.bricks[i-1], right: i == chaseBricks-1 || !c.bricks[i+1]}
-			drawWall(canv, cellBrick, i*cellW, 0, e, rgb{}, c.wallX+i*cellW, y, 0)
+			drawWall(canv, cellBrick, i*cellW, 0, e, shaders.RGB{}, c.wallX+i*cellW, y, 0)
 		}
 	}
 	for i := range c.guards {

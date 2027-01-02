@@ -17,7 +17,10 @@
 
 package main
 
-import gp "github.com/nivanov/ghostplay"
+import (
+	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
+)
 
 /*
    ______________              ___________________
@@ -58,8 +61,8 @@ var bgPx = gp.NewPixelBg(' ', gp.ColorBlack, gp.ColorBlack)
 type fieldSprite struct {
 	*gp.CanvasSprite
 	world      *world
-	rim        rgb  // Color of the upper edge of stones.
-	hidePlayer bool // After a death.
+	rim        shaders.RGB // Color of the upper edge of stones.
+	hidePlayer bool        // After a death.
 }
 
 func newFieldSprite() *fieldSprite {

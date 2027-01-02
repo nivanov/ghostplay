@@ -23,6 +23,7 @@ import (
 	"slices"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -62,14 +63,14 @@ type particle struct {
 // flash is a light that goes out by itself.
 type flash struct {
 	x, y, radius float32
-	light        rgb
+	light        shaders.RGB
 	age, life    int
 }
 
 // wave is a ring of light that grows around a point.
 type wave struct {
 	x, y, radius float32 // The radius is the one at the end, in columns.
-	light        rgb
+	light        shaders.RGB
 	age, life    int
 }
 
@@ -152,23 +153,23 @@ func (fx *effects) sparkle(x, y float32, delay int, colors []gp.Color) {
 }
 
 // flash adds a light with a radius in columns that goes out in life frames.
-func (fx *effects) flash(x, y, radius float32, light rgb, life int) {
+func (fx *effects) flash(x, y, radius float32, light shaders.RGB, life int) {
 	fx.flashes = append(fx.flashes, flash{x: x, y: y, radius: radius, light: light, life: life})
 }
 
 // wave adds a ring of light that grows to the radius in life frames.
-func (fx *effects) wave(x, y, radius float32, light rgb, life int) {
+func (fx *effects) wave(x, y, radius float32, light shaders.RGB, life int) {
 	fx.waves = append(fx.waves, wave{x: x, y: y, radius: radius, light: light, life: life})
 }
 
 const waveWidth = 4 // In columns, to both sides.
 
 // addLights adds the light of the flashes and waves to m.
-func (fx *effects) addLights(m *lightMap) {
+func (fx *effects) addLights(m *shaders.LightMap) {
 	for _, f := range fx.flashes {
-		m.add(f.x, f.y, f.radius, f.light.scale(1-float32(f.age)/float32(f.life)))
+		addLight(m, f.x, f.y, f.radius, f.light.Scale(1-float32(f.age)/float32(f.life)), nil)
 	}
-	a := m.area
+	a := m.Area()
 	for _, w := range fx.waves {
 		part := float32(w.age+1) / float32(w.life)
 		r := w.radius * (1 - (1-part)*(1-part)) // It slows down.
@@ -177,7 +178,7 @@ func (fx *effects) addLights(m *lightMap) {
 				dx, dy := float32(x)+0.5-w.x, (float32(y)+0.5-w.y)*2
 				d := sqrt(dx*dx + dy*dy)
 				if edge := 1 - max(d-r, r-d)/waveWidth; edge > 0 {
-					m.addAt(x, y, w.light.scale(edge*(1-part)))
+					m.AddAt(x, y, w.light.Scale(edge*(1-part)))
 				}
 			}
 		}
@@ -200,7 +201,7 @@ func (fx *effects) each(f func(x, y int, ch rune, color gp.Color)) {
 		want := min(int(part*float32(runes)), runes-1)
 		for _, ch := range p.chars {
 			if n == want {
-				f(floor(p.x), floor(p.y), ch, gradient(p.colors, part))
+				f(floor(p.x), floor(p.y), ch, shaders.Gradient(p.colors, part))
 				break
 			}
 			n++

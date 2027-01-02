@@ -17,7 +17,10 @@
 
 package main
 
-import gp "github.com/nivanov/ghostplay"
+import (
+	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
+)
 
 /*
    ______________              ___________________
@@ -54,15 +57,15 @@ var (
 	portalColors = colorsOf(0x0c5028, 0x1c9848, 0x58e888)
 	leftBlocks   = [...]rune{' ', '▏', '▎', '▍', '▌', '▋', '▊', '▉'} // By eighths of a column.
 
-	panelFg   = rgb{0.66, 0.70, 0.76}
-	panelBg   = rgb{0.27, 0.30, 0.35}
-	frameBg   = rgb{0.12, 0.13, 0.16}
-	neonText  = rgb{1.00, 0.42, 0.36}
-	neonTube  = rgb{0.95, 0.08, 0.10} // The frame.
-	neonBg    = rgb{0.20, 0.02, 0.03}
-	exitColor = rgb{0.35, 1.00, 0.50}
-	glowColor = rgb{0.92, 1.00, 0.94}
-	neonLight = rgb{1.10, 0.10, 0.09}
+	panelFg   = shaders.RGB{R: 0.66, G: 0.70, B: 0.76}
+	panelBg   = shaders.RGB{R: 0.27, G: 0.30, B: 0.35}
+	frameBg   = shaders.RGB{R: 0.12, G: 0.13, B: 0.16}
+	neonText  = shaders.RGB{R: 1.00, G: 0.42, B: 0.36}
+	neonTube  = shaders.RGB{R: 0.95, G: 0.08, B: 0.10} // The frame.
+	neonBg    = shaders.RGB{R: 0.20, G: 0.02, B: 0.03}
+	exitColor = shaders.RGB{R: 0.35, G: 1.00, B: 0.50}
+	glowColor = shaders.RGB{R: 0.92, G: 1.00, B: 0.94}
+	neonLight = shaders.RGB{R: 1.10, G: 0.10, B: 0.09}
 )
 
 // doorGap returns how far the door is open, from 0 to 1. frames is the time since the last yam was taken,
@@ -74,13 +77,13 @@ func doorGap(frames int) float32 {
 
 // doorLook returns a character of the door after the last yam was taken: two steel panels with a lock,
 // and a portal behind them. Before that, there is only the neon sign.
-func doorLook(x, y, frames, tick int) (ch rune, fg, bg rgb) {
+func doorLook(x, y, frames, tick int) (ch rune, fg, bg shaders.RGB) {
 	t := tick / lightTicks
 	// The portal, with an arrow that moves up.
 	fx, fy, ft := float32(x), float32(y), float32(t)
 	heat := 0.5 + 0.3*sin(fy*1.6+ft*0.5) + 0.2*sin(fx*1.3-ft*0.35)
-	portal := toRGB(gradient(portalColors, heat))
-	ch, fg, bg = []rune(" ▞▚ ")[x], portal.mix(glowColor, 0.25), portal
+	portal := shaders.ToRGB(shaders.Gradient(portalColors, heat))
+	ch, fg, bg = []rune(" ▞▚ ")[x], portal.Mix(glowColor, 0.25), portal
 	if t/2%3 == cellH-1-y {
 		fg = glowColor
 	}
@@ -105,11 +108,11 @@ func doorLook(x, y, frames, tick int) (ch rune, fg, bg rgb) {
 	if x == 1 || x == 2 { // The lock.
 		fg = lampColor(frames, 0, tick)
 	}
-	return ch, fg, panelBg.scale(1.15 - 0.3*fy)
+	return ch, fg, panelBg.Scale(1.15 - 0.3*fy)
 }
 
 // lampColor returns the color of a lamp of the door. The lamps with a higher index are a bit later.
-func lampColor(frames, i, tick int) rgb {
+func lampColor(frames, i, tick int) shaders.RGB {
 	t := tick / lightTicks
 	switch {
 	case frames <= unlockTime && frames/2%2 == 0:
@@ -117,7 +120,7 @@ func lampColor(frames, i, tick int) rgb {
 	case (t+i)%3 == 0:
 		return glowColor
 	default:
-		return exitColor.scale(0.7)
+		return exitColor.Scale(0.7)
 	}
 }
 
@@ -134,12 +137,12 @@ func neonPower(t int) float32 {
 // drawDoor draws the neon sign while the door is locked. Then it draws the door, its lamps and the other
 // sign. The lamps and that sign are only on solid walls.
 func (s *fieldShader) drawDoor(c *gp.Canvas, dim float32) {
-	w, tick := s.scene.world, s.scene.fx.tick
+	w, tick := s.scene.world, s.scene.fx.Tick()
 	if w.doorX < 0 {
 		return
 	}
 	left := w.doorX * cellW
-	draw := func(x, y int, ch rune, fg, bg rgb) {
+	draw := func(x, y int, ch rune, fg, bg shaders.RGB) {
 		cx, cy := s.scene.fieldX+left+x, s.scene.fieldY+y
 		if !c.Rect().Contains(cx, cy) {
 			return
@@ -149,9 +152,9 @@ func (s *fieldShader) drawDoor(c *gp.Canvas, dim float32) {
 		case zpx.Z == dialogZ:
 			return
 		case zpx.Z > 0: // Something is in front of the door. It needs a dark background.
-			zpx.Px = zpx.Px.WithBg(bg.scale(0.55 * dim).color())
+			zpx.Px = zpx.Px.WithBg(bg.Scale(0.55 * dim).Color())
 		default:
-			zpx.Px = shadedPixel(zpx.Px.WithChar(ch), fg.scale(dim), bg.scale(dim))
+			zpx.Px = shaders.Shade(zpx.Px.WithChar(ch), fg.Scale(dim), bg.Scale(dim))
 		}
 		c.DrawPixel(zpx.Px, cx, cy, zpx.Z)
 	}
@@ -164,7 +167,7 @@ func (s *fieldShader) drawDoor(c *gp.Canvas, dim float32) {
 				if i == 0 || i == neonW-1 {
 					fg = neonTube
 				}
-				draw(x0+i, y, ch, fg.scale(power), neonBg.scale(power))
+				draw(x0+i, y, ch, fg.Scale(power), neonBg.Scale(power))
 			}
 		}
 		return
@@ -207,19 +210,18 @@ func (s *fieldShader) addDoorLight(tick int) {
 	}
 	center := float32(w.doorX*cellW) + doorW/2
 	if s.doorFrames == 0 {
-		m.add(center, 1, 16, neonLight.scale(neonPower(tick)))
+		m.Add(center, 1, 16, neonLight.Scale(neonPower(tick)))
 		return
 	}
 	gap := doorGap(s.doorFrames)
-	m.add(center, 1, 22, doorLight.scale((0.3+0.7*gap)*(0.85+0.15*sin(float32(tick)*0.5))))
-	for x := range m.w {
+	m.Add(center, 1, 22, doorLight.Scale((0.3+0.7*gap)*(0.85+0.15*sin(float32(tick)*0.5))))
+	for x := range m.Area().Width() {
 		for y := cellH; y < cellH+beamH && !w.cells[x/cellW][y/cellH].is(isWall); y++ {
 			depth := float32(y - cellH)
 			pos := (float32(x) + 0.5 - center) / (doorW/2 + 0.6*depth) // From -1 to 1 in the beam.
 			if edge := 1 - pos*pos; edge > 0 {
 				rays := 0.8 + 0.2*sin(pos*7+float32(tick)*0.15)
-				i := y*m.w + x
-				m.px[i] = m.px[i].add(doorLight.scale(3 * gap * edge * rays * (1 - depth/beamH)))
+				m.AddAt(x, y, doorLight.Scale(3*gap*edge*rays*(1-depth/beamH)))
 			}
 		}
 	}

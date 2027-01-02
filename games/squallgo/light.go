@@ -21,6 +21,7 @@ import (
 	"math"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -79,57 +80,37 @@ func (v fieldView) water() int { return v.y0 + fieldRows - seaRows }
 type skyPoint struct{ x, y float32 }
 
 // Colors of the regions, from the spec.
-type skyTheme struct{ top, horizon, cloud, sea, accent skyRGB }
+type skyTheme struct{ top, horizon, cloud, sea, accent shaders.RGB }
 
 var skyThemes = func() (all [5]skyTheme) {
 	for i, p := range regionPalettes {
-		all[i] = skyTheme{skyOf(p.skyTop), skyOf(p.skyHorizon), skyOf(p.cloud), skyOf(p.sea), skyOf(p.accent)}
+		all[i] = skyTheme{shaders.ToRGB(p.skyTop), shaders.ToRGB(p.skyHorizon), shaders.ToRGB(p.cloud), shaders.ToRGB(p.sea), shaders.ToRGB(p.accent)}
 	}
 	return all
 }()
 
 // Colors of the things that the effects are made of.
 var (
-	skyWhite    = skyOf(colWhite)
-	skySpark    = skyOf(colSpark)
-	skyBlue     = skyOf(colSparkEdge)
+	skyWhite    = shaders.ToRGB(colWhite)
+	skySpark    = shaders.ToRGB(colSpark)
+	skyBlue     = shaders.ToRGB(colSparkEdge)
 	skyViolet   = skyHex(0x8A5CFF)
-	skySkiff    = skyOf(colSkiff)
-	skyFins     = skyOf(colFin)
-	skyDrizzlet = skyOf(creatureColors[drizzlet])
-	skyGustling = skyOf(creatureColors[gustling])
-	skyMurk     = skyOf(creatureColors[murk])
-	skyHailback = skyOf(creatureColors[hailback])
-	skyCrown    = skyOf(creatureColors[stormcrown])
+	skySkiff    = shaders.ToRGB(colSkiff)
+	skyFins     = shaders.ToRGB(colFin)
+	skyDrizzlet = shaders.ToRGB(creatureColors[drizzlet])
+	skyGustling = shaders.ToRGB(creatureColors[gustling])
+	skyMurk     = shaders.ToRGB(creatureColors[murk])
+	skyHailback = shaders.ToRGB(creatureColors[hailback])
+	skyCrown    = shaders.ToRGB(creatureColors[stormcrown])
 	skyDanger   = colDanger // Only for things that kill. Never changed by a shader.
 )
 
 func (t skyTheme) mix(o skyTheme, f float32) skyTheme {
-	return skyTheme{t.top.mix(o.top, f), t.horizon.mix(o.horizon, f), t.cloud.mix(o.cloud, f),
-		t.sea.mix(o.sea, f), t.accent.mix(o.accent, f)}
+	return skyTheme{t.top.Mix(o.top, f), t.horizon.Mix(o.horizon, f), t.cloud.Mix(o.cloud, f),
+		t.sea.Mix(o.sea, f), t.accent.Mix(o.accent, f)}
 }
 
-// skyRGB is a color with parts from 0 to 1.
-type skyRGB struct{ r, g, b float32 }
-
-func skyHex(v int) skyRGB { return skyOf(gp.ColorFromRGB(v)) }
-
-func skyOf(c gp.Color) skyRGB {
-	return skyRGB{float32(c.R) / 255, float32(c.G) / 255, float32(c.B) / 255}
-}
-
-func (a skyRGB) add(b skyRGB) skyRGB    { return skyRGB{a.r + b.r, a.g + b.g, a.b + b.b} }
-func (a skyRGB) scale(f float32) skyRGB { return skyRGB{a.r * f, a.g * f, a.b * f} }
-func (a skyRGB) mix(b skyRGB, f float32) skyRGB {
-	return skyRGB{a.r + (b.r-a.r)*f, a.g + (b.g-a.g)*f, a.b + (b.b-a.b)*f}
-}
-
-// color returns the closest of 64 steps per channel, so that the slightest
-// change of a light doesn't send all characters to the terminal.
-func (a skyRGB) color() gp.Color {
-	f := func(v float32) uint8 { return uint8(min(max(int(v*63.75+0.5), 0)*4, 255)) }
-	return gp.NewColor(f(a.r), f(a.g), f(a.b))
-}
+func skyHex(v int) shaders.RGB { return shaders.ToRGB(gp.ColorFromRGB(v)) }
 
 // skySmooth goes from 0 at a to 1 at b, with soft ends.
 func skySmooth(a, b, v float32) float32 {
@@ -153,15 +134,15 @@ func skyHash(x, y int) float32 {
 // skyLight is a round light. The position is in characters and the radius in columns.
 type skyLight struct {
 	x, y, radius float32
-	color        skyRGB
+	color        shaders.RGB
 	strength     float32
 }
 
 // lightShader adds the lights of a stormLook to everything below skyTopZ.
 type lightShader struct {
 	look *stormLook
-	m    []skyRGB // Row by row, for the whole scene.
-	used []int    // Places in m that are lit.
+	m    []shaders.RGB // Row by row, for the whole scene.
+	used []int         // Places in m that are lit.
 	w, h int
 	tick int // When m was calculated.
 }
@@ -169,17 +150,17 @@ type lightShader struct {
 // build calculates the light map.
 func (s *lightShader) build(w, h int, lights []skyLight) {
 	if w != s.w || h != s.h {
-		s.w, s.h, s.m, s.used = w, h, make([]skyRGB, w*h), s.used[:0]
+		s.w, s.h, s.m, s.used = w, h, make([]shaders.RGB, w*h), s.used[:0]
 	}
 	for _, i := range s.used {
-		s.m[i] = skyRGB{}
+		s.m[i] = shaders.RGB{}
 	}
 	s.used = s.used[:0]
 	for _, l := range lights {
 		if l.radius <= 0 || l.strength <= 0 {
 			continue
 		}
-		col := l.color.scale(l.strength)
+		col := l.color.Scale(l.strength)
 		for y := max(skyFloor(l.y-l.radius/2), 0); y <= min(skyFloor(l.y+l.radius/2), h-1); y++ {
 			for x := max(skyFloor(l.x-l.radius), 0); x <= min(skyFloor(l.x+l.radius), w-1); x++ {
 				dx, dy := float32(x)+0.5-l.x, (float32(y)+0.5-l.y)*2
@@ -188,10 +169,10 @@ func (s *lightShader) build(w, h int, lights []skyLight) {
 					continue
 				}
 				i := y*w + x
-				if s.m[i] == (skyRGB{}) {
+				if s.m[i] == (shaders.RGB{}) {
 					s.used = append(s.used, i)
 				}
-				s.m[i] = s.m[i].add(col.scale(d * d))
+				s.m[i] = s.m[i].Add(col.Scale(d * d))
 			}
 		}
 	}
@@ -215,7 +196,7 @@ func (s *lightShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 			continue
 		}
 		light := s.m[i]
-		light = skyRGB{min(light.r, 1), min(light.g, 1), min(light.b, 1)}
+		light = shaders.RGB{R: min(light.R, 1), G: min(light.G, 1), B: min(light.B, 1)}
 		px := zpx.Px
 		if px.Char != ' ' && px.Fg != skyDanger {
 			// Things take more of the light than the air behind them. Half blocks of the
@@ -224,10 +205,10 @@ func (s *lightShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 			if zpx.Z <= zClouds {
 				f = 0.3
 			}
-			px = px.WithFg(skyOf(px.Fg).add(light.scale(f)).color())
+			px = px.WithFg(shaders.ToRGB(px.Fg).Add(light.Scale(f)).Color())
 		}
 		if bg, ok := px.Bg(); ok && !k.plain && bg != skyDanger {
-			px = px.WithBg(skyOf(bg).add(light.scale(0.3)).color())
+			px = px.WithBg(shaders.ToRGB(bg).Add(light.Scale(0.3)).Color())
 		}
 		c.DrawPixel(px, x, y, zpx.Z)
 	}

@@ -21,6 +21,7 @@ import (
 	"testing"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -46,23 +47,23 @@ func TestLightOfCave(t *testing.T) {
 	}
 	putPlayer(s.world, 2, 2)
 	c.wait(gp.FPS)
-	want := toRGB(s.skin.steelBg)
-	near := bgOf(c.canvas.ZPixel(1*cellW, 2*cellH).Px)
-	far := bgOf(c.canvas.ZPixel(c.camera.XMax(), 2*cellH).Px)
-	if near.r < 1.2*want.r {
+	want := shaders.ToRGB(s.skin.steelBg)
+	near := shaders.BgOf(c.canvas.ZPixel(1*cellW, 2*cellH).Px)
+	far := shaders.BgOf(c.canvas.ZPixel(c.camera.XMax(), 2*cellH).Px)
+	if near.R < 1.2*want.R {
 		t.Errorf("the lamp doesn't make the steel brighter: %v, want more than %v", near, want)
 	}
-	if far.r < 0.7*want.r || far.r > want.r {
+	if far.R < 0.7*want.R || far.R > want.R {
 		t.Errorf("the steel without light is %v, want 70%% to 100%% of %v", far, want)
 	}
 
-	hud := bgOf(c.canvas.ZPixel(c.camera.X+1, c.camera.YMax()).Px)
+	hud := shaders.BgOf(c.canvas.ZPixel(c.camera.X+1, c.camera.YMax()).Px)
 	s.paused = true
 	c.wait(gp.FPS)
-	if dark := bgOf(c.canvas.ZPixel(c.camera.X, c.camera.Y).Px); dark.r > 0.7*far.r {
+	if dark := shaders.BgOf(c.canvas.ZPixel(c.camera.X, c.camera.Y).Px); dark.R > 0.7*far.R {
 		t.Errorf("the cave isn't dark during the pause: %v", dark)
 	}
-	if bg := bgOf(c.canvas.ZPixel(c.camera.X+1, c.camera.YMax()).Px); bg != hud {
+	if bg := shaders.BgOf(c.canvas.ZPixel(c.camera.X+1, c.camera.YMax()).Px); bg != hud {
 		t.Error("the light changes the status line")
 	}
 }
@@ -80,8 +81,8 @@ func TestPauseShowsOutlines(t *testing.T) {
 	outline := func() float32 { // How much the color of outlines is stronger than red.
 		most := float32(0)
 		for x, y := range gp.NewRect(2*cellW, 2*cellH, gp.MustDim(cellW, cellH)).Points() {
-			bg := bgOf(c.canvas.ZPixel(x, y).Px)
-			most = max(most, bg.g+bg.b-2*bg.r)
+			bg := shaders.BgOf(c.canvas.ZPixel(x, y).Px)
+			most = max(most, bg.G+bg.B-2*bg.R)
 		}
 		return most
 	}
@@ -99,12 +100,12 @@ func TestPauseShowsOutlines(t *testing.T) {
 }
 
 func TestLightMap(t *testing.T) {
-	var m lightMap
-	m.reset(gp.NewRect(-3, 5, gp.MustDim(20, 10)), rgb{})
-	m.add(5, 10, 6, rgb{1, 1, 1})
-	m.add(500, 500, 3, rgb{1, 1, 1}) // Outside.
-	if m.at(5, 10).r < 0.9 || m.at(5, 7).r >= m.at(5, 9).r || m.at(-3, 5).r != 0 {
-		t.Errorf("light: %v in the center, %v above, %v in the corner", m.at(5, 10), m.at(5, 7), m.at(-3, 5))
+	var m shaders.LightMap
+	m.Reset(gp.NewRect(-3, 5, gp.MustDim(20, 10)), shaders.RGB{})
+	m.Add(5, 10, 6, shaders.RGB{R: 1, G: 1, B: 1})
+	m.Add(500, 500, 3, shaders.RGB{R: 1, G: 1, B: 1}) // Outside.
+	if m.At(5, 10).R < 0.9 || m.At(5, 7).R >= m.At(5, 9).R || m.At(-3, 5).R != 0 {
+		t.Errorf("light: %v in the center, %v above, %v in the corner", m.At(5, 10), m.At(5, 7), m.At(-3, 5))
 	}
 }
 
@@ -116,8 +117,8 @@ func TestUrgentTimeIsRed(t *testing.T) {
 	most := float32(0)
 	for range gp.FPS {
 		c.wait(1)
-		bg := bgOf(c.canvas.ZPixel(c.camera.X, c.camera.Y+10).Px)
-		most = max(most, bg.r-bg.g)
+		bg := shaders.BgOf(c.canvas.ZPixel(c.camera.X, c.camera.Y+10).Px)
+		most = max(most, bg.R-bg.G)
 	}
 	if most < 0.3 {
 		t.Errorf("the edge of the cave isn't red with 5 seconds left: %f", most)

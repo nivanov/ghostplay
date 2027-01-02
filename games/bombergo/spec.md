@@ -482,7 +482,7 @@ The simulation doesn't import the engine, so it can be tested without a terminal
 | `camera.go` | The tracked object, the focus frame, the flight at the start |
 | `art.go`, `boss_art.go`, `colors.go` | Images, worlds and colors |
 | `arena_sprite.go` | Draws the world |
-| `light.go`, `fire.go`, `effects.go`, `play_effects.go`, `ambient.go` | Shadows, the heat field, particles and waves, the effects for events, and what is in the air |
+| `light.go`, `fire.go`, `play_effects.go`, `ambient.go` | Shadows, the heat field, the effects for events, and what is in the air. Particles and waves are from `prefabs/particles` and `prefabs/shaders` |
 | `play_scene.go`, `title_scene.go`, `card_scene.go`, `end_scene.go`, `hud.go`, `dialog.go` | Scenes, status line and dialogs |
 | `audio.go`, `sounds/*.wav` | Sounds |
 | `internal/gensounds` | The program that makes music and sounds |

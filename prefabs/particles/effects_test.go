@@ -19,6 +19,7 @@ package particles
 
 import (
 	"math"
+	"slices"
 	"testing"
 
 	gp "github.com/nivanov/ghostplay"
@@ -105,7 +106,7 @@ func TestEffectsGroups(t *testing.T) {
 		t.Fatalf("a burst has %d particles", len(ps))
 	}
 	for _, p := range ps {
-		s := p.(*particle).spec
+		s := p.(*LiveParticle).spec
 		if v := math.Hypot(float64(s.VX)/2, float64(s.VY)); v < 0.124 || v > 0.501 || s.Life < 2 || s.Life > 4 {
 			t.Errorf("speed %v, life %d", v, s.Life)
 		}
@@ -118,7 +119,7 @@ func TestEffectsGroups(t *testing.T) {
 		for range spark.Life {
 			p.Update(nil)
 		}
-		if s := p.(*particle).spec; math.Abs(float64(s.X-10.5)) > 0.01 || math.Abs(float64(s.Y-5.5)) > 0.01 {
+		if s := p.(*LiveParticle).spec; math.Abs(float64(s.X-10.5)) > 0.01 || math.Abs(float64(s.Y-5.5)) > 0.01 {
 			t.Errorf("ends at (%v,%v)", s.X, s.Y)
 		}
 	}
@@ -202,5 +203,48 @@ func TestEffectsPanics(t *testing.T) {
 			}()
 			f()
 		}()
+	}
+}
+
+func TestAddAtMost(t *testing.T) {
+	e := NewEffects()
+	spark := Particle{X: 1, Y: 2, Life: 5, Chars: "*", Colors: []gp.Color{gp.ColorWhite}}
+	e.Add(spark)
+	for _, tt := range []struct{ n, want int }{{3, 3}, {20, 10}, {0, 0}, {-4, 0}} {
+		if live := e.AddAtMost(tt.n, func() { e.Burst(10, 1, spark) }); len(live) != tt.want {
+			t.Errorf("AddAtMost(%d) = %d particles, want %d", tt.n, len(live), tt.want)
+		}
+	}
+	if n := len(e.Emit(nil)); n != 14 {
+		t.Errorf("%d particles, want 14", n)
+	}
+}
+
+func TestLiveParticle(t *testing.T) {
+	e := NewEffects()
+	p := e.Add(Particle{X: 1, Y: 2, VX: 1, Life: 5, Chars: "ab", Colors: []gp.Color{gp.ColorWhite}})
+	p.Push(1, -0.5)
+	p.Update(nil)
+	if x, y := p.Pos(); x != 3 || y != 1.5 {
+		t.Errorf("the particle is at %v, %v, want 3, 1.5", x, y)
+	}
+	e.SetGlyph(func(ch rune, x, y float32) (rune, bool) { return ch - 'a' + 'A', x == 3 && y == 1.5 })
+	if px := p.Pixel(); px.Char != 'A' {
+		t.Errorf("the particle is %v, want A", px)
+	}
+	p.Update(nil)
+	if px := p.Pixel(); !px.IsXRay() {
+		t.Errorf("the particle is %v, want it hidden", px)
+	}
+}
+
+func TestFlashes(t *testing.T) {
+	e := NewEffects()
+	e.Flash(1, 2, 3, shaders.RGB{R: 1}, 4)
+	e.Flash(5, 6, 7, shaders.RGB{G: 1}, 1)
+	e.Update()
+	got := slices.Collect(e.Flashes())
+	if want := (Flash{X: 1, Y: 2, Radius: 3, Light: shaders.RGB{R: 0.75}}); len(got) != 1 || got[0] != want || e.NumFlashes() != 1 {
+		t.Errorf("got %v, want only %v", got, want)
 	}
 }

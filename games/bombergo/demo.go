@@ -17,6 +17,8 @@
 
 package main
 
+import gp "github.com/nivanov/ghostplay"
+
 /*
    ______________              ___________________
    __  ____/__  /________________  /___  __ \__  /_____ _____  __
@@ -101,7 +103,7 @@ func (p *pilot) next(w *world) move {
 		}
 	}
 	p.dir, p.wait = dirNone, 12
-	first := random(0, 4)
+	first := gp.RandFloat(0, 4)
 	for i := range 4 {
 		d := dirRight + direction((int(first)+i)%4)
 		next := w.next(cell, d)

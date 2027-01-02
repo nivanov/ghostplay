@@ -17,6 +17,8 @@
 
 package main
 
+import "github.com/nivanov/ghostplay/prefabs/shaders"
+
 /*
    ______________              ___________________
    __  ____/__  /________________  /___  __ \__  /_____ _____  __
@@ -40,7 +42,7 @@ const (
 
 type crumb struct {
 	x, y, vx, vy float32 // In characters of the scene.
-	color        rgb
+	color        shaders.RGB
 	rests        bool
 }
 

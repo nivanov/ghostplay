@@ -191,8 +191,8 @@ func (r *rainView) updateLetters() {
 // draw draws the drops and the text. The rain is dim, so that it hides nothing.
 func (r *rainView) draw(c *gp.Canvas, sky *skyView) {
 	t := sky.theme
-	far := t.horizon.mix(skyBlue, 0.22).mix(t.cloud, 0.15).color()
-	near := t.horizon.mix(skyBlue, 0.42).color()
+	far := t.horizon.Mix(skyBlue, 0.22).Mix(t.cloud, 0.15).Color()
+	near := t.horizon.Mix(skyBlue, 0.42).Color()
 	slant := r.wind * 1.4 // Columns per row.
 	ch := '|'
 	switch {
@@ -229,13 +229,13 @@ func (r *rainView) draw(c *gp.Canvas, sky *skyView) {
 		if r.still > 0 { // Drops that hang shine like beads.
 			k, col = '\'', near
 			if d.near {
-				col = t.horizon.mix(skyWhite, 0.45).color()
+				col = t.horizon.Mix(skyWhite, 0.45).Color()
 			}
 		}
 		c.DrawPixel(gp.NewPixel(k, col), x, y, zRain)
 	}
-	text := skyWhite.mix(skyBlue, 0.3).color()
-	trail := t.horizon.mix(skyBlue, 0.55).color()
+	text := skyWhite.Mix(skyBlue, 0.3).Color()
+	trail := t.horizon.Mix(skyBlue, 0.55).Color()
 	for _, l := range r.letters {
 		y := skyFloor(l.at)
 		switch {

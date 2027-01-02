@@ -21,6 +21,8 @@ import (
 	"time"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/particles"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -47,7 +49,7 @@ type arenaView struct {
 	world  *world
 	look   *look
 	sprite *arenaSprite
-	fx     *effects
+	fx     *particles.Effects
 	sparks *gp.ParticleSprite // Shows fx.
 	light  *arenaLight
 	fire   *fire
@@ -63,10 +65,10 @@ type arenaView struct {
 }
 
 func newArenaView(w *world, isCalm bool) *arenaView {
-	v := &arenaView{fx: newEffects(), isCalm: isCalm}
+	v := &arenaView{fx: particles.NewEffects(), isCalm: isCalm}
 	v.sprite = &arenaSprite{CanvasSprite: gp.NewCanvasSprite("arena", nil, nil), view: v}
-	v.fx.wall = v.isWall
-	v.sparks = v.fx.newSprite()
+	v.fx.SetWall(v.isWall)
+	v.sparks = v.fx.NewSprite("particles")
 	v.setWorld(w)
 	return v
 }
@@ -78,13 +80,13 @@ func (v *arenaView) setWorld(w *world) {
 	v.light = &arenaLight{view: v, tick: -lightTicks}
 	v.fire = newFire(v)
 	v.marks = newMarks(w)
-	v.fx.clear()
+	v.fx.Clear()
 }
 
 // update has to be called on each frame before the ticks.
 func (v *arenaView) update() {
 	v.tick++
-	v.fx.update()
+	v.fx.Update()
 	v.fire.update()
 	v.animate()
 }
@@ -179,7 +181,7 @@ func (m *marks) burn(x, y, radius, part float32) {
 			dx, dy := float32(px)+0.5-x, 2*(float32(py)+0.5-y)
 			d := 1 - sqrt(dx*dx+dy*dy)/radius
 			if d > 0 {
-				m.soot[i] = min(max(m.soot[i], part*d*(0.5+0.9*hash(px, py))), 0.85)
+				m.soot[i] = min(max(m.soot[i], part*d*(0.5+0.9*shaders.Hash(px, py))), 0.85)
 			}
 		}
 	}

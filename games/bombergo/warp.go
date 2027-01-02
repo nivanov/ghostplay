@@ -17,7 +17,10 @@
 
 package main
 
-import gp "github.com/nivanov/ghostplay"
+import (
+	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
+)
 
 /*
    ______________              ___________________
@@ -38,13 +41,11 @@ type warpShader struct {
 	buf  []gp.PosPixel
 }
 
-const waveWidth = 4 // In columns, to both sides.
-
 // Render implements [gp.Shader].
 func (s *warpShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 	v := s.view
-	fx := v.fx
-	if fx.shake == 0 && len(fx.waves) == 0 && v.fire.isOut {
+	waves := v.fx.Waves()
+	if !waves.IsShaking() && waves.Len() == 0 && v.fire.isOut {
 		return
 	}
 	c, area := ctx.Canvas(), ctx.CameraFrame()
@@ -54,28 +55,10 @@ func (s *warpShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 		if zpx.Z >= hudZ {
 			continue
 		}
-		var dx, dy float32
-		var light rgb
-		if fx.shake > 0 {
-			dx = float32(floor(3*hash(cy-area.Y, fx.tick/2))-1) * min(1, float32(fx.shake)/4)
-		}
+		dx, dy, light := waves.At(cx, cy)
 		dx += v.hotAir(cx, cy)
-		for _, w := range fx.waves {
-			part := float32(w.age+1) / float32(w.life)
-			r := w.front()
-			x, y := float32(cx)+0.5-w.x, (float32(cy)+0.5-w.y)*2
-			d := sqrt(x*x + y*y)
-			edge := 1 - max(d-r, r-d)/waveWidth
-			if edge <= 0 || d == 0 {
-				continue
-			}
-			edge *= 1 - part
-			light = light.add(w.light.scale(edge))
-			dx += w.push * edge * x / d
-			dy += w.push * edge * y / d / 2
-		}
 		sx, sy := cx-floor(dx+0.5), cy-floor(dy+0.5)
-		if sx == cx && sy == cy && light == (rgb{}) {
+		if sx == cx && sy == cy && light == (shaders.RGB{}) {
 			continue
 		}
 		px := zpx.Px
@@ -85,8 +68,8 @@ func (s *warpShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 			}
 			px = c.ZPixel(sx, sy).Px
 		}
-		if light != (rgb{}) {
-			px = shadedPixel(px, toRGB(px.Fg).add(light.scale(0.5)), bgOf(px).add(light.scale(0.5)))
+		if light != (shaders.RGB{}) {
+			px = shaders.Shade(px, shaders.ToRGB(px.Fg).Add(light.Scale(0.5)), shaders.BgOf(px).Add(light.Scale(0.5)))
 		}
 		s.buf = append(s.buf, gp.PosPixel{Px: px, X: cx, Y: cy})
 	}
@@ -113,41 +96,12 @@ func (v *arenaView) hotAir(x, y int) float32 {
 	return 0.9 * sin(float32(y)*1.1-float32(v.tick)*0.22)
 }
 
-// irisShader closes the arena in a circle with a glowing edge. When it is closed, it stays closed.
-type irisShader struct {
-	x, y          float32 // The center in the scene.
-	frame, frames int
-	isActive      bool
+// newIris returns the shader that closes the arena in a circle with a glowing edge. When it is closed, it stays
+// closed.
+func newIris() *shaders.IrisShader {
+	return shaders.NewIrisShader(shaders.IrisOptions{
+		BgPx: bgPx, EdgeFg: fireColors[2], EdgeBg: fireColors[3], Area: arenaRect, Skip: isHUD,
+	})
 }
 
-const irisEdge = 4 // In columns.
-
-func (s *irisShader) close(x, y float32, frames int) { *s = irisShader{x, y, 0, frames, true} }
-
-// Render implements [gp.Shader].
-func (s *irisShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
-	if !s.isActive {
-		return
-	}
-	s.frame = min(s.frame+1, s.frames)
-	area := arenaRect(ctx.CameraFrame())
-	farX := max(s.x-float32(area.X), float32(area.X+area.Width())-s.x)
-	farY := 2 * max(s.y-float32(area.Y), float32(area.Y+area.Height())-s.y)
-	radius := (1 - float32(s.frame)/float32(s.frames)) * (sqrt(farX*farX+farY*farY) + irisEdge)
-	c := ctx.Canvas()
-	for x, y := range area.Points() {
-		zpx := c.ZPixel(x, y)
-		if zpx.Z >= hudZ {
-			continue
-		}
-		dx, dy := float32(x)+0.5-s.x, (float32(y)+0.5-s.y)*2
-		switch d := radius - sqrt(dx*dx+dy*dy); {
-		case d <= 0:
-			c.DrawPixel(bgPx, x, y, zpx.Z)
-		case d < irisEdge:
-			f := 0.8 * (1 - d/irisEdge)
-			bg, _ := zpx.Px.Bg()
-			c.DrawPixel(zpx.Px.WithFg(gp.MixColors(zpx.Px.Fg, fireColors[2], f)).WithBg(gp.MixColors(bg, fireColors[3], f)), x, y, zpx.Z)
-		}
-	}
-}
+func isHUD(zpx gp.ZPixel, _, _ int) bool { return zpx.Z >= hudZ }

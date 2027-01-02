@@ -181,14 +181,14 @@ func skySnapThings(c *gp.Canvas, v fieldView) {
 		}
 	}
 	for i := range 10 {
-		art(float32(14+i*8), 14, skyDrizzlet.color(), " ▄ ", "▀█▀")
-		art(float32(14+i*8), 28, skyGustling.color(), "▄▀▄", "▀▄▀")
+		art(float32(14+i*8), 14, skyDrizzlet.Color(), " ▄ ", "▀█▀")
+		art(float32(14+i*8), 28, skyGustling.Color(), "▄▀▄", "▀▄▀")
 		if i%2 == 0 {
-			art(float32(18+i*8), 42, skyMurk.color(), "▄███▄", " ▀▀▀ ")
+			art(float32(18+i*8), 42, skyMurk.Color(), "▄███▄", " ▀▀▀ ")
 		}
 	}
-	art(48, 70, skySkiff.color(), "    o    ", "    |    ", "▄███████▄", " ▀█████▀ ")
+	art(48, 70, skySkiff.Color(), "    o    ", "    |    ", "▄███████▄", " ▀█████▀ ")
 	art(30, 55, skyDanger, "█")
-	art(62, 50, skySpark.color(), "*")
-	art(48, 52, skySpark.color(), "│")
+	art(62, 50, skySpark.Color(), "*")
+	art(48, 52, skySpark.Color(), "│")
 }

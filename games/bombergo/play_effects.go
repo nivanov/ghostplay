@@ -23,6 +23,8 @@ import (
 	"strings"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/particles"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -54,7 +56,7 @@ type extraFx struct {
 	world      *world // Of the state. Another one starts from scratch.
 	hasOverlay bool
 
-	live, air []*particle // Particles of events, and what is always in the air.
+	live, air []*particles.LiveParticle // Particles of events, and what is always in the air.
 	anims     []*anim
 	later     []delayed
 
@@ -107,38 +109,33 @@ func (v *arenaView) emit(limit int, add func()) {
 	if room <= 0 {
 		return
 	}
-	n := len(v.fx.queue)
-	add()
-	v.fx.queue = v.fx.queue[:n+min(len(v.fx.queue)-n, room)]
-	for _, p := range v.fx.queue[n:] {
-		x.live = append(x.live, p.(*particle))
-	}
+	x.live = append(x.live, v.fx.AddAtMost(room, add)...)
 }
 
-func (v *arenaView) scatter(n int, speed float32, p particle) {
-	v.emit(maxSparks, func() { v.fx.burst(n, speed, p) })
+func (v *arenaView) scatter(n int, speed float32, p particles.Particle) {
+	v.emit(maxSparks, func() { v.fx.Burst(n, speed, p) })
 }
 
 // burstOf is scatter for what has to be seen even in a large chain.
-func (v *arenaView) burstOf(n int, speed float32, p particle) {
-	v.emit(maxParticles, func() { v.fx.burst(n, speed, p) })
+func (v *arenaView) burstOf(n int, speed float32, p particles.Particle) {
+	v.emit(maxParticles, func() { v.fx.Burst(n, speed, p) })
 }
 
-func (v *arenaView) flash(x, y, radius float32, light rgb, life int) {
-	if len(v.fx.flashes) < maxFlashes {
-		v.fx.flash(x, y, radius, light, life)
+func (v *arenaView) flash(x, y, radius float32, light shaders.RGB, life int) {
+	if v.fx.NumFlashes() < maxFlashes {
+		v.fx.Flash(x, y, radius, light, life)
 	}
 }
 
-func (v *arenaView) ring(x, y, radius float32, light rgb, push float32, life int) {
-	if len(v.fx.waves) < maxWaves {
-		v.fx.wave(x, y, radius, light, push, life)
+func (v *arenaView) ring(x, y, radius float32, light shaders.RGB, push float32, life int) {
+	if v.fx.Waves().Len() < maxWaves {
+		v.fx.Wave(x, y, radius, light, push, life)
 	}
 }
 
 func (v *arenaView) shake(frames int) {
 	if !v.isCalm {
-		v.fx.shake = max(v.fx.shake, frames)
+		v.fx.Shake(frames)
 	}
 }
 
@@ -190,8 +187,8 @@ func (v *arenaView) showEffects(ctx gp.SceneObjectContext, e event) {
 
 	switch e.kind { // These can be seen from everywhere.
 	case evTimeShort:
-		v.ring(x, y, 120, alarmLight.scale(0.5), 0, 30)
-		v.flash(x, y, 90, alarmLight.scale(0.6), 24)
+		v.ring(x, y, 120, alarmLight.Scale(0.5), 0, 30)
+		v.flash(x, y, 90, alarmLight.Scale(0.6), 24)
 		return
 	case evTimeOver:
 		v.showSiren()
@@ -212,7 +209,7 @@ func (v *arenaView) showEffects(ctx gp.SceneObjectContext, e event) {
 		for i, g := range w.extras.ground {
 			if (g == groundBeltLeft || g == groundBeltRight) && v.isNear(i) && i%3 == 0 {
 				bx, by := v.center(i)
-				v.scatter(2, 0.3, particle{x: bx, y: by, gravity: 0.03, life: 16, chars: "*+.", colors: []gp.Color{white, lampColor, hex(0x80601c)}, z: airZ})
+				v.scatter(2, 0.3, particles.Particle{X: bx, Y: by, Gravity: 0.03, Life: 16, Chars: "*+.", Colors: []gp.Color{white, lampColor, hex(0x80601c)}, Z: airZ})
 			}
 		}
 		return
@@ -221,13 +218,13 @@ func (v *arenaView) showEffects(ctx gp.SceneObjectContext, e event) {
 		return
 	}
 	dust := func(x, y float32, n int, speed float32) {
-		v.scatter(n, speed, particle{
-			x: x, y: y, vy: -0.05, drag: 0.12, life: 18, chars: "::..", z: airZ,
-			colors: []gp.Color{mix(v.look.floor[0], white, 0.55), mix(v.look.floor[0], white, 0.25)},
+		v.scatter(n, speed, particles.Particle{
+			X: x, Y: y, VY: -0.05, Drag: 0.12, Life: 18, Chars: "::..", Z: airZ,
+			Colors: []gp.Color{mix(v.look.floor[0], white, 0.55), mix(v.look.floor[0], white, 0.25)},
 		})
 	}
 	stars := func(x, y float32, n int, speed float32, c gp.Color) {
-		v.scatter(n, speed, particle{x: x, y: y, drag: 0.07, life: 22, chars: "*+*+.", colors: []gp.Color{white, c, c.Darker(0.5)}, z: airZ})
+		v.scatter(n, speed, particles.Particle{X: x, Y: y, Drag: 0.07, Life: 22, Chars: "*+*+.", Colors: []gp.Color{white, c, c.Darker(0.5)}, Z: airZ})
 	}
 
 	switch e.kind {
@@ -255,15 +252,15 @@ func (v *arenaView) showEffects(ctx gp.SceneObjectContext, e event) {
 	case evBrick:
 		d := w.burnDir[e.cell]
 		dx, dy := d.delta()
-		v.scatter(5, 0.25, particle{
-			x: x - float32(dx)*2, y: y - float32(dy), gravity: -0.008, life: 24, chars: "*'..",
-			colors: fireColors[1:], z: airZ,
+		v.scatter(5, 0.25, particles.Particle{
+			X: x - float32(dx)*2, Y: y - float32(dy), Gravity: -0.008, Life: 24, Chars: "*'..",
+			Colors: fireColors[1:], Z: airZ,
 		})
 	case evBrickGone:
 		v.showBrickGone(e.cell, x, y)
 	case evExitFound:
-		v.flash(x, y, 34, openLight.add(rgb{0.4, 0.4, 0.4}), 20)
-		v.ring(x, y, 22, openLight.scale(0.8), 0, 20)
+		v.flash(x, y, 34, openLight.Add(shaders.RGB{R: 0.4, G: 0.4, B: 0.4}), 20)
+		v.ring(x, y, 22, openLight.Scale(0.8), 0, 20)
 		c := alarmColor
 		if w.numLiving() == 0 {
 			c = openColor
@@ -273,11 +270,11 @@ func (v *arenaView) showEffects(ctx gp.SceneObjectContext, e event) {
 		v.showExitHit(e.cell, x, y)
 	case evPowerFound:
 		c := powerColors[e.n]
-		v.flash(x, y, 24, toRGB(c), 14)
-		v.ring(x, y, 14, toRGB(c).scale(0.7), 0, 14)
+		v.flash(x, y, 24, shaders.ToRGB(c), 14)
+		v.ring(x, y, 14, shaders.ToRGB(c).Scale(0.7), 0, 14)
 		stars(x, y, 14, 0.4, c)
 	case evPowerHit:
-		v.scatter(14, 0.4, particle{x: x, y: y, gravity: 0.03, life: 24, chars: "#%:.", colors: []gp.Color{powerColors[e.n], powerColors[e.n].Darker(0.6)}, z: airZ, hit: hitBounce})
+		v.scatter(14, 0.4, particles.Particle{X: x, Y: y, Gravity: 0.03, Life: 24, Chars: "#%:.", Colors: []gp.Color{powerColors[e.n], powerColors[e.n].Darker(0.6)}, Z: airZ, Wall: particles.BounceOffWall})
 	case evPowerTaken:
 		v.showTaken(power(e.n), x, y)
 	case evKill:
@@ -292,41 +289,41 @@ func (v *arenaView) showEffects(ctx gp.SceneObjectContext, e event) {
 			return
 		}
 		v.emit(maxParticles, func() {
-			v.fx.gather(10, 4, particle{x: x, y: y, life: 18, chars: "..+*", colors: []gp.Color{c.Darker(0.5), c, white}, z: airZ})
+			v.fx.Gather(10, 4, particles.Particle{X: x, Y: y, Life: 18, Chars: "..+*", Colors: []gp.Color{c.Darker(0.5), c, white}, Z: airZ})
 		})
-		v.flash(x, y, 16, toRGB(c).scale(0.7), 16)
+		v.flash(x, y, 16, shaders.ToRGB(c).Scale(0.7), 16)
 	case evSecret:
 		v.emit(maxParticles, func() {
-			v.fx.gather(30, 7, particle{x: x, y: y, life: 30, chars: ".+*+*", colors: []gp.Color{lampColor, white}, z: airZ})
+			v.fx.Gather(30, 7, particles.Particle{X: x, Y: y, Life: 30, Chars: ".+*+*", Colors: []gp.Color{lampColor, white}, Z: airZ})
 		})
-		v.flash(x, y, 26, rgb{1, 0.85, 0.4}, 30)
+		v.flash(x, y, 26, shaders.RGB{R: 1, G: 0.85, B: 0.4}, 30)
 	case evSecretTaken:
-		v.flash(x, y, 40, rgb{1.2, 1, 0.4}, 20)
-		v.ring(x, y, 26, rgb{0.9, 0.7, 0.2}, 0, 18)
+		v.flash(x, y, 40, shaders.RGB{R: 1.2, G: 1, B: 0.4}, 20)
+		v.ring(x, y, 26, shaders.RGB{R: 0.9, G: 0.7, B: 0.2}, 0, 18)
 		v.confetti(x, y, 40)
 		v.showPoints(x, y, e.n, lampColor, 0)
 	case evSecretGone:
 		dust(x, y, 12, 0.3)
 	case evMysteryEnds:
 		stars(x, y, 20, 0.4, powerColors[powerMystery])
-		v.ring(x, y, 16, toRGB(powerColors[powerMystery]).scale(0.6), 0, 14)
+		v.ring(x, y, 16, shaders.ToRGB(powerColors[powerMystery]).Scale(0.6), 0, 14)
 	case evWon:
-		v.flash(x, y, 90, openLight.add(lampLight), 30)
-		v.ring(x, y, 80, openLight.scale(0.6), 1.5, 30)
+		v.flash(x, y, 90, openLight.Add(lampLight), 30)
+		v.ring(x, y, 80, openLight.Scale(0.6), 1.5, 30)
 		for _, c := range []gp.Color{openColor, lampColor, scarfColor, suitColor} { // All colors run into the exit.
 			v.emit(maxParticles, func() {
-				v.fx.gather(24, 14, particle{x: x, y: y, life: 34, chars: ".+*@", colors: []gp.Color{c, c, white}, z: airZ})
+				v.fx.Gather(24, 14, particles.Particle{X: x, Y: y, Life: 34, Chars: ".+*@", Colors: []gp.Color{c, c, white}, Z: airZ})
 			})
 		}
 	case evKick:
 		dx, dy := e.dir.delta()
-		v.scatter(7, 0.2, particle{x: x - float32(dx)*2, y: y + 1, vx: float32(-dx) * 0.4, vy: float32(-dy) * 0.2, drag: 0.12, life: 16, chars: "=-..", colors: []gp.Color{white, dimColor}, z: airZ})
+		v.scatter(7, 0.2, particles.Particle{X: x - float32(dx)*2, Y: y + 1, VX: float32(-dx) * 0.4, VY: float32(-dy) * 0.2, Drag: 0.12, Life: 16, Chars: "=-..", Colors: []gp.Color{white, dimColor}, Z: airZ})
 		stars(x-float32(dx)*3, y, 3, 0.2, lampColor)
 	case evBombStops:
 		dust(x, y+1.2, 6, 0.3)
 	case evThrow:
 		dust(x, y+1, 8, 0.3)
-		v.ring(x, y, 9, rgb{0.35, 0.35, 0.4}, 0, 8)
+		v.ring(x, y, 9, shaders.RGB{R: 0.35, G: 0.35, B: 0.4}, 0, 8)
 	case evNoThrow:
 		v.play(0, 18, func(p painter, age int) {
 			p.label(" X ", white, alarmColor, floor(x)-1+age/2%2, floor(y)-2)
@@ -335,66 +332,66 @@ func (v *arenaView) showEffects(ctx gp.SceneObjectContext, e event) {
 		n := 6
 		if e.n == 1 {
 			n = 14
-			v.ring(x, y+1, 10, rgb{0.3, 0.3, 0.3}, 0.6, 8)
+			v.ring(x, y+1, 10, shaders.RGB{R: 0.3, G: 0.3, B: 0.3}, 0.6, 8)
 		}
 		dust(x, y+1.2, n, 0.45)
 	case evStun:
 		v.showStun(e)
 	case evFire:
-		v.scatter(4, 0.15, particle{x: x, y: y, vy: -0.2, life: 24, chars: "*'..", colors: fireColors[1:], z: airZ})
+		v.scatter(4, 0.15, particles.Particle{X: x, Y: y, VY: -0.2, Life: 24, Chars: "*'..", Colors: fireColors[1:], Z: airZ})
 	case evBelt:
 		stars(x, y+1, 3, 0.2, lampColor)
 	case evIce:
 		dx, dy := w.player.dir.delta()
 		px, py := v.actorCenter(w.player.place)
-		v.scatter(9, 0.25, particle{x: px, y: py + 1.2, vx: float32(-dx) * 0.3, vy: float32(-dy)*0.15 - 0.05, gravity: 0.015, life: 18, chars: "*':.", colors: []gp.Color{white, hex(0xbfe6ff), hex(0x5c86a8)}, z: airZ})
+		v.scatter(9, 0.25, particles.Particle{X: px, Y: py + 1.2, VX: float32(-dx) * 0.3, VY: float32(-dy)*0.15 - 0.05, Gravity: 0.015, Life: 18, Chars: "*':.", Colors: []gp.Color{white, hex(0xbfe6ff), hex(0x5c86a8)}, Z: airZ})
 	case evPortal:
 		for _, cell := range []int{e.cell, e.n} {
 			light := portalLight(w, cell)
 			px, py := v.center(cell)
 			v.flash(px, py, 20, light, 14)
-			v.ring(px, py, 13, light.scale(0.8), 1, 12)
-			stars(px, py, 10, 0.35, light.color())
+			v.ring(px, py, 13, light.Scale(0.8), 1, 12)
+			stars(px, py, 10, 0.35, light.Color())
 		}
 	case evCrack:
-		v.scatter(6, 0.2, particle{x: x, y: y, gravity: 0.02, life: 18, chars: "'`,.", colors: []gp.Color{hex(0xb8a8ff), hex(0x5a4f86)}, z: airZ})
+		v.scatter(6, 0.2, particles.Particle{X: x, Y: y, Gravity: 0.02, Life: 18, Chars: "'`,.", Colors: []gp.Color{hex(0xb8a8ff), hex(0x5a4f86)}, Z: airZ})
 	case evHole:
 		v.emit(maxSparks, func() { // The pieces fall in.
-			v.fx.gather(14, 2.5, particle{x: x, y: y, life: 16, chars: "#%:.", colors: []gp.Color{hex(0xb8a8ff), hex(0x5a4f86), hex(0x1a1030)}, z: airZ})
+			v.fx.Gather(14, 2.5, particles.Particle{X: x, Y: y, Life: 16, Chars: "#%:.", Colors: []gp.Color{hex(0xb8a8ff), hex(0x5a4f86), hex(0x1a1030)}, Z: airZ})
 		})
 		dust(x, y, 6, 0.4)
 	case evHoleClosed:
 		stars(x, y, 6, 0.2, hex(0x9a6cff))
 	case evBossWarns:
-		v.flash(x, y, 60, alarmLight.scale(0.8), 24)
-		v.ring(x, y, 34, alarmLight.scale(0.5), 0, 22)
+		v.flash(x, y, 60, alarmLight.Scale(0.8), 24)
+		v.ring(x, y, 34, alarmLight.Scale(0.5), 0, 22)
 	case evBossAttacks:
 		v.showAttack(e, x, y)
 	case evSlag:
-		v.flash(x, y, 20, fireLight.scale(1.2), 14)
+		v.flash(x, y, 20, fireLight.Scale(1.2), 14)
 		v.shake(5)
-		v.scatter(14, 0.5, particle{x: x, y: y, vy: -0.2, gravity: 0.035, life: 24, chars: "@o*..", colors: fireColors[1:], z: airZ, hit: hitBounce})
+		v.scatter(14, 0.5, particles.Particle{X: x, Y: y, VY: -0.2, Gravity: 0.035, Life: 24, Chars: "@o*..", Colors: fireColors[1:], Z: airZ, Wall: particles.BounceOffWall})
 		dust(x, y+1, 6, 0.4)
 	case evBossHit:
 		v.flash(x, y, 70, flashLight, 12)
-		v.ring(x, y, 50, rgb{1, 0.8, 0.6}, 2.5, 18)
+		v.ring(x, y, 50, shaders.RGB{R: 1, G: 0.8, B: 0.6}, 2.5, 18)
 		v.shake(10)
-		v.burstOf(40, 0.9, particle{x: x, y: y, vy: -0.2, gravity: 0.035, life: 36, chars: "#%@*:.", colors: []gp.Color{white, v.look.accent, v.look.accent.Darker(0.6)}, z: airZ})
+		v.burstOf(40, 0.9, particles.Particle{X: x, Y: y, VY: -0.2, Gravity: 0.035, Life: 36, Chars: "#%@*:.", Colors: []gp.Color{white, v.look.accent, v.look.accent.Darker(0.6)}, Z: airZ})
 	case evBossFlash:
 		for i := range 3 {
 			v.after(1+i*8, func() {
 				v.flash(x, y, 24, coldLight, 6)
 				v.emit(maxParticles, func() {
-					v.fx.gather(10, 5, particle{x: x, y: y, life: 8, chars: ".+*", colors: []gp.Color{coldLight.color(), white}, z: airZ})
+					v.fx.Gather(10, 5, particles.Particle{X: x, Y: y, Life: 8, Chars: ".+*", Colors: []gp.Color{coldLight.Color(), white}, Z: airZ})
 				})
 			})
 		}
 	case evBossJumps:
-		v.flash(x, y, 50, coldLight.scale(1.4), 12)
+		v.flash(x, y, 50, coldLight.Scale(1.4), 12)
 		v.ring(x, y, 36, coldLight, 2, 16)
 		v.shake(6)
 		dust(x, y+3, 24, 0.8)
-		stars(x, y, 24, 0.8, coldLight.color())
+		stars(x, y, 24, 0.8, coldLight.Color())
 	}
 }
 
@@ -402,13 +399,13 @@ func (v *arenaView) showEffects(ctx gp.SceneObjectContext, e event) {
 func (v *arenaView) showExplosion(x, y float32, reach int) {
 	ex := v.extras()
 	r := float32(min(reach, 5))
-	v.flash(x, y, 30+7*r, flashLight.scale(0.7), 11)
-	v.ring(x, y, 15+7*r, fireLight.scale(0.7), 1+0.25*r, 14)
-	v.scatter(6+2*reach, 0.75, particle{
-		x: x, y: y, vy: -0.1, gravity: 0.025, drag: 0.03, life: 24, chars: "**+'..", colors: fireColors[:4], z: airZ, hit: hitBounce,
+	v.flash(x, y, 30+7*r, flashLight.Scale(0.7), 11)
+	v.ring(x, y, 15+7*r, fireLight.Scale(0.7), 1+0.25*r, 14)
+	v.scatter(6+2*reach, 0.75, particles.Particle{
+		X: x, Y: y, VY: -0.1, Gravity: 0.025, Drag: 0.03, Life: 24, Chars: "**+'..", Colors: fireColors[:4], Z: airZ, Wall: particles.BounceOffWall,
 	})
-	v.scatter(3+reach/2, 0.2, particle{
-		x: x, y: y - 0.5, vy: -0.14, drag: 0.04, sway: 0.08, life: 40, chars: "%%::..", colors: smokeColors, z: airZ,
+	v.scatter(3+reach/2, 0.2, particles.Particle{
+		X: x, Y: y - 0.5, VY: -0.14, Drag: 0.04, Sway: 0.08, Life: 40, Chars: "%%::..", Colors: smokeColors, Z: airZ,
 	})
 	v.fire.add(x-float32(v.sprite.x0), y-float32(v.sprite.y0), maxOutside)
 	v.shake(3 + 2*int(r))
@@ -428,18 +425,18 @@ func (v *arenaView) showBrickGone(cell int, x, y float32) {
 	dx, dy := v.world.burnDir[cell].delta()
 	k := v.look
 	v.marks.rubble[cell] = 1
-	v.scatter(12, 0.3, particle{
-		x: x, y: y, vx: float32(dx) * 0.7, vy: float32(dy)*0.35 - 0.15, gravity: 0.025, drag: 0.04, life: 24,
-		chars: "##=%:.", colors: []gp.Color{k.brick.Lighter(0.35), k.brick, k.brick.Darker(0.4)}, z: airZ,
+	v.scatter(12, 0.3, particles.Particle{
+		X: x, Y: y, VX: float32(dx) * 0.7, VY: float32(dy)*0.35 - 0.15, Gravity: 0.025, Drag: 0.04, Life: 24,
+		Chars: "##=%:.", Colors: []gp.Color{k.brick.Lighter(0.35), k.brick, k.brick.Darker(0.4)}, Z: airZ,
 	})
-	v.scatter(4, 0.15, particle{x: x, y: y, vy: -0.08, drag: 0.05, life: 30, chars: ":..", colors: smokeColors, z: airZ})
+	v.scatter(4, 0.15, particles.Particle{X: x, Y: y, VY: -0.08, Drag: 0.05, Life: 30, Chars: ":..", Colors: smokeColors, Z: airZ})
 }
 
 func (v *arenaView) confetti(x, y float32, n int) {
 	for _, c := range chainColors[1:] {
-		v.burstOf(n/4, 1.1, particle{
-			x: x, y: y, vy: -0.45, gravity: 0.022, drag: 0.06, sway: 0.2, life: 50, chars: "=~=~+'",
-			colors: []gp.Color{c, c, c.Darker(0.4)}, z: airZ,
+		v.burstOf(n/4, 1.1, particles.Particle{
+			X: x, Y: y, VY: -0.45, Gravity: 0.022, Drag: 0.06, Sway: 0.2, Life: 50, Chars: "=~=~+'",
+			Colors: []gp.Color{c, c, c.Darker(0.4)}, Z: airZ,
 		})
 	}
 }
@@ -474,9 +471,9 @@ func (v *arenaView) showChain(e event) {
 	v.confetti(x, y-4, 100)
 	v.emit(maxParticles, func() {
 		for range 30 {
-			v.fx.add(particle{
-				x: x + random(-3, 3), y: y + random(-2, 1), vy: random(-1.1, -0.4), sway: 0.15, life: int(random(14, 30)),
-				chars: "^*+'.", colors: fireColors[:4], z: airZ,
+			v.fx.Add(particles.Particle{
+				X: x + gp.RandFloat(-3, 3), Y: y + gp.RandFloat(-2, 1), VY: gp.RandFloat(-1.1, -0.4), Sway: 0.15, Life: int(gp.RandFloat(14, 30)),
+				Chars: "^*+'.", Colors: fireColors[:4], Z: airZ,
 			})
 		}
 	})
@@ -484,11 +481,11 @@ func (v *arenaView) showChain(e event) {
 		height := min(age*3, 28)
 		fade := 1 - float32(max(age-20, 0))/20
 		for hy := range height {
-			half := 2 + rounded(1.5*noise(float32(hy)*0.3-float32(age)*0.9, 3))
+			half := 2 + rounded(1.5*shaders.Noise(float32(hy)*0.3-float32(age)*0.9, 3))
 			for dx := -half; dx <= half; dx++ {
 				edge := float32(abs(dx)) / float32(half+1)
-				n := noise(float32(dx)*0.6+x, float32(hy)*0.35-float32(age)*0.8)
-				col := gradient(fireColors, edge*0.7+0.5*n+float32(hy)/80-0.1)
+				n := shaders.Noise(float32(dx)*0.6+x, float32(hy)*0.35-float32(age)*0.8)
+				col := shaders.Gradient(fireColors, edge*0.7+0.5*n+float32(hy)/80-0.1)
 				p.dot(floor(x)+dx, floor(y)*2+2-hy, col, fade*(0.95-0.4*edge))
 			}
 		}
@@ -497,9 +494,9 @@ func (v *arenaView) showChain(e event) {
 
 func (v *arenaView) showExitHit(cell int, x, y float32) {
 	v.flash(x, y, 30, alarmLight, 20)
-	v.ring(x, y, 20, alarmLight.scale(0.6), 1.5, 16)
+	v.ring(x, y, 20, alarmLight.Scale(0.6), 1.5, 16)
 	v.shake(6)
-	v.burstOf(30, 0.35, particle{x: x, y: y, vy: -0.15, drag: 0.04, life: 44, chars: "@%%::.", colors: []gp.Color{hex(0x8a3040), hex(0x3a2a38), hex(0x241c28)}, z: airZ})
+	v.burstOf(30, 0.35, particles.Particle{X: x, Y: y, VY: -0.15, Drag: 0.04, Life: 44, Chars: "@%%::.", Colors: []gp.Color{hex(0x8a3040), hex(0x3a2a38), hex(0x241c28)}, Z: airZ})
 	w := v.world
 	v.play(0, 24, func(p painter, age int) { // The door shakes.
 		tx, ty := w.xy(cell)
@@ -511,9 +508,9 @@ func (v *arenaView) showExitHit(cell int, x, y float32) {
 // showTaken lets the symbol of a power-up fly into the status line.
 func (v *arenaView) showTaken(up power, x, y float32) {
 	color, symbol := powerColors[up], powerSymbols[up]
-	v.flash(x, y, 30, toRGB(color), 16)
-	v.ring(x, y, 18, toRGB(color), 0.8, 16)
-	v.burstOf(16, 0.5, particle{x: x, y: y, drag: 0.08, life: 20, chars: "*+*+.", colors: []gp.Color{white, color}, z: airZ})
+	v.flash(x, y, 30, shaders.ToRGB(color), 16)
+	v.ring(x, y, 18, shaders.ToRGB(color), 0.8, 16)
+	v.burstOf(16, 0.5, particles.Particle{X: x, Y: y, Drag: 0.08, Life: 20, Chars: "*+*+.", Colors: []gp.Color{white, color}, Z: airZ})
 	const frames = 28
 	var toX, toY int
 	v.play(0, frames+8, func(p painter, age int) {
@@ -531,7 +528,7 @@ func (v *arenaView) showTaken(up power, x, y float32) {
 			return
 		}
 		p.hud("["+symbol+"]", mix(white, color, 0.4+0.6*t), px-2, py)
-		v.fx.add(particle{x: float32(px), y: float32(py), life: 7, chars: "+..", colors: []gp.Color{color, color.Darker(0.5)}, z: airZ})
+		v.fx.Add(particles.Particle{X: float32(px), Y: float32(py), Life: 7, Chars: "+..", Colors: []gp.Color{color, color.Darker(0.5)}, Z: airZ})
 	})
 }
 
@@ -564,7 +561,7 @@ func (v *arenaView) showLastEnemy() {
 	x, y := v.center(from)
 	cell := w.exitCell()
 	if cell < 0 || !v.isNear(cell) {
-		v.ring(x, y, float32(w.w*tileW), openLight.scale(0.9), 1.5, 40)
+		v.ring(x, y, float32(w.w*tileW), openLight.Scale(0.9), 1.5, 40)
 		v.flash(x, y, 50, openLight, 20)
 		return
 	}
@@ -588,13 +585,13 @@ func (v *arenaView) showLastEnemy() {
 		}
 		if age%4 == 0 {
 			t := float32(age) / frames
-			v.flash(x+(tx-x)*t, y+(ty-y)*t, 18, openLight.scale(0.8), 8)
+			v.flash(x+(tx-x)*t, y+(ty-y)*t, 18, openLight.Scale(0.8), 8)
 		}
 	})
 	v.after(8+frames, func() {
 		v.ring(tx, ty, 30, openLight, 1.5, 20)
 		v.flash(tx, ty, 44, openLight, 24)
-		v.burstOf(24, 0.6, particle{x: tx, y: ty, drag: 0.07, life: 28, chars: "*+*+.", colors: []gp.Color{white, openColor, openColor.Darker(0.5)}, z: airZ})
+		v.burstOf(24, 0.6, particles.Particle{X: tx, Y: ty, Drag: 0.07, Life: 28, Chars: "*+*+.", Colors: []gp.Color{white, openColor, openColor.Darker(0.5)}, Z: airZ})
 	})
 }
 
@@ -620,10 +617,10 @@ func (v *arenaView) showBolt(cell, delay int) {
 		p.bolt(floor(x), p.area.Y, floor(x), floor(y), age/2+cell, mix(white, enemyColors[typeSpark], min(float32(age)/6, 1)), 1-float32(age)/14)
 	})
 	v.after(delay, func() {
-		v.flash(x, y, 46, rgb{1.3, 1.2, 0.6}, 12)
-		v.ring(x, y, 16, rgb{0.9, 0.8, 0.3}, 1.5, 12)
+		v.flash(x, y, 46, shaders.RGB{R: 1.3, G: 1.2, B: 0.6}, 12)
+		v.ring(x, y, 16, shaders.RGB{R: 0.9, G: 0.8, B: 0.3}, 1.5, 12)
 		v.shake(7)
-		v.burstOf(16, 0.7, particle{x: x, y: y + 1, gravity: 0.03, life: 22, chars: "*+'.", colors: []gp.Color{white, enemyColors[typeSpark], hex(0x806010)}, z: airZ, hit: hitBounce})
+		v.burstOf(16, 0.7, particles.Particle{X: x, Y: y + 1, Gravity: 0.03, Life: 22, Chars: "*+'.", Colors: []gp.Color{white, enemyColors[typeSpark], hex(0x806010)}, Z: airZ, Wall: particles.BounceOffWall})
 		v.marks.burn(x-float32(v.sprite.x0), y-float32(v.sprite.y0), 3, 0.6)
 	})
 }
@@ -632,7 +629,7 @@ func (v *arenaView) showAttack(e event, x, y float32) {
 	w := v.world
 	v.shake(12)
 	v.flash(x, y, 60, alarmLight, 14)
-	v.ring(x, y, 60, v.look.light.scale(0.6), 1.5, 22)
+	v.ring(x, y, 60, v.look.light.Scale(0.6), 1.5, 22)
 	c := []gp.Color{white, v.look.accent, v.look.accent.Darker(0.6)}
 	switch attack(e.n) {
 	case attackRoots:
@@ -643,7 +640,7 @@ func (v *arenaView) showAttack(e event, x, y float32) {
 	for i := range w.w * w.h {
 		if w.extras.aim[i] > 0 && v.isNear(i) && i%2 == 0 {
 			px, py := v.center(i)
-			v.scatter(2, 0.4, particle{x: px, y: py + 1, vy: -0.3, gravity: 0.025, life: 20, chars: "^*:.", colors: c, z: airZ})
+			v.scatter(2, 0.4, particles.Particle{X: px, Y: py + 1, VY: -0.3, Gravity: 0.025, Life: 20, Chars: "^*:.", Colors: c, Z: airZ})
 		}
 	}
 }
@@ -657,14 +654,14 @@ func (v *arenaView) showBossDeath(e event) {
 			a := float32(i) * 2.4
 			px, py := x+7*cos(a), y+3.5*sin(a)
 			v.showExplosion(px, py, 2+i/3)
-			v.burstOf(10, 0.9, particle{x: px, y: py, vy: -0.2, gravity: 0.03, life: 34, chars: "#%@*:.", colors: []gp.Color{white, v.look.accent, v.look.accent.Darker(0.6)}, z: airZ})
+			v.burstOf(10, 0.9, particles.Particle{X: px, Y: py, VY: -0.2, Gravity: 0.03, Life: 34, Chars: "#%@*:.", Colors: []gp.Color{white, v.look.accent, v.look.accent.Darker(0.6)}, Z: airZ})
 			v.play(0, 14, func(p painter, age int) { p.burstDisk(px, py, age) })
 		})
 	}
 	v.after(50, func() { v.slow = 36 })
 	v.after(68, func() {
 		v.flash(x, y, 150, flashLight, 30)
-		v.ring(x, y, 110, rgb{1, 0.8, 0.3}, 3, 34)
+		v.ring(x, y, 110, shaders.RGB{R: 1, G: 0.8, B: 0.3}, 3, 34)
 		v.shake(18)
 		v.confetti(x, y, 80)
 	})
@@ -674,9 +671,9 @@ func (v *arenaView) showBossDeath(e event) {
 			f := v.frame
 			v.emit(maxSparks, func() {
 				for range 4 {
-					v.fx.add(particle{
-						x: float32(f.X) + random(0, float32(f.Width())), y: float32(f.Y) + random(-1, 2), vy: random(0.35, 0.8), sway: 0.06,
-						life: int(random(30, 60)), chars: "$o$o*", colors: []gp.Color{white, lampColor, hex(0xffb52e), hex(0xc88a10)}, z: airZ,
+					v.fx.Add(particles.Particle{
+						X: float32(f.X) + gp.RandFloat(0, float32(f.Width())), Y: float32(f.Y) + gp.RandFloat(-1, 2), VY: gp.RandFloat(0.35, 0.8), Sway: 0.06,
+						Life: int(gp.RandFloat(30, 60)), Chars: "$o$o*", Colors: []gp.Color{white, lampColor, hex(0xffb52e), hex(0xc88a10)}, Z: airZ,
 					})
 				}
 			})
@@ -690,9 +687,9 @@ func (v *arenaView) showPlayerDeath() {
 	x, y := v.actorCenter(w.player.place)
 	v.slow = gp.FPS / 2
 	v.flash(x, y, 40, alarmLight, 24)
-	v.ring(x, y, 34, alarmLight.scale(0.8), 2.5, 26)
+	v.ring(x, y, 34, alarmLight.Scale(0.8), 2.5, 26)
 	v.shake(12)
-	v.burstOf(30, 0.6, particle{x: x, y: y, gravity: 0.02, drag: 0.04, life: 36, chars: "@*o+..", colors: []gp.Color{white, suitColor, scarfColor.Darker(0.3)}, z: airZ, hit: hitBounce})
+	v.burstOf(30, 0.6, particles.Particle{X: x, Y: y, Gravity: 0.02, Drag: 0.04, Life: 36, Chars: "@*o+..", Colors: []gp.Color{white, suitColor, scarfColor.Darker(0.3)}, Z: airZ, Wall: particles.BounceOffWall})
 	side := float32(1)
 	if w.player.dir == dirRight { // It flies to where they came from.
 		side = -1
@@ -744,7 +741,7 @@ func (v *arenaView) showKill(e event) {
 	if e.dir == dirLeft {
 		a = a.mirrored()
 	}
-	v.flash(x, y, 22, toRGB(color), 14)
+	v.flash(x, y, 22, shaders.ToRGB(color), 14)
 	v.showPoints(x, y-1, e.n, lampColor, 10)
 
 	// dots draws the dots of the picture. move gets one relative to the center, in columns and half rows.
@@ -770,8 +767,8 @@ func (v *arenaView) showKill(e event) {
 		}
 	}
 	fade := func(age, from, to int) float32 { return 1 - max(float32(age-from), 0)/float32(to-from) }
-	spray := func(n int, speed float32, p particle) {
-		p.x, p.y, p.z = x, y, airZ
+	spray := func(n int, speed float32, p particles.Particle) {
+		p.X, p.Y, p.Z = x, y, airZ
 		v.burstOf(n, speed, p)
 	}
 	bright := []gp.Color{color.Lighter(0.6), color, color.Darker(0.4)}
@@ -780,8 +777,8 @@ func (v *arenaView) showKill(e event) {
 	switch e.typ {
 	case typePuff: // It swells and bursts.
 		v.after(7, func() {
-			v.ring(x, y, 15, toRGB(color).scale(0.9), 1.2, 12)
-			spray(30, 0.75, particle{drag: 0.1, life: 24, chars: "O*o+..", colors: bright})
+			v.ring(x, y, 15, shaders.ToRGB(color).Scale(0.9), 1.2, 12)
+			spray(30, 0.75, particles.Particle{Drag: 0.1, Life: 24, Chars: "O*o+..", Colors: bright})
 		})
 		draw = func(p painter, age int) {
 			grow := 1 + 0.07*float32(age)
@@ -797,7 +794,7 @@ func (v *arenaView) showKill(e event) {
 			}, age < 4)
 		}
 	case typeDrip: // It splashes.
-		spray(22, 0.6, particle{vy: -0.45, gravity: 0.045, life: 26, chars: "o:'..", colors: bright, hit: hitBounce})
+		spray(22, 0.6, particles.Particle{VY: -0.45, Gravity: 0.045, Life: 26, Chars: "o:'..", Colors: bright, Wall: particles.BounceOffWall})
 		draw = func(p painter, age int) {
 			flat, wide := max(1-float32(age)/8, 0.12), 1+float32(min(age, 16))/9
 			dots(p, fade(age, 18, 34), func(dx, dy float32) (float32, float32, gp.Color, bool) {
@@ -805,7 +802,7 @@ func (v *arenaView) showKill(e event) {
 			}, false)
 		}
 	case typeKeg: // It breaks into staves.
-		spray(16, 0.6, particle{vy: -0.3, gravity: 0.04, life: 34, chars: "|/-\\|/", colors: []gp.Color{color.Lighter(0.3), color, color.Darker(0.5)}, hit: hitBounce})
+		spray(16, 0.6, particles.Particle{VY: -0.3, Gravity: 0.04, Life: 34, Chars: "|/-\\|/", Colors: []gp.Color{color.Lighter(0.3), color, color.Darker(0.5)}, Wall: particles.BounceOffWall})
 		draw = func(p painter, age int) {
 			t := float32(age)
 			dots(p, fade(age, 16, 26), func(dx, dy float32) (float32, float32, gp.Color, bool) {
@@ -814,7 +811,7 @@ func (v *arenaView) showKill(e event) {
 			}, false)
 		}
 	case typeGrin: // It turns around, faster and faster.
-		v.after(20, func() { spray(18, 0.5, particle{drag: 0.08, life: 20, chars: "^v^v..", colors: bright}) })
+		v.after(20, func() { spray(18, 0.5, particles.Particle{Drag: 0.08, Life: 20, Chars: "^v^v..", Colors: bright}) })
 		draw = func(p painter, age int) {
 			turn := cos(float32(age) * (0.35 + float32(age)*0.012))
 			size := fade(age, 16, 24)
@@ -827,10 +824,10 @@ func (v *arenaView) showKill(e event) {
 			}, turn > 0.5)
 		}
 	case typeGloop: // It melts.
-		spray(8, 0.2, particle{vy: 0.1, gravity: 0.02, life: 30, chars: "o,..", colors: bright, hit: hitEnd})
+		spray(8, 0.2, particles.Particle{VY: 0.1, Gravity: 0.02, Life: 30, Chars: "o,..", Colors: bright, Wall: particles.EndAtWall})
 		draw = func(p painter, age int) {
 			dots(p, fade(age, 28, 44), func(dx, dy float32) (float32, float32, gp.Color, bool) {
-				drop := float32(age) * (0.1 + 0.18*hash(int(dx+9), 5))
+				drop := float32(age) * (0.1 + 0.18*shaders.Hash(int(dx+9), 5))
 				to := min(dy+drop, 2.5)
 				if to >= 2.5 {
 					dx *= 1 + float32(age)/28
@@ -839,7 +836,7 @@ func (v *arenaView) showKill(e event) {
 			}, age < 8)
 		}
 	case typeWisp: // It fades up.
-		spray(14, 0.2, particle{vy: -0.2, sway: 0.2, life: 40, chars: ".*+..", colors: bright})
+		spray(14, 0.2, particles.Particle{VY: -0.2, Sway: 0.2, Life: 40, Chars: ".*+..", Colors: bright})
 		draw = func(p painter, age int) {
 			dots(p, 0.9*fade(age, 0, 40), func(dx, dy float32) (float32, float32, gp.Color, bool) {
 				wave := sin(float32(age)*0.3+dy) * float32(age) * 0.05
@@ -847,7 +844,7 @@ func (v *arenaView) showKill(e event) {
 			}, age < 20)
 		}
 	case typeFang: // It falls apart.
-		spray(14, 0.5, particle{gravity: 0.035, life: 26, chars: "vw',.", colors: []gp.Color{white, color, color.Darker(0.5)}, hit: hitBounce})
+		spray(14, 0.5, particles.Particle{Gravity: 0.035, Life: 26, Chars: "vw',.", Colors: []gp.Color{white, color, color.Darker(0.5)}, Wall: particles.BounceOffWall})
 		draw = func(p painter, age int) {
 			t := float32(age)
 			dots(p, fade(age, 20, 34), func(dx, dy float32) (float32, float32, gp.Color, bool) {
@@ -864,10 +861,10 @@ func (v *arenaView) showKill(e event) {
 		}
 	case typeSpark: // It discharges into the next pillar.
 		px, py := v.nearestPillar(e.cell)
-		v.flash(px, py, 24, rgb{1.2, 1.1, 0.4}, 16)
-		spray(12, 0.6, particle{drag: 0.1, life: 14, chars: "*+'.", colors: bright})
+		v.flash(px, py, 24, shaders.RGB{R: 1.2, G: 1.1, B: 0.4}, 16)
+		spray(12, 0.6, particles.Particle{Drag: 0.1, Life: 14, Chars: "*+'.", Colors: bright})
 		v.after(6, func() {
-			v.burstOf(14, 0.6, particle{x: px, y: py, gravity: 0.03, life: 20, chars: "*+'.", colors: bright, z: airZ})
+			v.burstOf(14, 0.6, particles.Particle{X: px, Y: py, Gravity: 0.03, Life: 20, Chars: "*+'.", Colors: bright, Z: airZ})
 		})
 		draw = func(p painter, age int) {
 			dots(p, fade(age, 4, 14), func(dx, dy float32) (float32, float32, gp.Color, bool) {
@@ -915,8 +912,8 @@ func (s *overlayShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 	p := painter{ctx.Canvas(), arenaRect(ctx.CameraFrame()), ctx.CameraFrame()}
 	v.drawPuddles(p)
 	v.drawShaft(p)
-	if ex.big > 0 && v.fx.shake > 0 && !v.isCalm { // Before the texts, which would tear apart.
-		p.shake(v.fx.tick, v.isFire)
+	if ex.big > 0 && v.fx.Waves().IsShaking() && !v.isCalm { // Before the texts, which would tear apart.
+		p.shake(v.fx.Tick(), v.isFire)
 	}
 	for _, a := range ex.anims {
 		if a.age >= 0 {
@@ -954,7 +951,7 @@ func (p painter) open(x, y int) (gp.ZPixel, gp.Color, bool) {
 	return zpx, bg, zpx.Z < hudZ && !(zpx.Px.Char == ' ' && bg == gp.ColorBlack)
 }
 
-func steps(c gp.Color) gp.Color { return toRGB(c).color() }
+func steps(c gp.Color) gp.Color { return shaders.ToRGB(c).Color() }
 
 // dot paints the upper or lower half of a character. y counts half rows.
 func (p painter) dot(x, y int, color gp.Color, alpha float32) {
@@ -1040,7 +1037,7 @@ func (p painter) bolt(x0, y0, x1, y1, seed int, color gp.Color, alpha float32) {
 	lastX, lastY := x0, y0
 	for i := 1; i <= n; i++ {
 		t := float32(i) / float32(n)
-		jitter := 5 * sin(3.14*t) * (noise(float32(i)*0.35, float32(seed)*3.7) - 0.5)
+		jitter := 5 * sin(3.14*t) * (shaders.Noise(float32(i)*0.35, float32(seed)*3.7) - 0.5)
 		x, y := float32(x0)+float32(x1-x0)*t, float32(y0)+float32(y1-y0)*t
 		if abs(x1-x0) > 2*abs(y1-y0) {
 			y += jitter / 2
@@ -1073,8 +1070,8 @@ func (p painter) burstDisk(x, y float32, age int) {
 	for hy := floor(y*2 - r); hy <= floor(y*2+r); hy++ {
 		for cx := floor(x - r); cx <= floor(x+r); cx++ {
 			dx, dy := float32(cx)+0.5-x, float32(hy)+0.5-y*2
-			if d := sqrt(dx*dx+dy*dy) + 2*(hash(cx, hy)-0.5); d <= r && d >= hole {
-				p.dot(cx, hy, gradient(fireColors, d/r*0.6+float32(age)/28), 1-float32(age)/15)
+			if d := sqrt(dx*dx+dy*dy) + 2*(shaders.Hash(cx, hy)-0.5); d <= r && d >= hole {
+				p.dot(cx, hy, shaders.Gradient(fireColors, d/r*0.6+float32(age)/28), 1-float32(age)/15)
 			}
 		}
 	}
@@ -1083,7 +1080,7 @@ func (p painter) burstDisk(x, y float32, age int) {
 // shake moves the picture one more column in the direction of the shaking.
 func (p painter) shake(tick int, isFixed func(x, y int) bool) {
 	for y := p.area.Y; y <= p.area.YMax(); y++ {
-		d := floor(3*hash(y-p.area.Y, tick/2)) - 1
+		d := floor(3*shaders.Hash(y-p.area.Y, tick/2)) - 1
 		if d == 0 {
 			continue
 		}

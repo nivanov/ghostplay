@@ -21,6 +21,7 @@ import (
 	"testing"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -46,13 +47,13 @@ func TestLightNotBehindPillar(t *testing.T) {
 		for i := range w.w * w.h {
 			m.walls[i] = w.tiles[i] == tileSolid
 		}
-		m.reset(area)
+		m.Reset(area, shaders.RGB{})
 		x, y := center(1, 2)
-		m.add(float32(x), float32(y)+0.5, 40, rgb{1, 1, 1}, points)
-		if got := m.at(center(3, 2)); got != (rgb{}) {
+		m.addLamp(float32(x), float32(y)+0.5, 40, shaders.RGB{R: 1, G: 1, B: 1}, points)
+		if got := m.At(center(3, 2)); got != (shaders.RGB{}) {
 			t.Errorf("%d points: light %v behind the pillar", points, got)
 		}
-		if m.at(center(1, 4)) == (rgb{}) || m.at(x+tileW/2, y) == (rgb{}) {
+		if m.At(center(1, 4)) == (shaders.RGB{}) || m.At(x+tileW/2, y) == (shaders.RGB{}) {
 			t.Errorf("%d points: no light where nothing is in the way", points)
 		}
 	}
@@ -60,14 +61,14 @@ func TestLightNotBehindPillar(t *testing.T) {
 
 // A brick throws a shadow too, and the light of a bomb in the arena is the same as in the lightMap.
 func TestLightOfBombBehindBrick(t *testing.T) {
-	lightAt := func(row string) rgb {
+	lightAt := func(row string) shaders.RGB {
 		w := testWorld(t, classicRules, 1, "", row)
 		v, c := renderArena(w)
 		v.sprite.hidden = true
 		v.light.shade(c, gp.NewRect(0, 0, c.Dim()), mood{dim: 1})
-		return v.light.m.at(3*tileW+3, tileH+1)
+		return v.light.m.At(3*tileW+3, tileH+1)
 	}
-	if open, shut := lightAt(" o"), lightAt(" ob"); open == (rgb{}) || shut != (rgb{}) {
+	if open, shut := lightAt(" o"), lightAt(" ob"); open == (shaders.RGB{}) || shut != (shaders.RGB{}) {
 		t.Errorf("light 2 tiles from a bomb: %v without a brick, %v with one", open, shut)
 	}
 }
@@ -105,10 +106,10 @@ func TestFireHasBrightCore(t *testing.T) {
 						continue // Actors, particles and text are over the fire.
 					}
 					hot++
-					fg, bg := toRGB(zpx.Px.Fg), bgOf(zpx.Px)
-					if zpx.Px.Char != '▀' || min(fg.r, bg.r) < 0.8 {
+					fg, bg := shaders.ToRGB(zpx.Px.Fg), shaders.BgOf(zpx.Px)
+					if zpx.Px.Char != '▀' || min(fg.R, bg.R) < 0.8 {
 						if dark++; dark == 1 {
-							t.Errorf("world %d, frame %d, tile %d, %d: %q with red %.2f and %.2f", nr, frame, x, y, zpx.Px.Char, fg.r, bg.r)
+							t.Errorf("world %d, frame %d, tile %d, %d: %q with red %.2f and %.2f", nr, frame, x, y, zpx.Px.Char, fg.R, bg.R)
 						}
 					}
 				}

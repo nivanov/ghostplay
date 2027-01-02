@@ -22,6 +22,7 @@ import (
 	"sync"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -305,28 +306,28 @@ func skyMakeMarks(region int, v fieldView) *skyMarks {
 }
 
 // colors returns the color of a landmark dot over a sky color.
-func skyMarkColor(k uint8, bg skyRGB, t skyTheme, region, frame, x int) skyRGB {
-	dark := t.top.mix(t.sea, 0.5)
+func skyMarkColor(k uint8, bg shaders.RGB, t skyTheme, region, frame, x int) shaders.RGB {
+	dark := t.top.Mix(t.sea, 0.5)
 	switch k {
 	case markFar:
 		if region == 2 {
-			return bg.mix(t.accent, 0.13)
+			return bg.Mix(t.accent, 0.13)
 		}
-		return bg.mix(dark, 0.45)
+		return bg.Mix(dark, 0.45)
 	case markNear:
 		if region == 2 {
-			return bg.mix(t.cloud, 0.75)
+			return bg.Mix(t.cloud, 0.75)
 		}
-		return bg.mix(dark, 0.78)
+		return bg.Mix(dark, 0.78)
 	case markLamp:
-		return dark.mix(t.accent, 0.5)
+		return dark.Mix(t.accent, 0.5)
 	case markBlink:
 		if (frame/skyFPS+x)%3 == 0 {
-			return t.accent.scale(0.8)
+			return t.accent.Scale(0.8)
 		}
-		return dark.mix(t.accent, 0.15)
+		return dark.Mix(t.accent, 0.15)
 	case markGlint:
-		return bg.mix(t.accent, 0.24)
+		return bg.Mix(t.accent, 0.24)
 	}
 	return bg
 }
@@ -463,10 +464,10 @@ func (s *skyView) glowAt(x, y, power float32) {
 }
 
 // baseAt returns the color of the clear sky at dot y of the scene.
-func (s *skyView) baseAt(y int) skyRGB {
+func (s *skyView) baseAt(y int) shaders.RGB {
 	t := min(max(float32(y)/float32(max(2*s.view.water()-1, 1)), 0), 1)
-	c := s.theme.top.mix(s.theme.horizon, t*skySqrt(t))
-	return c.scale(1 - 0.45*s.dark)
+	c := s.theme.top.Mix(s.theme.horizon, t*skySqrt(t))
+	return c.Scale(1 - 0.45*s.dark)
 }
 
 // compute calculates all cells.
@@ -491,7 +492,7 @@ func (s *skyView) compute() {
 		s.marks = skyMakeMarks(s.region, v)
 	}
 	if s.plain {
-		bg := s.theme.top.mix(s.theme.horizon, 0.3).color()
+		bg := s.theme.top.Mix(s.theme.horizon, 0.3).Color()
 		px := gp.NewPixelBg(' ', bg, bg)
 		for i := range s.cells {
 			s.cells[i], s.zs[i] = px, zSky
@@ -500,12 +501,12 @@ func (s *skyView) compute() {
 	}
 	t := s.theme
 	dim := 1 - 0.45*s.dark
-	var layerColor [3]skyRGB
-	layerColor[0] = t.cloud.mix(t.top, 0.45)
+	var layerColor [3]shaders.RGB
+	layerColor[0] = t.cloud.Mix(t.top, 0.45)
 	layerColor[1] = t.cloud
-	layerColor[2] = t.cloud.mix(t.horizon, 0.25).scale(0.9)
-	rim := t.horizon.mix(t.accent, 0.08)
-	glow := t.accent.mix(skyViolet, 0.45).mix(skyWhite, 0.25)
+	layerColor[2] = t.cloud.Mix(t.horizon, 0.25).Scale(0.9)
+	rim := t.horizon.Mix(t.accent, 0.08)
+	glow := t.accent.Mix(skyViolet, 0.45).Mix(skyWhite, 0.25)
 	var shift [3]float32
 	for i, l := range skyLayers {
 		shift[i] = float32(s.frame)*l.speed + l.seed
@@ -519,10 +520,10 @@ func (s *skyView) compute() {
 		dirX, dirY = dirX/n, dirY/n
 	}
 	height := float32(max(2*rows, 1))
-	var half [2]skyRGB
+	var half [2]shaders.RGB
 	var cloudy [2]bool
 	for y := range rows {
-		var base [2]skyRGB
+		var base [2]shaders.RGB
 		for h := range 2 {
 			base[h] = s.baseAt(2*y + h)
 		}
@@ -565,9 +566,9 @@ func (s *skyView) compute() {
 					c := layerColor[i]
 					if i > 0 { // A lit underside gives the clouds volume.
 						below := skyNoise((fx+shift[i])*l.sx*2, (fy+3)*l.sy*2+l.seed)
-						c = c.mix(rim, min(max((n-below)*5, 0), 0.75))
+						c = c.Mix(rim, min(max((n-below)*5, 0), 0.75))
 					}
-					col = col.mix(c.scale(dim), a)
+					col = col.Mix(c.Scale(dim), a)
 					density += a
 				}
 				cloudy[h] = density > 0.12
@@ -581,10 +582,10 @@ func (s *skyView) compute() {
 				}
 				if light > 0 {
 					light = min(light*(0.04+min(density, 1))*0.22, 0.2)
-					col = col.mix(glow, light)
+					col = col.Mix(glow, light)
 				}
 				if gapLight > 0 {
-					col = col.mix(t.accent.mix(skySpark, 0.6), gapLight*0.09)
+					col = col.Mix(t.accent.Mix(skySpark, 0.6), gapLight*0.09)
 				}
 				if s.region == 2 || s.next == 2 { // Pale light above the ice.
 					w := float32(1)
@@ -596,7 +597,7 @@ func (s *skyView) compute() {
 					n := skyNoise(fx*2.6+float32(s.frame)*0.02+30, 7)
 					up := (height - fy) / height // 0 at the horizon.
 					a := skySmooth(0.5, 0.85, n) * skySmooth(0, 0.12, up) * (1 - skySmooth(0.15, 0.65+0.2*n, up))
-					col = col.mix(t.accent, a*0.07*w*dim)
+					col = col.Mix(t.accent, a*0.07*w*dim)
 				}
 				if hasBeam {
 					rx, ry := fx+0.5-beam.x, fy+0.5-beam.y
@@ -605,7 +606,7 @@ func (s *skyView) compute() {
 						across := rx*dirY - ry*dirX
 						wide := 0.8 + along*0.09
 						if a := 1 - (across*across)/(wide*wide); a > 0 {
-							col = col.mix(t.accent, a*(1-along/70)*(0.07+0.1*min(density, 1))*(1-blend))
+							col = col.Mix(t.accent, a*(1-along/70)*(0.07+0.1*min(density, 1))*(1-blend))
 						}
 					}
 				}
@@ -616,15 +617,15 @@ func (s *skyView) compute() {
 					col = s.wallAt(col, s.marks2.wall[x], fx, fy, dim*blend)
 				}
 				if k := s.marks.dots[dy*v.w+x]; k != markNone {
-					mc := skyMarkColor(k, col, t, s.region, s.frame, x).scale(dim)
+					mc := skyMarkColor(k, col, t, s.region, s.frame, x).Scale(dim)
 					if k == markLamp || k == markBlink {
 						mc = skyMarkColor(k, col, t, s.region, s.frame, x)
 					}
-					col = col.mix(mc, 1-blend)
+					col = col.Mix(mc, 1-blend)
 				}
 				if s.next != 0 {
 					if k := s.marks2.dots[dy*v.w+x]; k != markNone {
-						col = col.mix(skyMarkColor(k, col, t, s.next, s.frame, x), blend)
+						col = col.Mix(skyMarkColor(k, col, t, s.next, s.frame, x), blend)
 					}
 				}
 				half[h] = col
@@ -637,7 +638,7 @@ func (s *skyView) compute() {
 			if s.cells[i].Char == ' ' {
 				oldTop = oldBottom
 			}
-			a, b := half[0].color(), half[1].color()
+			a, b := half[0].Color(), half[1].Color()
 			if had && skyNear(a, oldTop) && skyNear(b, oldBottom) {
 				a, b = oldTop, oldBottom
 			}
@@ -662,7 +663,7 @@ func skyNear(a, b gp.Color) bool {
 
 // wallAt mixes the wall of cloud of the Eyewall into a sky color. top is its top
 // line in this column.
-func (s *skyView) wallAt(col skyRGB, top, x, y, weight float32) skyRGB {
+func (s *skyView) wallAt(col shaders.RGB, top, x, y, weight float32) shaders.RGB {
 	a := skySmooth(top-4, top+6, y) * weight
 	if a <= 0 {
 		return col
@@ -670,9 +671,9 @@ func (s *skyView) wallAt(col skyRGB, top, x, y, weight float32) skyRGB {
 	t := skyThemes[4]
 	// Bands that climb slowly around the eye.
 	n := skyNoise(x*1.8+y*0.9+float32(s.frame)*0.02, y*4.5-float32(s.frame)*0.012)
-	c := t.cloud.mix(t.top, skySmooth(0.36, 0.66, n)*0.85)
+	c := t.cloud.Mix(t.top, skySmooth(0.36, 0.66, n)*0.85)
 	lit := (1 - skySmooth(0, 9, y-top)) * skySmooth(0.3, 0.7, n)
-	return col.mix(c.mix(t.accent, lit*0.12), a*0.9)
+	return col.Mix(c.Mix(t.accent, lit*0.12), a*0.9)
 }
 
 // draw draws the sky and the clouds.

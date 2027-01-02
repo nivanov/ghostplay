@@ -230,7 +230,7 @@ func TestSceneGiveUp(t *testing.T) {
 		ctx.frame(gp.KeyLoP)
 		n := s.world.ticks
 		ctx.frame(gp.KeyLoR)
-		if !s.field.hidePlayer || len(s.fx.waves) == 0 {
+		if !s.field.hidePlayer || s.fx.Waves().Len() == 0 {
 			t.Error("the player should explode")
 		}
 		frames := 0

@@ -511,7 +511,12 @@ func (s *dimShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 
 Use `particles.NewEffects()` in `prefabs/particles`. It has particles, bursts, fireworks, flashes, shock waves and shaking. `shaders.NewLightShader` shows its flashes, and `shaders.NewWaveShader` shows its waves and shaking. The doc comment of `Effects` has a complete sample, and `look.go` in `games/snake`, `games/pong`, `games/bird` and `games/macarena` connects the parts in a game. Bird has no lamps, only flashes. Macarena has its own confetti and notes, made of `particles.Particle`.
 
-The large games have older copies of this code in `effects.go` and `light.go`. Don't copy those. Read them only for what the prefabs don't have, such as `caveShader` in `games/godash/light.go`, which lights a cave that scrolls.
+The large games need more than the prefabs have, and show how to extend them:
+
+- `games/godash/light.go` lights a cave that scrolls, with a `LightMap` that is larger than the screen.
+- `games/bombergo/light.go` embeds a `LightMap` and adds lights that walls stop. `warp.go` adds hot air to the waves, with `Waves.At`. `play_effects.go` limits the number of particles with `Effects.AddAtMost`.
+- `games/yamdigger/effects.go` embeds `Effects` for a field that isn't at the corner of the screen. Its particles are behind actors and move in half characters, with `Effects.SetGlyph`.
+- DeepGo and SquallGo have their own particles in `effects.go`, and only use `RGB` and what belongs to it, and DeepGo also `LightMap`. Don't copy those particles.
 
 - An emitter with `BaseParticleEmitter` is paused until `Resume()`.
 - For points that fly up, add a `NewBubbleSprite` with `ctx.AddObject`. It deletes itself.

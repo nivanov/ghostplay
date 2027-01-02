@@ -24,6 +24,7 @@ import (
 
 	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
+	"github.com/nivanov/ghostplay/prefabs/particles"
 )
 
 /*
@@ -182,7 +183,7 @@ func newTitleScene(ch choice, snd *audio) *titleScene {
 	s.objs = []gp.SceneObject{
 		&titleSprite{gp.NewCanvasSprite("screen", s.draw, nil), s},
 		s.demo.sparks,
-		gp.NewOffScreenSprite("shaders", []gp.Shader{&waveShader{fx: s.demo.fx}, s.fadeOut}),
+		gp.NewOffScreenSprite("shaders", []gp.Shader{newWaveShader(s.demo.fx), s.fadeOut}),
 		newQuitSprite(),
 		key(s.toggleAudio, gp.KeyCtrlA),
 		key(func() { s.choice.move(-1) }, gp.KeyUp, gp.KeyLoW, gp.KeyUpW),
@@ -219,8 +220,8 @@ func newDemoWorld(seed uint32) *world {
 // OnActivate implements [gp.Scene].
 func (s *titleScene) OnActivate() {
 	s.isGone = false
-	s.shownAt = s.demo.fx.tick
-	s.demo.fx.clear()
+	s.shownAt = s.demo.fx.Tick()
+	s.demo.fx.Clear()
 	s.startMusic()
 }
 
@@ -252,12 +253,12 @@ func (s *titleScene) start(isNew bool) {
 			continue
 		}
 		px, py := float32(x0+x)+0.5, float32(y0+y)+0.5
-		fx.add(particle{
-			x: px, y: py, vx: (px-cx)*0.03 + random(-0.4, 0.4), vy: (py-cy)*0.08 + random(-0.4, 0.2), gravity: 0.03,
-			life: int(random(12, 26)), chars: "#@*+.", colors: fireColors, z: fxZ,
+		fx.Add(particles.Particle{
+			X: px, Y: py, VX: (px-cx)*0.03 + gp.RandFloat(-0.4, 0.4), VY: (py-cy)*0.08 + gp.RandFloat(-0.4, 0.2), Gravity: 0.03,
+			Life: int(gp.RandFloat(12, 26)), Chars: "#@*+.", Colors: fireColors, Z: fxZ,
 		})
 	}
-	fx.wave(cx, cy, 90, fireLight, 3, 16)
+	fx.Wave(cx, cy, 90, fireLight, 3, 16)
 }
 
 // open goes to the game.
@@ -311,7 +312,7 @@ func (s *titleScene) update(ctx gp.SceneObjectContext) {
 	d := s.demo
 	s.screen = ctx.Canvas().Rect()
 	s.placeDemo()
-	d.fx.update()
+	d.fx.Update()
 	d.sprite.tick++
 	s.demoAge++
 	now := ctx.FrameStart()
@@ -330,11 +331,11 @@ func (s *titleScene) update(ctx gp.SceneObjectContext) {
 				d.showEffects(ctx, e)
 			}
 		}
-		d.fx.shake = 0 // It would also shake the text.
+		d.fx.Waves().LimitShake(0) // It would also shake the text.
 	}
 	d.animate(false)
 	if x, y := s.logoPos(); !s.isGone && chance(0.15) {
-		d.fx.sparkle(float32(x)+random(0, float32(s.logo.Width())), float32(y)+random(0, logoH), []gp.Color{white, fireColors[2], logoColor}, fxZ)
+		d.fx.Sparkle(float32(x)+gp.RandFloat(0, float32(s.logo.Width())), float32(y)+gp.RandFloat(0, logoH), []gp.Color{white, fireColors[2], logoColor}, fxZ)
 	}
 }
 
@@ -343,7 +344,7 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 	d.sprite.Render(ctx)
 	d.light.shade(c, d.frame, 1, 0, 0)
 	if x, y := s.logoPos(); !s.isGone {
-		drawLogo(c, s.logo, x, y, d.fx.tick-s.shownAt)
+		drawLogo(c, s.logo, x, y, d.fx.Tick()-s.shownAt)
 	}
 	y0 := s.top() + logoH + s.demoRows()*cellH + 2*s.gap()
 	x0 := (s.screen.Width() - panelW) / 2
@@ -354,7 +355,7 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 	if s.canContinue() {
 		prompt = "Press ENTER to continue the game or N to start a new one"
 	}
-	blink := 0.5 + 0.5*sin(float32(d.fx.tick)*0.2)
+	blink := 0.5 + 0.5*sin(float32(d.fx.Tick())*0.2)
 	c.DrawPixels(gp.StyledString(prompt, gp.MixColors(dimColor, lampColor, blink)), (s.screen.Width()-len(prompt))/2, y0+mapRows, dialogZ)
 }
 
@@ -407,7 +408,7 @@ func (s *titleScene) drawMap(c *gp.Canvas, x0, y0 int) {
 		s.small, _ = set.caves[i].build(s.choice.level)
 		s.smallSkin = newSkin(set.scheme(i))
 	}
-	color := func(x, y int) gp.Color { return s.smallSkin.mapColor(s.small[y*mapW+x], s.demo.fx.tick) }
+	color := func(x, y int) gp.Color { return s.smallSkin.mapColor(s.small[y*mapW+x], s.demo.fx.Tick()) }
 	for y := range mapRows {
 		for x := range mapW {
 			c.DrawPixel(gp.NewPixelBg('▀', color(x, 2*y), color(x, 2*y+1)), x0+x, y0+y, dialogZ)

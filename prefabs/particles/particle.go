@@ -96,8 +96,8 @@ func (p *Particle) check() {
 	}
 }
 
-// particle is a [Particle] that flies.
-type particle struct {
+// LiveParticle is a [Particle] that flies. [Effects.Add] returns it.
+type LiveParticle struct {
 	spec  Particle // With the current position and speed.
 	fx    *Effects
 	round int // Round of fx in which it was added.
@@ -107,7 +107,7 @@ type particle struct {
 }
 
 // Update implements [gp.Particle].
-func (p *particle) Update(gp.SceneObjectContext) {
+func (p *LiveParticle) Update(gp.SceneObjectContext) {
 	s := &p.spec
 	p.age++
 	s.VY += s.Gravity
@@ -135,25 +135,41 @@ func (p *particle) Update(gp.SceneObjectContext) {
 }
 
 // X implements [gp.Particle].
-func (p *particle) X() int { return floor(p.spec.X) }
+func (p *LiveParticle) X() int { return floor(p.spec.X) }
 
 // Y implements [gp.Particle].
-func (p *particle) Y() int { return floor(p.spec.Y) }
+func (p *LiveParticle) Y() int { return floor(p.spec.Y) }
 
 // Z implements [gp.Particle].
-func (p *particle) Z() int { return p.spec.Z }
+func (p *LiveParticle) Z() int { return p.spec.Z }
 
 // Pixel implements [gp.Particle].
-func (p *particle) Pixel() gp.Pixel {
+func (p *LiveParticle) Pixel() gp.Pixel {
 	if !p.IsAlive() {
 		return gp.XRayPixel
 	}
 	age := max(p.age-1, 0)
-	return gp.NewPixel(p.chars[age*len(p.chars)/p.spec.Life], shaders.Gradient(p.spec.Colors, float32(age)/float32(p.spec.Life)))
+	ch := p.chars[age*len(p.chars)/p.spec.Life]
+	if p.fx.glyph != nil {
+		var ok bool
+		if ch, ok = p.fx.glyph(ch, p.spec.X, p.spec.Y); !ok {
+			return gp.XRayPixel
+		}
+	}
+	return gp.NewPixel(ch, shaders.Gradient(p.spec.Colors, float32(age)/float32(p.spec.Life)))
+}
+
+// Pos returns the exact position in the scene.
+func (p *LiveParticle) Pos() (x, y float32) { return p.spec.X, p.spec.Y }
+
+// Push adds to the speed in columns and rows per frame, for example in the wind.
+func (p *LiveParticle) Push(vx, vy float32) {
+	p.spec.VX += vx
+	p.spec.VY += vy
 }
 
 // IsAlive implements [gp.Particle].
-func (p *particle) IsAlive() bool { return p.age < p.spec.Life && p.round == p.fx.round }
+func (p *LiveParticle) IsAlive() bool { return p.age < p.spec.Life && p.round == p.fx.round }
 
 func sin(x float32) float32 { return float32(math.Sin(float64(x))) }
 func cos(x float32) float32 { return float32(math.Cos(float64(x))) }

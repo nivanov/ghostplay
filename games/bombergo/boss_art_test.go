@@ -217,7 +217,7 @@ func TestBossArtStrikesAreBright(t *testing.T) {
 					}
 				}
 			}
-			if l := v.strikeLight(); max(l.r, l.g, l.b) < 0.3 {
+			if l := v.strikeLight(); max(l.R, l.G, l.B) < 0.3 {
 				t.Errorf("world %d, attack %d: light %v is weak", world, a, l)
 			}
 		}

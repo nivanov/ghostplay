@@ -22,6 +22,7 @@ import (
 	"slices"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -201,17 +202,17 @@ func (b *boltView) shape() {
 
 // colors returns the color of the line and of its branches: white, then blue,
 // then violet.
-func (b *boltView) colors() (core, branch skyRGB) {
+func (b *boltView) colors() (core, branch shaders.RGB) {
 	if b.live {
-		return skyWhite, skyBlue.mix(skyViolet, 0.3)
+		return skyWhite, skyBlue.Mix(skyViolet, 0.3)
 	}
 	t := float32(b.age/renewFrames*renewFrames) / glowFrames
 	if t < 0.35 {
-		core = skyWhite.mix(skyBlue, t/0.35)
+		core = skyWhite.Mix(skyBlue, t/0.35)
 	} else {
-		core = skyBlue.mix(skyViolet, (t-0.35)/0.65).scale(1.1 - 0.45*t)
+		core = skyBlue.Mix(skyViolet, (t-0.35)/0.65).Scale(1.1 - 0.45*t)
 	}
-	return core, core.mix(skyViolet, 0.5).scale(0.8)
+	return core, core.Mix(skyViolet, 0.5).Scale(0.8)
 }
 
 func (b *boltView) draw(c *gp.Canvas) {
@@ -228,10 +229,10 @@ func (b *boltView) draw(c *gp.Canvas) {
 	core, branch := b.colors()
 	// In the last part of the afterglow the line falls apart.
 	gone := float32(b.age-glowFrames/2) / (glowFrames / 2)
-	b.ink.draw(c, core.color(), branch.color(), zBolt, func(i int) bool { return skyHash(i, 5) >= gone*0.8 })
+	b.ink.draw(c, core.Color(), branch.Color(), zBolt, func(i int) bool { return skyHash(i, 5) >= gone*0.8 })
 	if b.live { // Where it hits.
 		for _, p := range b.points[1:] {
-			c.DrawPixel(gp.NewPixel('*', skySpark.color()), skyFloor(p.x), skyFloor(p.y), zBolt)
+			c.DrawPixel(gp.NewPixel('*', skySpark.Color()), skyFloor(p.x), skyFloor(p.y), zBolt)
 		}
 	}
 }
@@ -241,11 +242,11 @@ func (b *boltView) lights(l []skyLight) []skyLight {
 	if !b.on() {
 		return l
 	}
-	col := skyBlue.mix(skyWhite, 0.3)
+	col := skyBlue.Mix(skyWhite, 0.3)
 	strength := float32(0.55)
 	if !b.live {
 		t := float32(b.age) / glowFrames
-		col = skyBlue.mix(skyViolet, t)
+		col = skyBlue.Mix(skyViolet, t)
 		strength = 0.5 * (1 - t)
 	}
 	for i := 1; i < len(b.points); i++ {
@@ -399,31 +400,31 @@ func (s *boltScript) draw(c *gp.Canvas) {
 			s.ink.dot(boltDot{d.x + 1, d.y + 1, true})
 		}
 	}
-	shadow := skyViolet.scale(0.45).color()
+	shadow := skyViolet.Scale(0.45).Color()
 	s.ink.draw(c, shadow, shadow, zBolt, nil)
 	s.ink.reset(c.Width())
 	for _, d := range s.dots {
 		s.ink.dot(d)
 	}
-	core := skyWhite.mix(skyBlue, 0.15)
+	core := skyWhite.Mix(skyBlue, 0.15)
 	if s.written() { // A slow wave of light runs over the letters.
-		s.ink.draw(c, core.mix(skyBlue, 0.3).color(), skyViolet.color(), zBolt, nil)
+		s.ink.draw(c, core.Mix(skyBlue, 0.3).Color(), skyViolet.Color(), zBolt, nil)
 		at := float32((s.frame/renewFrames*3)%int(s.w+60)) + s.x - 10
-		s.ink.draw(c, core.color(), core.color(), zBolt, func(i int) bool {
+		s.ink.draw(c, core.Color(), core.Color(), zBolt, func(i int) bool {
 			x := float32(i % s.ink.w)
 			return x > at-4 && x < at+4
 		})
 		return
 	}
-	s.ink.draw(c, core.color(), skyViolet.mix(skyBlue, 0.4).color(), zBolt, nil)
-	c.DrawPixel(gp.NewPixel('*', skySpark.color()), skyFloor(s.tip.x), skyFloor(s.tip.y), zBolt)
+	s.ink.draw(c, core.Color(), skyViolet.Mix(skyBlue, 0.4).Color(), zBolt, nil)
+	c.DrawPixel(gp.NewPixel('*', skySpark.Color()), skyFloor(s.tip.x), skyFloor(s.tip.y), zBolt)
 }
 
 // lights appends the light of the letters.
 func (s *boltScript) lights(l []skyLight) []skyLight {
-	col := skyBlue.mix(skyViolet, 0.5)
+	col := skyBlue.Mix(skyViolet, 0.5)
 	if !s.written() {
-		return append(l, skyLight{s.tip.x, s.tip.y, 20, col.mix(skyWhite, 0.3), 0.5})
+		return append(l, skyLight{s.tip.x, s.tip.y, 20, col.Mix(skyWhite, 0.3), 0.5})
 	}
 	n := max(int(s.w/16), 1)
 	pulse := 0.2 + 0.04*skySin(float32(s.frame)*0.07)

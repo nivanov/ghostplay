@@ -23,6 +23,7 @@ import (
 	"time"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -106,7 +107,7 @@ type playScene struct {
 	pauseDlg *dialogSprite
 	shaders  *gp.OffScreenSprite
 	fadeOut  *gp.FadeOutShader
-	iris     *irisShader
+	iris     *shaders.IrisShader
 
 	phase     phase
 	age       int // Frames since the start of the phase.
@@ -125,7 +126,7 @@ func newPlayScene(g *game, w *world) *playScene {
 		label:    g.round.set.label(g.round.cave),
 		input:    g.keys.next,
 		focus:    newFocusSprite(),
-		iris:     &irisShader{},
+		iris:     newIris(),
 		pauseDlg: newDialog("pause", dialogImage("PAUSE", lampColor,
 			"[P]             Continue",
 			"[Arrows] [WASD] Move",
@@ -146,7 +147,7 @@ func newPlayScene(g *game, w *world) *playScene {
 		EntireFrame: true, Duration: fadeTime, BgPx: bgPx,
 		OnFinish: func(ctx gp.SceneObjectContext) { s.toTitle(ctx) },
 	})
-	s.shaders = gp.NewOffScreenSprite("shaders", []gp.Shader{&caveShader{scene: s}, &waveShader{fx: s.fx}, s.iris, s.fadeOut})
+	s.shaders = gp.NewOffScreenSprite("shaders", []gp.Shader{&caveShader{scene: s}, newWaveShader(s.fx), s.iris, s.fadeOut})
 	s.sprite.covered = 1
 	s.focus.moveTo(s.sprite.playerPos())
 
@@ -189,7 +190,7 @@ func (s *playScene) update(ctx gp.SceneObjectContext) {
 	delta := now.Sub(s.last)
 	s.last = now
 	s.sprite.tick++
-	s.fx.update()
+	s.fx.Update()
 	s.frame = ctx.CameraFrame()
 	s.Camera().SetFocusFrameInsets(focusInsets(s.frame))
 	if ev, ok := ctx.KeyboardEvent(); ok {
@@ -278,7 +279,7 @@ func (s *playScene) advance(ctx gp.SceneObjectContext, delta time.Duration) {
 func (s *playScene) lose() {
 	s.game.round.fail()
 	x, y := s.sprite.playerPos()
-	s.iris.close(float32(x)+cellW/2, float32(y)+cellH/2, closeTime)
+	s.iris.Close(float32(x)+cellW/2, float32(y)+cellH/2, closeTime)
 	s.setPhase(phaseClose)
 }
 

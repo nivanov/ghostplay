@@ -45,11 +45,11 @@ func TestEventsHaveEffects(t *testing.T) {
 		c := newPlayContext(80, 24, s)
 		startCave(t, s, c)
 		s.world.doing = action{dir: dirRight}
-		s.fx.clear()
+		s.fx.Clear()
 		c.added = nil
 		s.showEffects(c, event{kind: kind, cell: s.world.player, n: 1})
 		fx := s.fx
-		hasEffect := len(fx.queue) > 0 || len(fx.flashes) > 0
+		hasEffect := len(fx.Emit(nil)) > 0 || fx.NumFlashes() > 0
 		if want := !silent[kind] && kind != evAmoebaBig && kind != evAmoebaEnclosed; hasEffect != want {
 			t.Errorf("event %d: effect = %t, want %t", kind, hasEffect, want)
 		}
@@ -66,9 +66,9 @@ func TestAmoebaEndHasEffects(t *testing.T) {
 	for i := range s.world.cells {
 		s.world.cells[i] = elAmoeba
 	}
-	s.fx.clear()
+	s.fx.Clear()
 	s.showEffects(c, event{kind: evAmoebaEnclosed})
-	if n := len(s.fx.queue); n < maxPuffs || n > 8*maxPuffs {
+	if n := len(s.fx.Emit(nil)); n < maxPuffs || n > 8*maxPuffs {
 		t.Errorf("%d particles for a cave full of amoeba", n)
 	}
 }
@@ -77,43 +77,10 @@ func TestEffectsOutsideOfFrame(t *testing.T) {
 	s := newTestGame(t, 0, 0, 0).newScene()
 	c := newPlayContext(80, 24, s)
 	startCave(t, s, c)
-	s.fx.clear()
+	s.fx.Clear()
 	s.showEffects(c, event{kind: evExplosion, cell: mapSize - mapW - 2})
-	if len(s.fx.queue) > 0 || s.fx.shake > 0 {
+	if len(s.fx.Emit(nil)) > 0 || s.fx.Waves().IsShaking() {
 		t.Error("an explosion that can't be seen has effects")
-	}
-}
-
-func TestParticles(t *testing.T) {
-	fx := newEffects()
-	fx.wall = func(x, _ int) bool { return x == 5 }
-	ended := 0
-	fx.add(particle{x: 0, y: 0, vx: 1, life: 20, chars: "ab", colors: []gp.Color{white, gp.ColorBlack}, hit: hitEnd,
-		onEnd: func(x, _ float32) { ended = floor(x) }})
-	p := fx.Emit(nil)[0].(*particle)
-	p.Update(nil)
-	if p.X() != 1 || p.Pixel().Char != 'a' || !p.IsAlive() {
-		t.Errorf("after a frame: %+v", p)
-	}
-	for range 5 {
-		p.Update(nil)
-	}
-	if p.IsAlive() || ended != 4 {
-		t.Errorf("the particle should end in front of the wall: ended at %d", ended)
-	}
-
-	fx.add(particle{life: 10, chars: ".", colors: []gp.Color{white}})
-	q := fx.Emit(nil)[0].(*particle)
-	fx.flash(0, 0, 1, rgb{}, 5)
-	fx.wave(0, 0, 1, rgb{}, 0, 5)
-	fx.shake = 3
-	fx.update()
-	if len(fx.flashes) != 1 || len(fx.waves) != 1 || fx.shake != 2 {
-		t.Error("an effect is over after one frame")
-	}
-	fx.clear()
-	if q.IsAlive() || len(fx.flashes)+len(fx.waves)+fx.shake != 0 {
-		t.Error("clear doesn't delete all effects")
 	}
 }
 

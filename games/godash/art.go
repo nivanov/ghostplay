@@ -21,6 +21,7 @@ import (
 	"slices"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -149,17 +150,17 @@ func (k *skin) tileOf(e element, x, y, tick, turn int) tile {
 	solid := func(c gp.Color) func(int, int) (gp.Color, bool) {
 		return func(int, int) (gp.Color, bool) { return c, true }
 	}
-	tick += int(hash(x, y) * 100) // So that not all cells change in the same frame.
+	tick += int(shaders.Hash(x, y) * 100) // So that not all cells change in the same frame.
 	switch {
 	case e == elDirt:
 		for dy := range cellH {
 			for dx := range cellW {
-				n := hash(x*cellW+dx, y*cellH+dy)
+				n := shaders.Hash(x*cellW+dx, y*cellH+dy)
 				fg := k.dirtFg
 				if n < 1.0/6 {
 					fg = k.dirtSpeck
 				}
-				ch := dirtChars[int(hash(y*cellH+dy, x*cellW+dx)*float32(len(dirtChars)))%len(dirtChars)]
+				ch := dirtChars[int(shaders.Hash(y*cellH+dy, x*cellW+dx)*float32(len(dirtChars)))%len(dirtChars)]
 				t[dy][dx] = gp.NewPixelBg(ch, fg, k.dirtBg[dy])
 			}
 		}
@@ -212,9 +213,9 @@ func (k *skin) tileOf(e element, x, y, tick, turn int) tile {
 		for dy := range cellH {
 			for dx := range cellW {
 				fx, fy := float32(x*cellW+dx), float32(y*cellH+dy)
-				n := noise(fx*0.45+float32(tick/lightTicks)*0.02, fy*0.9)
+				n := shaders.Noise(fx*0.45+float32(tick/lightTicks)*0.02, fy*0.9)
 				ch := ' '
-				if spot := hash(x*cellW+dx, (y*cellH+dy)*3+tick/24); spot < 0.22 {
+				if spot := shaders.Hash(x*cellW+dx, (y*cellH+dy)*3+tick/24); spot < 0.22 {
 					ch = amoebaChars[int(spot/0.22*4)%4]
 				}
 				t[dy][dx] = gp.NewPixelBg(ch, k.amoebaFg, gp.MixColors(k.amoeba, k.amoebaFg, 0.45*n))

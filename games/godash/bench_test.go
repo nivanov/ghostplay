@@ -52,7 +52,7 @@ func BenchmarkFrame(b *testing.B) {
 				c.wait(1)
 			}
 			for b.Loop() {
-				if s.fx.tick%30 == 0 { // There are always some particles, waves and flashes.
+				if s.fx.Tick()%30 == 0 { // There are always some particles, waves and flashes.
 					x, y := s.center(s.world.player)
 					s.showExplosion(event{kind: evExplosion, cell: s.world.player}, x, y)
 				}
