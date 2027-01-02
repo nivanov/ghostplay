@@ -21,6 +21,7 @@ import (
 	"math"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -134,7 +135,7 @@ func darken(c *gp.Canvas, area gp.Rect, strength float32) {
 		dy := float32(max(area.Y-y, y-area.YMax(), 0)) / (edgeH + 1)
 		if f := strength * max(1-sqrt(dx*dx+dy*dy), 0); f > 0 {
 			zpx := c.ZPixel(x, y)
-			c.DrawPixel(shadedPixel(zpx.Px, toRGB(zpx.Px.Fg).scale(1-f), bgOf(zpx.Px).scale(1-f)), x, y, clubZ)
+			c.DrawPixel(shaders.Shade(zpx.Px, shaders.ToRGB(zpx.Px.Fg).Scale(1-f), shaders.BgOf(zpx.Px).Scale(1-f)), x, y, clubZ)
 		}
 	}
 }
@@ -147,7 +148,7 @@ func (cl *club) lampX(i int) float32 {
 // drawWall draws the wall and the beams of the spotlights in front of it.
 func (cl *club) drawWall(c *gp.Canvas) {
 	for y := range cl.floorY {
-		wall := toRGB(gradient(wallColors, float32(y)/float32(cl.floorY)))
+		wall := shaders.ToRGB(shaders.Gradient(wallColors, float32(y)/float32(cl.floorY)))
 		part := float32(y) / float32(cl.feetY)
 		width := 1 + 6*part // To each side.
 		for x := range cl.w {
@@ -159,10 +160,10 @@ func (cl *club) drawWall(c *gp.Canvas) {
 				mid := cl.lampX(i)*(1-part) + (float32(cl.dancerX(i))+0.5)*part
 				d := (float32(x) + 0.5 - mid) / width
 				if light := 1 - d*d; light > 0 {
-					bg = bg.add(toRGB(dancerColors[i]).scale(light * spot * (0.42 - 0.24*part)))
+					bg = bg.Add(shaders.ToRGB(dancerColors[i]).Scale(light * spot * (0.42 - 0.24*part)))
 				}
 			}
-			bgColor := bg.color()
+			bgColor := bg.Color()
 			c.DrawPixel(gp.NewPixelBg(' ', bgColor, bgColor), x, y, clubZ)
 		}
 	}
@@ -188,15 +189,15 @@ func (cl *club) drawBars(c *gp.Canvas) {
 			y := cl.floorY - 1 - dy
 			fill := min(height-float32(dy), 1)
 			zpx := c.ZPixel(x, y)
-			bg := bgOf(zpx.Px)
-			bar := bg.mix(toRGB(gradient(barColors, float32(dy)/maxH)), strength).color()
+			bg := shaders.BgOf(zpx.Px)
+			bar := bg.Mix(shaders.ToRGB(shaders.Gradient(barColors, float32(dy)/maxH)), strength).Color()
 			switch step := int(fill*8 + 0.5); {
 			case step >= 8:
 				c.DrawPixel(gp.NewPixelBg(' ', bar, bar), x, y, clubZ)
 			case step > 0:
-				c.DrawPixel(gp.NewPixelBg([]rune(" ▁▂▃▄▅▆▇")[step], bar, bg.color()), x, y, clubZ)
+				c.DrawPixel(gp.NewPixelBg([]rune(" ▁▂▃▄▅▆▇")[step], bar, bg.Color()), x, y, clubZ)
 			case dy == floor(cl.peaks[i]*maxH) && dy > 0:
-				c.DrawPixel(gp.NewPixelBg('▁', bar, bg.color()), x, y, clubZ)
+				c.DrawPixel(gp.NewPixelBg('▁', bar, bg.Color()), x, y, clubZ)
 			}
 		}
 	}
@@ -205,14 +206,14 @@ func (cl *club) drawBars(c *gp.Canvas) {
 // drawFloor draws the tiles, which have other colors on each beat.
 func (cl *club) drawFloor(c *gp.Canvas) {
 	pulse := float32(int(cl.pulse()*7)) / 7
-	dark := toRGB(wallColors[1])
+	dark := shaders.ToRGB(wallColors[1])
 	for y := cl.floorY; y < cl.h; y++ {
 		scale := float32(y-cl.floorY) + 0.5 + horizon // Close tiles are larger.
 		row := 46 / scale
 		for x := range cl.w {
 			col := (float32(x) + 0.5 - float32(cl.w)/2) / (scale * tileW)
 			ix, iy := floor(col+0.5), floor(row)
-			color := toRGB(tileColors[int(hash(ix+cl.beats*3, iy-cl.beats*5)*4.99)])
+			color := shaders.ToRGB(tileColors[int(shaders.Hash(ix+cl.beats*3, iy-cl.beats*5)*4.99)])
 			light := 0.13 + 0.1*cl.energy
 			if (ix+iy+cl.beats)%2 == 0 {
 				light += (0.12 + 0.3*cl.energy) * (0.35 + 0.65*pulse)
@@ -221,7 +222,7 @@ func (cl *club) drawFloor(c *gp.Canvas) {
 				light *= 0.35
 			}
 			light *= 1 - 0.25*(row-float32(iy)) // Tiles shine a bit more in front.
-			bg := dark.mix(color, light).color()
+			bg := dark.Mix(color, light).Color()
 			c.DrawPixel(gp.NewPixelBg(' ', bg, bg), x, y, clubZ)
 		}
 	}
@@ -245,8 +246,8 @@ func (cl *club) drawSpecks(c *gp.Canvas) {
 			for dx, f := range []float32{1 - part, 1, part} { // Two columns wide, and it moves smoothly.
 				if px := left + dx; px >= 0 && px < cl.w && y < cl.h {
 					zpx := c.ZPixel(px, y)
-					light := rgb{0.85, 0.9, 1}.scale(f * min(front*2, 1) * (0.1 + 0.14*cl.energy))
-					c.DrawPixel(shadedPixel(zpx.Px, toRGB(zpx.Px.Fg).add(light), bgOf(zpx.Px).add(light)), px, y, clubZ)
+					light := shaders.RGB{R: 0.85, G: 0.9, B: 1}.Scale(f * min(front*2, 1) * (0.1 + 0.14*cl.energy))
+					c.DrawPixel(shaders.Shade(zpx.Px, shaders.ToRGB(zpx.Px.Fg).Add(light), shaders.BgOf(zpx.Px).Add(light)), px, y, clubZ)
 				}
 			}
 		}
@@ -257,12 +258,12 @@ func (cl *club) drawSpecks(c *gp.Canvas) {
 func (cl *club) drawTruss(c *gp.Canvas) {
 	metal := hex(0x2c2c44)
 	for x := range cl.w {
-		c.DrawPixel(gp.NewPixelBg('▀', metal, bgOf(c.ZPixel(x, 0).Px).color()), x, 0, clubZ)
+		c.DrawPixel(gp.NewPixelBg('▀', metal, shaders.BgOf(c.ZPixel(x, 0).Px).Color()), x, 0, clubZ)
 	}
 	for i, spot := range cl.spots {
 		x := floor(cl.lampX(i))
 		for dx := -1; dx <= 1; dx++ {
-			light := mix(metal, mix(dancerColors[i], white, 0.5), 0.15+0.85*spot)
+			light := shaders.Mix(metal, shaders.Mix(dancerColors[i], white, 0.5), 0.15+0.85*spot)
 			c.DrawPixel(gp.NewPixelBg('▀', hex(0x50506c), light), x+dx, 0, clubZ)
 		}
 	}
@@ -276,7 +277,7 @@ func (cl *club) drawBall(c *gp.Canvas) {
 	for y := range floor(cl.ballY - r) {
 		c.DrawPixel(gp.NewPixel('|', hex(0x707090)), cl.w/2, y, clubZ)
 	}
-	dot := func(x, y int, behind rgb) rgb { // y is in half rows.
+	dot := func(x, y int, behind shaders.RGB) shaders.RGB { // y is in half rows.
 		dx, dy := (float32(x)+0.5-mid)/2, (float32(y)+0.5)/2-cl.ballY
 		d := (dx*dx + dy*dy) / (r * r)
 		if d > 1 {
@@ -286,25 +287,25 @@ func (cl *club) drawBall(c *gp.Canvas) {
 		lon := float32(math.Asin(float64(min(max(dx/(r*cos(lat)), -1), 1)))) + turn
 		facets := 2 + r*1.6
 		ix, iy := floor(lon*facets), floor(lat*facets)
-		glint := hash(ix, iy)
-		shade := rgb{0.5, 0.54, 0.68}.scale(0.45 + 0.75*glint)
-		if hash(ix, iy+int(cl.wallTick())/6) > 0.88 {
-			shade = rgb{1, 1, 1}
+		glint := shaders.Hash(ix, iy)
+		shade := shaders.RGB{R: 0.5, G: 0.54, B: 0.68}.Scale(0.45 + 0.75*glint)
+		if shaders.Hash(ix, iy+int(cl.wallTick())/6) > 0.88 {
+			shade = shaders.RGB{R: 1, G: 1, B: 1}
 		} else if glint > 0.6 { // It mirrors the spotlights.
 			i := (ix%numDancers + numDancers) % numDancers
-			shade = shade.mix(toRGB(dancerColors[i]), 0.6*cl.spots[i])
+			shade = shade.Mix(shaders.ToRGB(dancerColors[i]), 0.6*cl.spots[i])
 		}
-		return shade.scale(1.15 - 0.6*d + 0.2*(-dy/r))
+		return shade.Scale(1.15 - 0.6*d + 0.2*(-dy/r))
 	}
 	for y := floor(cl.ballY - r); y <= floor(cl.ballY+r); y++ {
 		for x := floor(mid - 2*r); x <= floor(mid+2*r); x++ {
 			if y < 0 {
 				continue
 			}
-			behind := bgOf(c.ZPixel(x, y).Px)
+			behind := shaders.BgOf(c.ZPixel(x, y).Px)
 			top, bottom := dot(x, 2*y, behind), dot(x, 2*y+1, behind)
 			if top != behind || bottom != behind {
-				c.DrawPixel(gp.NewPixelBg('▀', top.color(), bottom.color()), x, y, clubZ)
+				c.DrawPixel(gp.NewPixelBg('▀', top.Color(), bottom.Color()), x, y, clubZ)
 			}
 		}
 	}
@@ -319,9 +320,9 @@ func (cl *club) drawReflections(c *gp.Canvas) {
 				if px.Tag != dancerTag || y >= cl.h {
 					continue
 				}
-				bg := bgOf(c.ZPixel(x, y).Px)
-				fg := bg.mix(toRGB(px.Fg), 0.5-0.13*float32(dy))
-				c.DrawPixel(gp.NewPixelBg(mirrored(px.Char), fg.color(), bg.color()), x, y, clubZ)
+				bg := shaders.BgOf(c.ZPixel(x, y).Px)
+				fg := bg.Mix(shaders.ToRGB(px.Fg), 0.5-0.13*float32(dy))
+				c.DrawPixel(gp.NewPixelBg(mirrored(px.Char), fg.Color(), bg.Color()), x, y, clubZ)
 			}
 		}
 	}
@@ -346,11 +347,11 @@ func mirrored(ch rune) rune {
 }
 
 // addLights adds the light around the dancers.
-func (cl *club) addLights(m *lightMap) {
+func (cl *club) addLights(m *shaders.LightMap) {
 	for i, spot := range cl.spots {
 		if spot > 0 {
-			light := toRGB(dancerColors[i]).scale(spot * (0.45 + 0.35*cl.pulse()))
-			m.add(float32(cl.dancerX(i))+0.5, float32(cl.feetY)+0.5, 10, light)
+			light := shaders.ToRGB(dancerColors[i]).Scale(spot * (0.45 + 0.35*cl.pulse()))
+			m.Add(float32(cl.dancerX(i))+0.5, float32(cl.feetY)+0.5, 10, light)
 		}
 	}
 }

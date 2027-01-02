@@ -19,6 +19,7 @@ package main
 
 import (
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -76,7 +77,7 @@ func (w *world) reset() { w.time, w.timeEnd, w.day = 0, 0, daytimeAt(0) }
 
 // skyColor returns the color of the sky without clouds.
 func (w *world) skyColor(y, h int) gp.Color {
-	return gradient([]gp.Color{w.day.top, w.day.middle, w.day.low}, float32(y)/float32(h-groundH))
+	return shaders.Gradient([]gp.Color{w.day.top, w.day.middle, w.day.low}, float32(y)/float32(h-groundH))
 }
 
 // draw draws the sky and the city that is far away.
@@ -85,38 +86,38 @@ func (w *world) draw(c *gp.Canvas) {
 	discX, discY := float32(width)*0.78, w.day.discY*float32(h-groundH)
 	clouds, far := w.scroll/cloudSpeed+w.tick/40, w.scroll/farSpeed
 	for y := range h - groundH {
-		sky := toRGB(w.skyColor(y, h))
+		sky := shaders.ToRGB(w.skyColor(y, h))
 		belt := 1 - max(float32(y)/float32(h)-0.25, 0.25-float32(y)/float32(h))*4.5 // Where clouds are.
 		for x := range width {
 			bg, ch, fg := sky, ' ', white
 			dx, dy := (float32(x)+0.5-discX)/2, float32(y)+0.5-discY
 			if glow := 1 - sqrt(dx*dx+dy*dy)/(discRadius*3.2); glow > 0 { // Around the sun or the moon.
-				bg = bg.mix(toRGB(w.day.disc), 0.38*glow*glow)
+				bg = bg.Mix(shaders.ToRGB(w.day.disc), 0.38*glow*glow)
 			}
-			if star := hash(x, y); star < 0.014 && y < h*2/3 && w.day.night > 0 {
+			if star := shaders.Hash(x, y); star < 0.014 && y < h*2/3 && w.day.night > 0 {
 				ch = []rune("..+*")[int(star*3000)%4]
 				twinkle := 0.55 + 0.45*sin(float32(w.tick/4)*0.3+star*9000)
-				fg = bg.mix(rgb{1, 1, 0.92}, 0.8*twinkle*w.day.night).color()
+				fg = bg.Mix(shaders.RGB{R: 1, G: 1, B: 0.92}, 0.8*twinkle*w.day.night).Color()
 			}
 			hasDisc := false
 			if top, bottom := w.discAt(dx, dy-0.25), w.discAt(dx, dy+0.25); top > 0 || bottom > 0 {
 				ch, hasDisc = '▀', true
-				disc := toRGB(w.day.disc)
-				fg, bg = bg.mix(disc, top).color(), bg.mix(disc, bottom)
+				disc := shaders.ToRGB(w.day.disc)
+				fg, bg = bg.Mix(disc, top).Color(), bg.Mix(disc, bottom)
 			}
 			if belt > 0 {
 				cx, cy := float32(x+clouds), float32(y)
-				v := 0.65*noise(cx*0.045, cy*0.22) + 0.35*noise(cx*0.12+40, cy*0.5)
+				v := 0.65*shaders.Noise(cx*0.045, cy*0.22) + 0.35*shaders.Noise(cx*0.12+40, cy*0.5)
 				if part := min((v*belt-0.44)*3.4, 0.62); part > 0 {
-					bg = bg.mix(toRGB(w.day.cloud), part)
+					bg = bg.Mix(shaders.ToRGB(w.day.cloud), part)
 					if hasDisc {
-						fg = mix(fg, w.day.cloud, part)
+						fg = shaders.Mix(fg, w.day.cloud, part)
 					} else {
 						ch = ' '
 					}
 				}
 			}
-			c.DrawPixel(gp.NewPixelBg(ch, fg, bg.color()), x, y, skyZ)
+			c.DrawPixel(gp.NewPixelBg(ch, fg, bg.Color()), x, y, skyZ)
 		}
 	}
 	w.drawFarCity(c, far)
@@ -139,27 +140,27 @@ func (w *world) discAt(x, y float32) float32 {
 
 func (w *world) drawFarCity(c *gp.Canvas, far int) {
 	h := c.Height()
-	wall := mix(w.skyColor(h-groundH-4, h), w.day.top, 0.42)
-	window := mix(wall, lampColor, 0.45*w.day.night)
+	wall := shaders.Mix(w.skyColor(h-groundH-4, h), w.day.top, 0.42)
+	window := shaders.Mix(wall, lampColor, 0.45*w.day.night)
 	for x := range c.Width() {
 		i := (x + far) / farW
-		height := 7 + int(hash(i, 77)*11)
+		height := 7 + int(shaders.Hash(i, 77)*11)
 		if h < 50 {
 			height = height * 4 / 5
 		}
 		pos := (x + far) % farW
-		if pos == farW-1 && hash(i, 78) < 0.5 { // A gap between two towers.
+		if pos == farW-1 && shaders.Hash(i, 78) < 0.5 { // A gap between two towers.
 			height = height / 2
 		}
 		y0 := h - groundH - height
 		for y := y0; y < h-groundH; y++ {
 			px := gp.NewPixelBg(' ', window, wall)
-			if y > y0 && pos%2 == 1 && y%2 == 0 && hash(x+far, y) < 0.35 {
+			if y > y0 && pos%2 == 1 && y%2 == 0 && shaders.Hash(x+far, y) < 0.35 {
 				px.Char = '.'
 			}
 			c.DrawPixel(px, x, y, skyZ)
 		}
-		if pos == farW/2 && hash(i, 79) < 0.3 { // An antenna.
+		if pos == farW/2 && shaders.Hash(i, 79) < 0.3 { // An antenna.
 			c.DrawPixel(gp.NewPixel('|', wall), x, y0-1, skyZ)
 		}
 	}
@@ -168,7 +169,7 @@ func (w *world) drawFarCity(c *gp.Canvas, far int) {
 // drawGround draws the grass and the soil below it. They move as fast as the pipes that stand on them.
 func (w *world) drawGround(c *gp.Canvas) {
 	y0 := c.Height() - groundH
-	shade := func(rgb int) gp.Color { return mix(hex(rgb), w.day.light, 0.3) }
+	shade := func(rgb int) gp.Color { return shaders.Mix(hex(rgb), w.day.light, 0.3) }
 	grass, blades := shade(0x6cc644), shade(0x3f9a38)
 	soil := [2]gp.Color{shade(0x8a5a34), shade(0x744a2c)}
 	stone := shade(0xb08a5c)
@@ -176,18 +177,18 @@ func (w *world) drawGround(c *gp.Canvas) {
 		pos := x + w.scroll
 		top := grass
 		if pos/4%2 == 0 {
-			top = mix(grass, white, 0.14)
+			top = shaders.Mix(grass, white, 0.14)
 		}
 		under := soil[0]
-		if hash(pos, 5) < 0.5 { // Some grass hangs over the edge.
+		if shaders.Hash(pos, 5) < 0.5 { // Some grass hangs over the edge.
 			under = blades
 		}
 		c.DrawPixel(gp.NewPixelBg('▀', top, under), x, y0, groundZ)
 		for dy := 1; dy < groundH; dy++ {
-			bg := mix(soil[dy-1], gp.ColorBlack, 0.25*noise(float32(pos)*0.2, float32(dy)*3))
+			bg := shaders.Mix(soil[dy-1], gp.ColorBlack, 0.25*shaders.Noise(float32(pos)*0.2, float32(dy)*3))
 			px := gp.NewPixelBg(' ', stone, bg)
-			if hash(pos, dy) < 0.12 {
-				px.Char = []rune("o.,")[int(hash(pos, dy+9)*3)%3]
+			if shaders.Hash(pos, dy) < 0.12 {
+				px.Char = []rune("o.,")[int(shaders.Hash(pos, dy+9)*3)%3]
 			}
 			c.DrawPixel(px, x, y0+dy, groundZ)
 		}
@@ -196,15 +197,15 @@ func (w *world) drawGround(c *gp.Canvas) {
 
 // drawPipes draws a pair of pipes. Their ends are at the rows top and bottom, with the gap between them.
 func (w *world) drawPipes(c *gp.Canvas, x, top, bottom int, color gp.Color) {
-	color = mix(color, w.day.light, 0.18)
+	color = shaders.Mix(color, w.day.light, 0.18)
 	part := func(x, y, width int, color gp.Color) {
 		// Two colors for each character, so that the pipe looks round.
 		shade := func(i int) gp.Color {
 			pos := (float32(i) + 0.5) / float32(2*width)
 			if pos < 0.3 {
-				return mix(color, white, 0.5-1.6*max(pos-0.18, 0.18-pos))
+				return shaders.Mix(color, white, 0.5-1.6*max(pos-0.18, 0.18-pos))
 			}
-			return mix(color, blueBlack, (pos-0.3)*0.85)
+			return shaders.Mix(color, blueBlack, (pos-0.3)*0.85)
 		}
 		for i := range width {
 			c.DrawPixel(gp.NewPixelBg('▌', shade(2*i), shade(2*i+1)), x+i, y, pipeZ)
@@ -214,9 +215,9 @@ func (w *world) drawPipes(c *gp.Canvas, x, top, bottom int, color gp.Color) {
 	for y := range c.Height() - groundH {
 		switch {
 		case y > top-lipH && y <= top, y >= bottom && y < bottom+lipH:
-			part(x-1, y, bodyW+2, mix(color, white, 0.12))
+			part(x-1, y, bodyW+2, shaders.Mix(color, white, 0.12))
 		case y == top-lipH, y == bottom+lipH: // The shadow of the end.
-			part(x, y, bodyW, mix(color, blueBlack, 0.4))
+			part(x, y, bodyW, shaders.Mix(color, blueBlack, 0.4))
 		case y < top || y > bottom:
 			part(x, y, bodyW, color)
 		}
@@ -226,22 +227,22 @@ func (w *world) drawPipes(c *gp.Canvas, x, top, bottom int, color gp.Color) {
 // drawBuilding draws a building. seed decides which windows are lit.
 func (w *world) drawBuilding(c *gp.Canvas, x, width, height int, color gp.Color, seed int) {
 	y0 := c.Height() - height
-	color = mix(mix(color, blueBlack, 0.25), w.day.light, 0.35)
-	roof := mix(color, white, 0.25)
+	color = shaders.Mix(shaders.Mix(color, blueBlack, 0.25), w.day.light, 0.35)
+	roof := shaders.Mix(color, white, 0.25)
 	for y := y0; y < c.Height()-groundH; y++ {
 		for dx := range width + 1 {
 			part := float32(dx) / float32(width)
-			bg := mix(mix(color, white, 0.07), mix(color, blueBlack, 0.3), part)
+			bg := shaders.Mix(shaders.Mix(color, white, 0.07), shaders.Mix(color, blueBlack, 0.3), part)
 			px := gp.NewPixelBg(' ', roof, bg)
 			dy := y - y0
 			switch {
 			case dy == 0:
 				px.Char = '▀'
 			case dx > 0 && dx < width && dx%2 == 0 && dy%2 == 0:
-				fg := mix(bg, blueBlack, 0.35)
+				fg := shaders.Mix(bg, blueBlack, 0.35)
 				// Now and then somebody turns the light on or off.
-				if hash(seed+dx*31+dy*7, (w.tick+dx*dy*40)/400) < 0.2+0.45*w.day.night {
-					fg = mix(bg, mix(lampColor, white, 0.3*hash(seed+dx, dy)), 0.35+0.6*w.day.night)
+				if shaders.Hash(seed+dx*31+dy*7, (w.tick+dx*dy*40)/400) < 0.2+0.45*w.day.night {
+					fg = shaders.Mix(bg, shaders.Mix(lampColor, white, 0.3*shaders.Hash(seed+dx, dy)), 0.35+0.6*w.day.night)
 				}
 				px = gp.NewPixelBg('▄', fg, bg).WithTag(windowTag)
 			}

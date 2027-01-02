@@ -25,6 +25,7 @@ import (
 
 	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
+	"github.com/nivanov/ghostplay/prefabs/particles"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -117,7 +118,7 @@ type gameScene struct {
 
 	// The rest is only there to be looked at.
 	world    *world
-	fx       *effects
+	fx       *particles.Effects
 	digits   *gp.Image
 	pop      int // Frames for which the score still shines.
 	best     int // Highest score since the start of the program.
@@ -133,7 +134,7 @@ func newGameScene(snd *audio) *gameScene {
 		pipeGapHeight: 15,
 		closestPipeX:  noPipeX,
 		world:         newWorld(),
-		fx:            newEffects(),
+		fx:            particles.NewEffects(),
 		digits:        scoreImage(0),
 	}
 	s.fadeIn = shaders.NewSlideInShader(shaders.SlideCentrifugal, gp.DurationShaderOptions{
@@ -159,12 +160,10 @@ func newGameScene(snd *audio) *gameScene {
 			s.world.drawGround(ctx.Canvas())
 		}, nil),
 		// The shaders are applied to the entire screen.
-		gp.NewOffScreenSprite("", []gp.Shader{
-			&lightShader{fx: s.fx, ambient: rgb{1, 1, 1}}, &waveShader{fx: s.fx}, newBorder(), s.fadeIn,
-		}),
+		gp.NewOffScreenSprite("", append(lookShaders(s.fx), newBorder(), s.fadeIn)),
 		s.bird,
 		gp.NewUpdateSprite(s.animate),
-		s.fx.newSprite(),
+		s.fx.NewSprite("particles"),
 		gp.NewCanvasSprite("score", s.drawScore, nil),
 		s.lostSpr,
 	}
@@ -245,7 +244,7 @@ func (s *gameScene) restart(ctx gp.SceneObjectContext) {
 	s.score = 0
 	s.digits = scoreImage(0)
 	s.roundAge = 0
-	s.fx.clear()
+	s.fx.Clear()
 	s.world.reset()
 
 	s.lostSpr.SetVisible(false)
@@ -264,7 +263,7 @@ func (s *gameScene) restart(ctx gp.SceneObjectContext) {
 
 // animate moves everything that is only there to be looked at.
 func (s *gameScene) animate(ctx gp.SceneObjectContext) {
-	s.fx.update()
+	s.fx.Update()
 	s.world.update(!s.dead)
 	s.pop = max(s.pop-1, 0)
 	s.bird.flapAge++
@@ -286,11 +285,11 @@ func (s *gameScene) drawScore(ctx gp.SceneObjectContext) {
 		if px.IsXRay() || px.Char == ' ' {
 			continue
 		}
-		fg := gradient(logoColors, float32(y)/float32(s.digits.Height()-1))
+		fg := shaders.Gradient(logoColors, float32(y)/float32(s.digits.Height()-1))
 		if px.Char != '█' {
-			fg = mix(fg, blueBlack, 0.6)
+			fg = shaders.Mix(fg, blueBlack, 0.6)
 		}
-		c.DrawPixel(px.WithFg(mix(fg, white, pop)), x0+x, 1+y, hudZ)
+		c.DrawPixel(px.WithFg(shaders.Mix(fg, white, pop)), x0+x, 1+y, hudZ)
 	}
 	if !s.dead && s.roundAge < hintTime {
 		drawCentered(c, "[Space]  Flap", c.Height()/2, min(float32(hintTime-s.roundAge)/15, 1))

@@ -19,6 +19,8 @@ package main
 
 import (
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/particles"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -77,7 +79,7 @@ func drawBird(c *gp.Canvas, x, y, wing, tilt int, isDead bool, flash float32) {
 			key = birdDots[dy][dx]
 		}
 		color, ok := birdPalette[key]
-		return mix(color, white, flash), ok
+		return shaders.Mix(color, white, flash), ok
 	}
 	for dy := range birdH {
 		for dx := range birdW {
@@ -114,44 +116,44 @@ func wingAt(age int) int {
 }
 
 // flapEffects are the feathers that a bird at x, y loses when it flaps.
-func flapEffects(fx *effects, x, y int) {
+func flapEffects(fx *particles.Effects, x, y int) {
 	for range 2 {
-		fx.add(particle{
-			x: float32(x) + random(0, 2), y: float32(y) + 2, vx: random(-0.9, -0.4), vy: random(0, 0.25), gravity: 0.006,
-			drag: 0.05, sway: 0.15, life: int(random(14, 24)), chars: "~-,.", colors: featherColors, z: fxZ,
+		fx.Add(particles.Particle{
+			X: float32(x) + gp.RandFloat(0, 2), Y: float32(y) + 2, VX: gp.RandFloat(-0.9, -0.4), VY: gp.RandFloat(0, 0.25),
+			Gravity: 0.006, Drag: 0.05, Sway: 0.15, Life: int(gp.RandFloat(14, 24)), Chars: "~-,.", Colors: featherColors, Z: fxZ,
 		})
 	}
 }
 
 // crashEffects shows that a bird at x, y has crashed.
-func crashEffects(fx *effects, x, y float32) {
-	fx.shake = 12
-	fx.flash(x, y, 60, rgb{1, 0.75, 0.5}, 14)
-	fx.wave(x, y, 60, rgb{0.9, 0.5, 0.3}, 2.5, 18)
-	fx.burst(18, 0.5, particle{
-		x: x, y: y, gravity: 0.02, drag: 0.04, life: 20, chars: "*+*+.", colors: fireColors, z: fxZ,
+func crashEffects(fx *particles.Effects, x, y float32) {
+	fx.Shake(12)
+	fx.Flash(x, y, 60, shaders.RGB{R: 1, G: 0.75, B: 0.5}, 14)
+	fx.Wave(x, y, 60, shaders.RGB{R: 0.9, G: 0.5, B: 0.3}, 2.5, 18)
+	fx.Burst(18, 0.5, particles.Particle{
+		X: x, Y: y, Gravity: 0.02, Drag: 0.04, Life: 20, Chars: "*+*+.", Colors: fireColors, Z: fxZ,
 	})
-	fx.burst(22, 0.45, particle{
-		x: x, y: y, gravity: 0.008, drag: 0.08, sway: 0.25, life: 60, chars: "~-~,", colors: featherColors, z: fxZ,
+	fx.Burst(22, 0.45, particles.Particle{
+		X: x, Y: y, Gravity: 0.008, Drag: 0.08, Sway: 0.25, Life: 60, Chars: "~-~,", Colors: featherColors, Z: fxZ,
 	})
 }
 
 // dustEffects shows that something has fallen to the ground at x, y.
-func dustEffects(fx *effects, x, y float32) {
-	fx.shake = max(fx.shake, 4)
-	fx.burst(24, 0.35, particle{
-		x: x, y: y, vy: -0.2, gravity: 0.02, drag: 0.05, life: 24, chars: "@oo*..", colors: dustColors, z: fxZ,
+func dustEffects(fx *particles.Effects, x, y float32) {
+	fx.Shake(4)
+	fx.Burst(24, 0.35, particles.Particle{
+		X: x, Y: y, VY: -0.2, Gravity: 0.02, Drag: 0.05, Life: 24, Chars: "@oo*..", Colors: dustColors, Z: fxZ,
 	})
 }
 
 // passEffects shows that the bird is through a gap. Sparks fly from both ends of the pipes.
-func passEffects(fx *effects, x, top, bottom int, color gp.Color) {
-	colors := []gp.Color{white, lampColor, color, mix(color, blueBlack, 0.6)}
+func passEffects(fx *particles.Effects, x, top, bottom int, color gp.Color) {
+	colors := []gp.Color{white, lampColor, color, shaders.Mix(color, blueBlack, 0.6)}
 	for i, y := range []int{top + 1, bottom} {
-		fx.flash(float32(x)+2, float32(y), 24, toRGB(lampColor).scale(0.35), 12)
-		fx.burst(16, 0.35, particle{
-			x: float32(x) + 2, y: float32(y), vx: -0.5, vy: 0.2 * float32(1-2*i), gravity: 0.01, drag: 0.04, life: 26,
-			chars: "*+*+.", colors: colors, z: fxZ,
+		fx.Flash(float32(x)+2, float32(y), 24, shaders.ToRGB(lampColor).Scale(0.35), 12)
+		fx.Burst(16, 0.35, particles.Particle{
+			X: float32(x) + 2, Y: float32(y), VX: -0.5, VY: 0.2 * float32(1-2*i), Gravity: 0.01, Drag: 0.04, Life: 26,
+			Chars: "*+*+.", Colors: colors, Z: fxZ,
 		})
 	}
 }

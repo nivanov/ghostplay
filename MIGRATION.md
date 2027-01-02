@@ -1116,7 +1116,7 @@ Added on 2027-01-01 for games that need held keys, such as shooters and platform
 
 ### New looks of Snake, Pong, Bird and Macarena
 
-- On 2027-01-01 the user decided that these games should look as good as the large ones. Rules, keys, speeds, collisions and the size of the fields are still the ones of Scala. Everything that is only there to be looked at is new, and has no Scala file: `colors.go`, `light.go`, `effects.go`, `dialog.go` and the drawing in `garden.go`, `demo.go`, `court.go`, `world.go` and `art.go`.
+- On 2027-01-01 the user decided that these games should look as good as the large ones. Rules, keys, speeds, collisions and the size of the fields are still the ones of Scala. Everything that is only there to be looked at is new, and has no Scala file: `colors.go`, `look.go`, `dialog.go` and the drawing in `garden.go`, `demo.go`, `court.go`, `world.go` and `art.go`.
 - The title screens are drawn by code, with a demo that plays by itself. `snake_logo.xp`, `pong_logo.xp` and `bird_logo.xp` are deleted, because nothing uses them.
 - The confetti, the falling stars, the sparkling windows and the shaders for the ball, the paddles and the eyes of the snake are replaced by particles, lights and waves.
 - The dialog at the end of a round appears after the effects, up to 2 seconds later. In Snake and Pong, Space already works before.
@@ -1126,7 +1126,8 @@ Added on 2027-01-01 for games that need held keys, such as shooters and platform
 ### Prefabs without a Scala file
 
 - `RGB`, `Hash`, `Noise`, `LightMap`, `LightShader`, `Waves`, `WaveShader` and `IrisShader` in `prefabs/shaders`, and `Particle` and `Effects` in `prefabs/particles`, come from the Go games, which all had copies of this code.
-- Snake and Pong use them. The other games still have their own copies.
+- Snake, Pong, Bird and Macarena use them, and connect them in `look.go`. The other games still have their own copies.
+- With white ambient light and no added lights, `LightShader` leaves the picture as it is. Bird depends on this, because its only lights are flashes.
 - The shaders must not import `prefabs/particles`, because `Effects` uses `shaders`.
 
 ### CPSnakeGame, CPSnakeTitleScene, CPSnakePlayScene

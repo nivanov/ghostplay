@@ -119,6 +119,34 @@ func TestLightShader(t *testing.T) {
 	}
 }
 
+// Without added light, white ambient light must not even round the colors.
+func TestLightShaderWhite(t *testing.T) {
+	ctx := newLitContext()
+	px := gp.NewPixelBg('x', gp.NewColor(201, 202, 203), gp.NewColor(101, 102, 103))
+	ctx.canvas.DrawPixel(px, 6, 6, 1)
+	var light RGB
+	opts := LightOptions{Ambient: RGB{1, 1, 1}, Lights: func(m *LightMap) { m.AddAt(3, 3, light) }, Every: 1}
+	sh := NewLightShader(opts)
+	old := ctx.canvas.ZPixel(6, 6)
+	if sh.Render(ctx, gp.Rect{}, false); ctx.canvas.ZPixel(6, 6) != old {
+		t.Errorf("without lights: got %v, want %v", ctx.canvas.ZPixel(6, 6), old)
+	}
+	light = RGB{R: 0.5}
+	dark := ctx.canvas.ZPixel(3, 3)
+	if sh.Render(ctx, gp.Rect{}, false); ctx.canvas.ZPixel(3, 3) == dark {
+		t.Error("the added light is not visible")
+	}
+	light = RGB{}
+	ctx.canvas.DrawPixel(px, 6, 6, 1)
+	if sh.Render(ctx, gp.Rect{}, false); ctx.canvas.ZPixel(6, 6) != old {
+		t.Error("the colors still change after the light is gone")
+	}
+	opts.MaxLight = 0.5
+	if NewLightShader(opts).Render(ctx, gp.Rect{}, false); ctx.canvas.ZPixel(6, 6) == old {
+		t.Error("MaxLight is ignored without lights")
+	}
+}
+
 func TestLightShaderEvery(t *testing.T) {
 	calls := 0
 	sh := NewLightShader(LightOptions{Lights: func(*LightMap) { calls++ }, Every: 3})

@@ -23,6 +23,7 @@ import (
 
 	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/images/ani"
+	"github.com/nivanov/ghostplay/prefabs/particles"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -64,14 +65,14 @@ type danceScene struct {
 	isDancing [numDancers]bool
 	club      *club
 	title     *title
-	fx        *effects
+	fx        *particles.Effects
 }
 
 // newDanceScene returns the dance floor.
 func newDanceScene(music *gp.Sound) (*danceScene, error) {
 	s := &danceScene{
 		music: music, soundOn: true, spectrum: newSpectrum(music),
-		club: &club{}, title: newTitle(), fx: newEffects(),
+		club: &club{}, title: newTitle(), fx: particles.NewEffects(),
 	}
 	s.objs = []gp.SceneObject{
 		gp.NewUpdateSprite(s.update),
@@ -96,7 +97,6 @@ func newDanceScene(music *gp.Sound) (*danceScene, error) {
 		s.dancers = append(s.dancers, dancer)
 		s.objs = append(s.objs, dancer)
 	}
-	light := &lightShader{fx: s.fx, ambient: rgb{1, 1, 1}, lamps: s.club.addLights}
 	fadeIn := shaders.NewFadeInShader(gp.DurationShaderOptions{
 		EntireFrame: true,
 		Duration:    time.Second,
@@ -105,8 +105,8 @@ func newDanceScene(music *gp.Sound) (*danceScene, error) {
 	})
 	s.objs = append(s.objs,
 		gp.NewCanvasSprite("texts", s.draw, nil), // After the dancers, because it also draws their reflections.
-		s.fx.newSprite(),
-		gp.NewOffScreenSprite("", []gp.Shader{light, &waveShader{fx: s.fx}, fadeIn}),
+		s.fx.NewSprite("particles"),
+		gp.NewOffScreenSprite("", append(lookShaders(s.fx, s.club.addLights), fadeIn)),
 		gp.NewKeySprite(func(gp.SceneObjectContext) { s.toggleSound() }, gp.KeyCtrlA),
 		gp.NewKeySprite(gp.SceneObjectContext.ExitGame, gp.KeyLoQ, gp.KeyUpQ, gp.KeyCtrlC),
 	)
@@ -129,7 +129,7 @@ func (s *danceScene) toggleSound() {
 
 func (s *danceScene) update(ctx gp.SceneObjectContext) {
 	s.age++
-	s.fx.update()
+	s.fx.Update()
 	s.club.layout = newLayout(ctx.Canvas().Width(), ctx.Canvas().Height())
 	s.title.update(s.fx, s.club.layout, s.age)
 
@@ -177,26 +177,26 @@ func (s *danceScene) toggleEffects(i int, on bool) {
 	x, y := float32(s.club.dancerX(i))+0.5, float32(s.club.feetY)
 	color := dancerColors[i]
 	if !on {
-		s.fx.burst(10, 0.12, particle{
-			x: x, y: y, vy: -0.04, drag: 0.06, life: 22, chars: []rune("oo°.."),
-			colors: []gp.Color{idleColor, mix(idleColor, nightColor, 0.8)}, z: fxZ,
+		s.fx.Burst(10, 0.12, particles.Particle{
+			X: x, Y: y, VY: -0.04, Drag: 0.06, Life: 22, Chars: "oo°..",
+			Colors: []gp.Color{idleColor, shaders.Mix(idleColor, nightColor, 0.8)}, Z: fxZ,
 		})
 		return
 	}
-	s.fx.flash(x, y, 24, toRGB(color), 12)
-	s.fx.wave(x, y, 26, toRGB(color).scale(0.6), 2, 14)
-	s.fx.burst(26, 0.4, particle{
-		x: x, y: y - 1, vy: -0.1, gravity: 0.014, drag: 0.05, life: 30, chars: []rune("**++.."),
-		colors: []gp.Color{white, color, mix(color, nightColor, 0.7)}, z: fxZ,
+	s.fx.Flash(x, y, 24, shaders.ToRGB(color), 12)
+	s.fx.Wave(x, y, 26, shaders.ToRGB(color).Scale(0.6), 2, 14)
+	s.fx.Burst(26, 0.4, particles.Particle{
+		X: x, Y: y - 1, VY: -0.1, Gravity: 0.014, Drag: 0.05, Life: 30, Chars: "**++..",
+		Colors: []gp.Color{white, color, shaders.Mix(color, nightColor, 0.7)}, Z: fxZ,
 	})
 }
 
 // partyEffects are for the moment when everybody dances.
 func (s *danceScene) partyEffects() {
 	w, y := float32(s.club.w), float32(s.club.floorY)
-	s.fx.wave(w/2, y, w*0.6, rgb{0.7, 0.6, 0.8}, 3, 24)
-	s.fx.confetti(70, 2, y, w/55, -1.1)
-	s.fx.confetti(70, w-3, y, -w/55, -1.1)
+	s.fx.Wave(w/2, y, w*0.6, shaders.RGB{R: 0.7, G: 0.6, B: 0.8}, 3, 24)
+	confetti(s.fx, 70, 2, y, w/55, -1.1)
+	confetti(s.fx, 70, w-3, y, -w/55, -1.1)
 }
 
 // beatEffects are notes from those who dance, and confetti from the ceiling if everybody does.
@@ -204,12 +204,12 @@ func (s *danceScene) beatEffects() {
 	for i, on := range s.isDancing {
 		if on && (i+s.club.beats)%2 == 0 {
 			x := float32(s.club.dancerX(i)) + 0.5 + gp.Rand([]float32{-2.5, 2.5})
-			s.fx.note(x, float32(s.club.feetY-dancerH+1), dancerColors[i])
+			note(s.fx, x, float32(s.club.feetY-dancerH+1), dancerColors[i])
 		}
 	}
 	if s.isParty() {
 		for range s.club.w / 14 {
-			s.fx.confetti(1, random(0, float32(s.club.w)), 1, random(-0.2, 0.2), 0.1)
+			confetti(s.fx, 1, gp.RandFloat(0, float32(s.club.w)), 1, gp.RandFloat(-0.2, 0.2), 0.1)
 		}
 	}
 }
@@ -221,13 +221,13 @@ func (s *danceScene) draw(ctx gp.SceneObjectContext) {
 	s.title.draw(c, cl, s.age)
 
 	for i, d := range s.dancers {
-		color := mix(idleColor, mix(d.color, white, 0.25), cl.spots[i])
+		color := shaders.Mix(idleColor, shaders.Mix(d.color, white, 0.25), cl.spots[i])
 		c.DrawPixels(gp.StyledString(fmt.Sprintf("[%d]", i+1), color), cl.dancerX(i)-1, cl.feetY+1+reflection, hudZ)
 	}
 
 	for y := cl.h - 2; y < cl.h; y++ { // The floor is dark behind the text.
 		for x := range cl.w {
-			bg := mix(bgOf(c.ZPixel(x, y).Px).color(), nightColor, 0.75)
+			bg := shaders.Mix(shaders.BgOf(c.ZPixel(x, y).Px).Color(), nightColor, 0.75)
 			c.DrawPixel(gp.NewPixelBg(' ', bg, bg), x, y, hudZ)
 		}
 	}
@@ -254,8 +254,8 @@ func (s *danceScene) drawStatus(c *gp.Canvas, y int) {
 		return
 	}
 	for i, ch := range text {
-		color := gradient(logoColors, 0.5+0.5*sin(float32(s.age/2)*0.2-float32(i)*0.3))
-		c.DrawPixel(gp.NewPixel(ch, mix(color, white, 0.3)), (c.Width()-len(text))/2+i, y, hudZ)
+		color := shaders.Gradient(logoColors, 0.5+0.5*sin(float32(s.age/2)*0.2-float32(i)*0.3))
+		c.DrawPixel(gp.NewPixel(ch, shaders.Mix(color, white, 0.3)), (c.Width()-len(text))/2+i, y, hudZ)
 	}
 }
 
@@ -270,7 +270,7 @@ func drawCentered(c *gp.Canvas, text string, y int, brightness float32) {
 			fg = lampColor
 		}
 		isKey = isKey && ch != ']'
-		c.DrawPixel(gp.NewPixel(ch, toRGB(fg).scale(brightness).color()), x0+i, y, hudZ)
+		c.DrawPixel(gp.NewPixel(ch, shaders.ToRGB(fg).Scale(brightness).Color()), x0+i, y, hudZ)
 	}
 }
 
@@ -292,9 +292,9 @@ func newDancer(id string, frames []*gp.Image, color gp.Color, key gp.KeyboardKey
 			case px.Char == 'o' || px.Char == 'O':
 				px = px.WithFg(skinColor)
 			case px.Fg == gp.ColorWhite: // The upper part of the body.
-				px = px.WithFg(mix(color, white, 0.55))
+				px = px.WithFg(shaders.Mix(color, white, 0.55))
 			default:
-				px = px.WithFg(mix(color, white, 0.15))
+				px = px.WithFg(shaders.Mix(color, white, 0.15))
 			}
 			return px.WithTag(dancerTag)
 		}).Copy())
