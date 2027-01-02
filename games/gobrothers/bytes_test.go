@@ -22,6 +22,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	gp "github.com/nivanov/ghostplay"
@@ -213,8 +214,10 @@ func winBytes(t *testing.T, s stage, win win, w, h int) (median, frames int) {
 	canvas := gp.NewCanvas(gp.MustDim(w, h), gp.NewPixelBg(' ', black, black))
 	var out frameWriter
 	var n []int
+	var elapsed time.Duration
 	from := len(win.actions) / 3
 	for i := 0; i+ticksPerFrame <= len(win.actions) && len(n) < measured; i += ticksPerFrame {
+		start := time.Now()
 		scroll := world.scroll
 		for _, in := range win.actions[i : i+ticksPerFrame] {
 			fx.events(world, world.tick(in))
@@ -230,12 +233,15 @@ func winBytes(t *testing.T, s stage, win win, w, h int) (median, frames int) {
 		first := out.last == nil
 		if size := out.frame(canvas, w, h); !first && dotOf(world.scroll) != dotOf(scroll) {
 			n = append(n, size)
+			elapsed += time.Since(start)
 		}
 	}
 	if len(n) == 0 {
 		return 0, 0
 	}
 	slices.Sort(n)
+	t.Logf("%dx%d %s: %d scrolling frames, median %d bytes, mean %v including byte count",
+		w, h, s.id(), len(n), n[len(n)/2], elapsed/time.Duration(len(n)))
 	return n[len(n)/2], len(n)
 }
 
@@ -252,12 +258,9 @@ func TestBytesPerFrameOfLevels(t *testing.T) {
 	for _, size := range sizes {
 		worst, worstID := 0, ""
 		for s, ok := (stage{1, 1}), true; ok; s, ok = s.after() {
-			if !levelExists(s) {
-				continue
-			}
 			win, err := loadWin(s.id(), 1)
 			if err != nil {
-				t.Logf("no win of %s: %v", s.id(), err)
+				t.Errorf("no win of %s: %v", s.id(), err)
 				continue
 			}
 			got, frames := winBytes(t, s, win, size.w, size.h)

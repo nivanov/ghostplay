@@ -63,3 +63,5 @@ Stopped on 2027-01-01 at the wish of the user. All 32 levels are in, and the rev
 Bot review complete. Regenerated all five fallback files. Rule 4 now samples 20 playable positions. All repo tests passed before editing 6-4.
 
 6-4 complete. Both quests won again, 46 and 56 losses. Wrong corridors now have a bot regression test.
+
+Final checks: 64 rule 4 runs and 64 difficulty runs passed. The last version uses the ordinary estimate for short loops. Frame results and level numbers are in the final report.

@@ -561,6 +561,11 @@ func newBot(w *world, seed uint64, fallback bool) *bot {
 func (b *bot) ticksLeft(w *world) (int, bool) {
 	a := w.here()
 	for i, l := range a.def.loops {
+		// On short approaches the player may still be able to change
+		// corridors. Keep the normal estimate for a turn back.
+		if l.check-l.from <= viewTiles {
+			continue
+		}
 		stage := a.loops[i]
 		if stage == loopWrong || stage == loopInside && w.scroll >= l.from*tileSize && wayOf(l.ways, (w.p.y-1)>>16) != l.right {
 			return (1000*tileSize + l.to*tileSize - w.p.midX()) / runSpeed, true

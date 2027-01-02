@@ -88,3 +88,14 @@ func BenchmarkFrame(b *testing.B) {
 		}
 	}
 }
+
+// The title loads a level and its recorded inputs on the frame of a change.
+func BenchmarkDemoLoad(b *testing.B) {
+	d := demo{g: newGame(openSave(""), silence{})}
+	for b.Loop() {
+		d.load()
+		if d.w == nil {
+			b.Fatal("no demo")
+		}
+	}
+}
