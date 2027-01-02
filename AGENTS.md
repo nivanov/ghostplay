@@ -1,6 +1,6 @@
 # GhostPlay manual for coding agents
 
-GhostPlay is a Go engine for games in the terminal. The screen is a grid of colored characters, drawn 30 times per second. This file is for agents that build a game with it. It is based on the engine code and on the four large games in `games/`: Yam Digger, GoDash, BomberGo and DeepGo.
+GhostPlay is a Go engine for games in the terminal. The screen is a grid of colored characters, drawn 30 times per second. This file is for agents that build a game with it. It is based on the engine code and on the five large games in `games/`: Yam Digger, GoDash, BomberGo, DeepGo and SquallGo.
 
 - To change the engine itself, or to add code to this repository, also read `CLAUDE.md`. It has the rules for license headers, the logo comment, naming and dependencies.
 - The doc comments in the code are complete and have samples. Use `go doc` for signatures, and this file for what to choose and what goes wrong.
@@ -38,7 +38,7 @@ go doc github.com/nivanov/ghostplay/prefabs/shaders            # One package.
 | `prefabs/images`, `prefabs/images/ani`, `prefabs/videos` | Ready-made art |
 | `examples/*` | One small program for each feature |
 | `games/snake`, `games/pong`, `games/bird`, `games/macarena` | Small games with one sprite for each thing, and with the light and effects of the large ones |
-| `games/{yamdigger,godash,bombergo,deepgo}` | Large games. Each has a `spec.md` with its rules, design and file list. |
+| `games/{yamdigger,godash,bombergo,deepgo,squallgo}` | Large games. Each has a `spec.md` with its rules, design and file list. |
 | `internal/` | Terminal, audio, layout parser. Not for games. |
 
 Don't read a large game from start to end: they have about 10,000 to 22,000 lines each. Use the [table of solutions](#find-a-solution-in-the-games).
@@ -74,7 +74,7 @@ Objects are called by z-index from low to high, and in the order they were added
 
 **Small game, a few moving things:** one sprite for each thing, as in `games/snake`, `games/pong` and `games/bird`. Use `ImageSprite`, `AnimationSprite` and `ParticleSprite`. For collisions of sprites, set `Collidable: true` and call `ctx.Collisions()` in `Update`. It compares rectangles.
 
-**Grid, levels, many things or rules:** use the structure of the four large games. They all have the same one:
+**Grid, levels, many things or rules:** use the structure of the five large games. They all have the same one:
 
 ```
 keys -> control -> world.tick(action) -> []event -> sounds, particles, score
@@ -86,7 +86,7 @@ keys -> control -> world.tick(action) -> []event -> sounds, particles, score
 1. **The world doesn't import the engine.** Rules, level parser, score, enemies and key logic are plain Go. Then tests run without a terminal, and bots can play thousands of ticks.
 2. **The world is deterministic.** `newWorld(level, seed)` and `tick(action) []event`, with its own `rand.New(rand.NewPCG(seed, 0))`. The same seed and actions give the same result, so recorded wins are tests.
 3. **Events connect rules and looks.** The world returns what happened, and the scene starts sounds and effects for it. Effects have their own random numbers and never change the world.
-4. **Ticks are separate from frames.** Yam Digger has 18 ticks per second at normal speed, DeepGo 15, BomberGo 60. GoDash changes the time of a tick with the cave. Except for BomberGo, they run at most one tick per frame, so that the game slows down after a slow frame and doesn't jump. Drawing interpolates between the last two positions.
+4. **Ticks are separate from frames.** Yam Digger has 18 ticks per second at normal speed, DeepGo 15, BomberGo and SquallGo 60. GoDash changes the time of a tick with the cave. Except for BomberGo and SquallGo, they run at most one tick per frame, so that the game slows down after a slow frame and doesn't jump. Drawing interpolates between the last two positions.
 5. **One sprite draws the world.** The large games have no sprite for each enemy or tile, and draw with a z-index for each layer.
 6. **A plain `game` struct is shared between scenes** by pointer: score, lives, level, sounds, save file. None of the large games uses `GameCache`, `SendMessage`, `RunLater` or engine collisions.
 7. **A new scene for each try** if the camera scrolls, with a new ID such as `round-7`. The size of a scene can't change, and the camera jumps to the tracked object only on the first frame.
@@ -99,6 +99,7 @@ Sizes that work:
 | GoDash | 4x2 | 160x46 | 80x24 | follows the player |
 | BomberGo | 6x3 | 186x41 | 96x32 | follows the player |
 | DeepGo | 4x2 | 120x42 | 80x24 | follows the player |
+| SquallGo | no cells, 1 column and half a row for each dot | size of the terminal, field of 96x38 in the center | 96x40 | no |
 
 File names are nearly the same in these games: `main.go`, `world.go`, `control.go`, `camera.go`, `art.go`, `colors.go`, `*_sprite.go`, `light.go`, `effects.go`, `play_effects.go`, `play_scene.go`, `title_scene.go`, `hud.go`, `dialog.go`, `audio.go`.
 
@@ -597,9 +598,11 @@ Paths are below `games/`.
 | Level files with good errors | `yamdigger/level.go`, `deepgo/round.go` |
 | Generated levels | `bombergo/arena.go`, `deepgo/generate.go`. `roundScene` in `deepgo/play_scene.go` makes them on another goroutine. |
 | Enemies that find a way | `yamdigger/guard.go`, `deepgo/creature.go`, `bombergo/enemy.go` |
-| Bosses with phases | `bombergo/boss.go` |
+| Bosses with phases | `bombergo/boss.go`, `squallgo/boss.go` |
+| Formations, flight on curves, dives | `squallgo/storm.go`, `squallgo/paths.go`, `squallgo/creature.go` |
 | Falling things, liquids, fire that spreads | `godash/world.go`, `yamdigger/lava.go`, `deepgo/hazard.go` |
 | Sky with clouds and a time of the day, parallax | `bird/world.go` |
+| Storm: clouds of noise, rain, lightning, a sea that mirrors lights | `squallgo/sky.go`, `rain.go`, `lightning.go`, `sea.go` |
 | Ball with a tail of light | `trail` in `pong/court.go` |
 | Effects in time with the music, equalizer | `macarena/music.go`, `drawBars` in `macarena/club.go` |
 | Floor in perspective, mirror ball, reflections | `macarena/club.go` |
@@ -608,7 +611,7 @@ Paths are below `games/`.
 | Textures and ragged edges from noise | `fray` in `godash/cave_sprite.go`, `hash` and `noise` in `godash/light.go` |
 | Round lights | `godash/light.go`, or the shorter `snake/light.go` |
 | Lights with shadows | `deepgo/shadow.go`, `bombergo/light.go` |
-| Movement while a key is held | `../examples/heldkeys/main.go` |
+| Movement while a key is held | `../examples/heldkeys/main.go`. With a fallback, steady fire and tests: `squallgo/control.go` |
 | Fire as a heat field | `bombergo/fire.go` |
 | Shaking, shock waves, closing circle | `waveShader` and `irisShader` in `godash/light.go` |
 | Slow motion and short stops | `tickClock` in `deepgo/play_scene.go`, `runTicks` in `bombergo/arena_view.go` |

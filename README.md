@@ -8,13 +8,13 @@
 [![No cgo](https://img.shields.io/badge/cgo-not%20needed-b79cff?style=flat-square)](#requirements)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-ff7ac6?style=flat-square)](LICENSE)
 
-[Yam Digger](#yam-digger-a-complete-game) · [GoDash](#godash-a-complete-game) · [BomberGo](#bombergo-a-complete-game) · [DeepGo](#deepgo-a-complete-game) · [More games](#play-more-games---in-your-terminal) · [Your first game](#write-your-first-game) · [What's in the engine](#whats-in-the-engine)
+[Yam Digger](#yam-digger-a-complete-game) · [GoDash](#godash-a-complete-game) · [BomberGo](#bombergo-a-complete-game) · [DeepGo](#deepgo-a-complete-game) · [SquallGo](#squallgo-a-complete-game) · [More games](#play-more-games---in-your-terminal) · [Your first game](#write-your-first-game) · [What's in the engine](#whats-in-the-engine)
 
 </div>
 
 Everything on this page was recorded from a running GhostPlay program, including the banner. Each picture is a grid of colored characters that the engine draws 30 times per second.
 
-Four complete games come with the engine: [Yam Digger](#yam-digger-a-complete-game), a chase through caves full of lava, [GoDash](#godash-a-complete-game), a hunt for diamonds below falling boulders, [BomberGo](#bombergo-a-complete-game), a maze of bricks to blow up, and [DeepGo](#deepgo-a-complete-game), a fight in dark tunnels with a lantern as the only weapon.
+Five complete games come with the engine: [Yam Digger](#yam-digger-a-complete-game), a chase through caves full of lava, [GoDash](#godash-a-complete-game), a hunt for diamonds below falling boulders, [BomberGo](#bombergo-a-complete-game), a maze of bricks to blow up, [DeepGo](#deepgo-a-complete-game), a fight in dark tunnels with a lantern as the only weapon, and [SquallGo](#squallgo-a-complete-game), a shooter below a thunderstorm.
 
 ## Yam Digger: a complete game
 
@@ -217,6 +217,34 @@ Read the code in [`games/deepgo`](games/deepgo) to see how to do these things in
 
 This builds six archives of about 10 MB each: macOS, Linux and Windows, for both Intel/AMD and ARM processors. Each one has a single executable with all rounds, music and sounds inside. The [DeepGo packaging guide](games/deepgo/packaging/README.md) has the details.
 
+## SquallGo: a complete game
+
+Skim the sea below a thunderstorm and shoot the weather creatures that circle its eye. Each one that bursts drops a spark. Collect sparks and send them back up as one bolt of lightning that jumps from creature to creature. A full load gives the largest bolt, pulls divers toward you, and is lost with your skiff. SquallGo has 30 stages in 5 regions and endless stages after them, 5 types of creatures, 5 bosses, 5 calms full of sparks, and music for each region.
+
+In the `ghostplay` folder that you cloned above:
+
+```sh
+go run ./games/squallgo
+```
+
+The terminal must be at least 96x40. In a larger one you see more of the sky and the sea. In a terminal that reports key releases, such as iTerm2 or kitty, you hold keys to move and fire.
+
+### How SquallGo is made
+
+Read the code in [`games/squallgo`](games/squallgo) to see how to do these things in your own game:
+
+| | |
+| --- | --- |
+| **Held keys** | Moving and firing at the same time with key releases, and a fallback for other terminals, in [`control.go`](games/squallgo/control.go) |
+| **Rules** | They run 60 times per second with integers only and don't need the engine. They start in [`world.go`](games/squallgo/world.go), and the rings are in [`storm.go`](games/squallgo/storm.go) |
+| **Flight paths** | Creatures fly along smooth curves at a constant speed, in [`paths.go`](games/squallgo/paths.go) |
+| **Lightning** | A jagged line with branches that lights the clouds, the sea and the creatures, in [`lightning.go`](games/squallgo/lightning.go) and [`light.go`](games/squallgo/light.go) |
+| **Weather** | Clouds of noise in [`sky.go`](games/squallgo/sky.go), rain that bends in the wind in [`rain.go`](games/squallgo/rain.go), and a sea that mirrors the lights above it in [`sea.go`](games/squallgo/sea.go) |
+| **Bosses** | Each has two phases and shows where it will hit, in [`boss.go`](games/squallgo/boss.go) |
+| **Bot** | It tries its moves on copies of the world, in [`bot.go`](games/squallgo/bot.go). It plays on the title screen, and [a test](games/squallgo/wins_test.go) replays a recorded win for each storm and boss |
+| **Sound** | Music and effects, all made by [a program](games/squallgo/internal/gensounds) from notes and numbers in Go files |
+| **Stages** | Plain text files in [`stages`](games/squallgo/stages). [`stage.go`](games/squallgo/stage.go) reads and checks them |
+
 ## Play more games - in your terminal...
 
 <table>
@@ -246,6 +274,7 @@ All of them have sound too. These are the goals and keys of all eight games:
 | GoDash | Dig through 40 caves, collect diamonds and get to the exit, before a boulder or a firefly gets you. Inspired by Boulder Dash (1984) | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move, <kbd>Shift</kbd> with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or <kbd>X</kbd> before an arrow take without moving, <kbd>Tab</kbd> run mode, <kbd>C</kbd> stop, <kbd>R</kbd> give up a life, <kbd>N</kbd> next cave without the points of this one, <kbd>P</kbd> pause, <kbd>Space</kbd> menu | 80x24, larger shows more of the cave |
 | BomberGo | Blow up bricks and enemies in 50 stages, find the exit and beat 5 bosses. Inspired by Bomberman (1985) | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> run, <kbd>C</kbd> stop, <kbd>Space</kbd> bomb, <kbd>X</kbd> detonator, <kbd>Z</kbd> throw, <kbd>R</kbd> give up a life, <kbd>N</kbd> skip the stage, <kbd>P</kbd> pause, <kbd>Esc</kbd> menu | 96x32, larger shows more of the arena |
 | DeepGo | Dig through the earth, dazzle creatures with your lantern and kick them down the tunnel, so that they take others with them. 24 rounds, then endless ones | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move and dig, <kbd>Z</kbd> throw the lantern, <kbd>C</kbd> stop, <kbd>R</kbd> give up a life, <kbd>P</kbd> pause, <kbd>Space</kbd> title, <kbd>N</kbd> new game, <kbd>E</kbd> endless mode after round 6 | 80x24, 120x42 shows the whole round |
+| SquallGo | Shoot the creatures of a storm from your skiff, collect sparks and send them back as lightning that jumps. 30 stages with 5 bosses, then endless ones | <kbd>Enter</kbd> start, <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> move, <kbd>Space</kbd> fire, <kbd>X</kbd> bolt, <kbd>P</kbd> pause, <kbd>Esc</kbd> title, <kbd>E</kbd> endless mode after stage 12 | 96x40 |
 | Bird | Fly between the pipes | <kbd>Space</kbd> start and flap, <kbd>Enter</kbd> try again | 120x40 |
 | Snake | Eat 100 yams without biting yourself or the border | <kbd>Enter</kbd> start, arrows or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> turn | 80x24 |
 | Pong | Get 10 points before the computer does | <kbd>Enter</kbd> start, <kbd>Space</kbd> serve, <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd> move | 80x24 |
@@ -356,7 +385,7 @@ How the parts fit together:
 - A scene has **scene objects**. On each frame the engine calls `Update` on every object, and then `Render`. Most objects are ready-made sprites, and you embed one to add your own behavior, like `ghost` above.
 - **Shaders** run after an object is drawn and change the characters on the screen. Attach one to a sprite, or to an off-screen sprite to change the whole frame.
 
-When you want to see a whole game, start with [`games/snake`](games/snake), which is small, and then read [`games/yamdigger`](games/yamdigger), [`games/godash`](games/godash), [`games/bombergo`](games/bombergo) or [`games/deepgo`](games/deepgo). To browse the API, run `go doc -all github.com/nivanov/ghostplay | less`.
+When you want to see a whole game, start with [`games/snake`](games/snake), which is small, and then read [`games/yamdigger`](games/yamdigger), [`games/godash`](games/godash), [`games/bombergo`](games/bombergo), [`games/deepgo`](games/deepgo) or [`games/squallgo`](games/squallgo). To browse the API, run `go doc -all github.com/nivanov/ghostplay | less`.
 
 ## What's in the engine
 
