@@ -1,0 +1,4 @@
+seed 1
+.f126 lf30 .f96 rf12 lf6 rf30 .f60 lf24 .f60 lf24 .f246 lf30 .f6 rf18 .f6 rf60 lf90 rf6 .f12 rf84
+.f420 lf30 lfb lf41 .f60 rf72 .f390 rf30 lf12 .f24 lf6 rf6 .f12 rf6 .f6 lf6 .f600 lf36 rf18 .f18
+rf12 lf66 .f24 rf57

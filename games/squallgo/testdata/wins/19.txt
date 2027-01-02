@@ -1,0 +1,9 @@
+seed 1
+.f96 rf36 .f588 rf78 .f30 lf24 .f18 lf24 .f6 rf48 .f12 lf36 lfb lf5 lfb lf5 lfb lf5 lfb lf5 lfb lf5
+lfb lf5 lfb lf5 lfb lf5 lfb lf5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb
+.f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5
+.fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb
+.f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5
+.fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 .fb .f5 lfb lf5 .fb
+.f5 .fb .f5 .fb .f5 .fb .f5 lfb lf5 lfb lf5 .f6 rf12 .f24 rf42 .f30 lf54 rf18 .f498 rf6 .f12 lf6 .f6
+rf30 .f180

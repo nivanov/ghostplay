@@ -38,53 +38,59 @@ var bossHealth = [...]int{bossKettle: 50, bossChandelier: 70, bossMurk: 80, boss
 
 const (
 	bossArriveTicks = 60
-	bossSparkDamage = 4  // Damage by shots for each spark.
-	bossWarn        = 48 // Ticks of most warnings.
+	bossSparkDamage = 4   // Damage by shots for each spark.
+	bossWarn        = 48  // Ticks of most warnings.
+	kettleWarn      = 100 // Of its columns.
+	swoopWarn       = 80
+	eyeWarn         = 40 // The Eye warns as short as a warning may be.
 
 	columnW     = 12
-	columnSpeed = 16
-	columnPour  = 120 // Ticks of the single column.
+	columnSpeed = 9
+	columnPour  = 100 // Ticks of the single column.
 	columnClose = 90  // Ticks in which two columns move toward each other.
 	columnGap   = 16
-	kettleRest  = 130
-	kettleOpen  = 35
+	kettleRest  = 180
+	kettleOpen  = 40
 	kettleY     = 18
 	columnTop   = 28
 	gapReach    = 24 // A gap of an attack is at most this far from the skiff.
 
-	icicleSpeed     = 60
+	icicleSpeed     = 75
 	icicleRegrow    = 6 * tickRate
-	icicleEvery     = 210
-	icicleGap       = 90 // Ticks after a fall before a stub is back and stops shots.
+	icicleEvery     = 180
+	icicleGap       = 115 // Ticks after a fall before a stub is back and stops shots.
 	swingTicks      = 5 * tickRate
 	chandelierSpeed = 14
 
-	murkMove     = 112
+	murkMove     = 140
 	murkAwake    = 36
-	murkHunt     = 240 // Ticks between two moves of the three pairs.
+	murkHunt     = 220 // Ticks between two moves of the three pairs.
 	murkBlink    = 70  // Ticks between two blinks of the real pair.
 	murkShut     = 16
 	swoopW       = 18
 	swoopH       = 12
-	swoopSpeed   = 40
+	swoopSpeed   = 28
 	swoopTop     = 38
 	swoopAimDots = 12
 
 	coilTurn    = 240
-	coilWake    = 20  // Tick of a turn at which one of them wakes up.
+	coilWake    = 40  // Tick of a turn at which one of them wakes up.
 	coilOpen    = 100 // Ticks that it is awake.
-	coilRest    = 90
-	coilAwake   = 150
+	coilRest    = 120
+	coilAwake   = 200
 	fanSpacing  = 14
+	fanWarn     = bossWarn
 	chargeW     = 8
 	chargeH     = 8
 	chargeSpeed = 48
-	chargeWarn  = 60
+	chargeWarn  = 72
 
 	eyeBossY     = 32
-	eyeOpen      = 3 * tickRate
+	eyeOpen      = 2 * tickRate
 	eyeDiveEvery = 200
-	eyeRest      = 60
+	eyeRest      = 15
+	eyeRush      = 170 // Percent of the speed of a swoop and a charge.
+	eyeDivers    = 3
 )
 
 var (
@@ -278,6 +284,22 @@ func (w *world) gapNear() int {
 	return w.between(max(columnGap/2+2, x-gapReach), min(fieldW-columnGap/2-2, x+gapReach))
 }
 
+// warnTicks is the warning of an attack that has the usual length n.
+func (w *world) warnTicks(n int) int {
+	if w.boss == bossEye {
+		return eyeWarn
+	}
+	return n
+}
+
+// rush is the speed of a swoop or a charge. Those of the Eye are faster.
+func (w *world) rush(speed int) fix {
+	if w.boss == bossEye {
+		speed = speed * eyeRush / 100
+	}
+	return perTick(speed)
+}
+
 // addThreat starts the warning of an attack.
 func (w *world) addThreat(t threat) {
 	t.warnAll = t.warn
@@ -325,7 +347,7 @@ func (w *world) stepThreats() {
 func (w *world) column(x, top, dir, ticks int) {
 	h := fieldH - top
 	w.addThreat(threat{kind: threatColumn, pos: vec{toFix(x), toFix(top + h/2)},
-		vel: vec{fix(dir) * perTick(columnSpeed), 0}, w: columnW, h: h, warn: bossWarn, left: ticks})
+		vel: vec{fix(dir) * perTick(columnSpeed), 0}, w: columnW, h: h, warn: w.warnTicks(kettleWarn), left: ticks})
 }
 
 // icicle warns of an icicle that falls from a point.
@@ -333,7 +355,7 @@ func (w *world) icicle(p vec) {
 	iw, ih := bossPartSizeOf(bossChandelier, partIcicle)
 	left := (toFix(fieldH) - p.y) / perTick(icicleSpeed)
 	w.addThreat(threat{kind: threatIcicle, pos: p, vel: vec{0, perTick(icicleSpeed)},
-		w: iw, h: ih, warn: bossWarn, left: int(left)})
+		w: iw, h: ih, warn: w.warnTicks(bossWarn), left: int(left)})
 }
 
 // breakIcicle takes the icicle that starts to fall from its chandelier.
@@ -354,20 +376,20 @@ func (w *world) breakIcicle(p vec) {
 func (w *world) swoop() {
 	target := w.skiff.x
 	x := clampDots(target+toFix(w.between(-swoopAimDots, swoopAimDots)), swoopW/2, fieldW-swoopW/2)
-	vy := perTick(swoopSpeed)
+	vy := w.rush(swoopSpeed)
 	there := toFix(skiffY-swoopTop) / vy
 	w.addThreat(threat{kind: threatSwoop, pos: vec{x, toFix(swoopTop)}, vel: vec{(target - x) / there, vy},
-		w: swoopW, h: swoopH, warn: bossWarn, left: int(toFix(fieldH+swoopH/2-swoopTop) / vy)})
+		w: swoopW, h: swoopH, warn: w.warnTicks(swoopWarn), left: int(toFix(fieldH+swoopH/2-swoopTop) / vy)})
 }
 
 // fan warns of 5 shots from a point, the middle one aimed at the skiff.
 func (w *world) fan(p vec) {
-	w.addThreat(threat{kind: threatFan, pos: p, vel: vec{w.skiff.x - p.x, 0}, w: fanSpacing, h: 1, warn: bossWarn})
+	w.addThreat(threat{kind: threatFan, pos: p, vel: vec{w.skiff.x - p.x, 0}, w: fanSpacing, h: 1, warn: w.warnTicks(fanWarn)})
 }
 
 // fireFan starts the shots of a fan together.
 func (w *world) fireFan(t threat) {
-	vy := enemyShotSpeed(w.st.difficulty)
+	vy := fanSpeed(w.st.difficulty)
 	ticks := max((toFix(skiffY)-t.pos.y)/vy, 1)
 	for i := -2; i <= 2; i++ {
 		w.addEnemyShot(t.pos, vec{(t.vel.x + toFix(i*t.w)) / ticks, vy})
@@ -377,7 +399,7 @@ func (w *world) fireFan(t threat) {
 // charge warns of a charge that runs on the sea from x to both sides.
 func (w *world) charge(x int) {
 	g := w.gapNear()
-	speed := perTick(chargeSpeed)
+	speed := w.rush(chargeSpeed)
 	for _, dir := range [2]int{-1, 1} {
 		start := toFix(x + dir*chargeW/2)
 		run := toFix(fieldW+chargeW) - start
@@ -385,7 +407,7 @@ func (w *world) charge(x int) {
 			run = start + toFix(chargeW)
 		}
 		w.addThreat(threat{kind: threatCharge, pos: vec{start, toFix(seaY - chargeH/2)}, vel: vec{fix(dir) * speed, 0},
-			w: chargeW, h: chargeH, warn: chargeWarn, left: int(run / speed), gapLo: g - columnGap/2, gapHi: g + columnGap/2})
+			w: chargeW, h: chargeH, warn: w.warnTicks(chargeWarn), left: int(run / speed), gapLo: g - columnGap/2, gapHi: g + columnGap/2})
 	}
 }
 
@@ -677,7 +699,7 @@ func (w *world) stepEye(calm bool) {
 			b.timer = 0
 		} else if b.timer >= eyeDiveEvery {
 			b.timer = 0
-			if w.divers() < 2 {
+			if w.divers() < eyeDivers {
 				// Low ones stay: a dive from there leaves no time to step aside.
 				if i := w.pick(func(c *creature) bool { return c.pos.y < w.eye.y }); i >= 0 {
 					w.warn(&w.creatures[i])
@@ -698,12 +720,17 @@ func (w *world) stepEye(calm bool) {
 	}
 	b.timer = 0
 	below := eyeBossY + body.h/2
-	x := int(clampDots(w.skiff.x, columnW/2, fieldW-columnW/2).dots())
 	switch b.turn % 5 {
 	case 0:
-		w.column(x, below, sideOf(x >= fieldW/2), columnPour)
+		// Two columns that close in on the gap, as the kettle does when it is hurt.
+		g := w.gapNear()
+		out := columnGap/2 + columnW/2 + int((perTick(columnSpeed) * columnClose).dots()) + 1
+		w.column(g-out, below, 1, columnClose)
+		w.column(g+out, below, -1, columnClose)
 	case 1:
-		w.icicle(vec{w.skiff.x, toFix(below + 5)})
+		for dx := -26; dx <= 26; dx += 13 {
+			w.icicle(vec{w.skiff.x + toFix(dx), toFix(below + 5)})
+		}
 	case 2:
 		w.swoop()
 	case 3:

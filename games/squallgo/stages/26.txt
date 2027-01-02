@@ -3,8 +3,8 @@ hint: Look out to both sides
 crown: yes
 
 # start  path            creature  count  gap  ring
-0        spiral-left      drizzlet  6  10  inner
-120      undertow-left    gustling  5  10  middle
-240      undertow-right   gustling,gustling,gustling,drizzlet,drizzlet  5  10  middle
-360      figure-left      murk,murk,murk,hailback,hailback,drizzlet  6  10  outer
-480      figure-right     murk,murk,murk,hailback,hailback,drizzlet  6  10  outer
+0        spiral-left     drizzlet  6  10  inner
+660      undertow-left   gustling  5  10  middle
+1320     undertow-right  gustling,gustling,gustling,drizzlet,drizzlet  5  10  middle
+1980     figure-left     murk,murk,murk,hailback,hailback,drizzlet  6  10  outer
+2640     figure-right    murk,murk,murk,hailback,hailback,drizzlet  6  10  outer

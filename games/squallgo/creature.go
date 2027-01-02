@@ -55,6 +55,7 @@ func (w *world) stepCreatures() {
 			continue
 		case stArriving:
 			w.arrive(c)
+			w.entryShot(c)
 		case stSlot:
 			continue // Moved by placeSlots.
 		case stWarning:
@@ -149,9 +150,7 @@ func (w *world) startDive(c *creature) {
 	if b.side == 0 {
 		b.side = sideOf(c.pos.x < w.eye.x)
 	}
-	if c.kind == drizzlet {
-		b.shots = 1
-	}
+	b.shots = w.shotsOfDive(c.kind)
 	if c.glow {
 		b.shots += crownShots
 	}
@@ -245,7 +244,7 @@ func (w *world) diverShoots(c *creature) {
 	if c.state != stDiving || b.shots == 0 || c.timer < firstShotAfter+betweenShots*b.fired {
 		return
 	}
-	if c.pos.y >= toFix(steerFloor) {
+	if c.pos.y >= toFix(shotFloor) {
 		b.shots = 0
 		return
 	}
@@ -255,7 +254,44 @@ func (w *world) diverShoots(c *creature) {
 	}
 	b.shots--
 	b.fired++
-	w.addEnemyShot(c.pos, vec{0, enemyShotSpeed(s)})
+	w.addEnemyShot(c.pos, w.aimedShot(c.pos))
+}
+
+// entryShot lets a creature of a storm shoot on its way in.
+func (w *world) entryShot(c *creature) {
+	s := w.st.difficulty
+	if w.st.kind != stageStorm || c.timer == 0 || c.timer%entryShotAfter != 0 || c.timer > 2*entryShotAfter {
+		return
+	}
+	if !w.skiff.alive || !inField(c.pos) || c.pos.y >= toFix(shotFloor) || w.random(100) >= entryPercent(s) {
+		return
+	}
+	if w.still > 0 || w.shotWait > 0 || len(w.enemyShots) >= maxEnemyShots(s) {
+		return
+	}
+	w.addEnemyShot(c.pos, w.aimedShot(c.pos))
+}
+
+// shotsOfDive is diveShots in a storm. In a boss fight only a Drizzlet shoots, once.
+func (w *world) shotsOfDive(k creatureKind) int {
+	if w.st.kind != stageBoss {
+		return diveShots(k, w.st.difficulty)
+	}
+	if k == drizzlet {
+		return 1
+	}
+	return 0
+}
+
+// aimedShot returns the speed of a shot that leans toward the skiff.
+func (w *world) aimedShot(p vec) vec {
+	if w.st.kind == stageBoss {
+		return vec{0, fanSpeed(w.st.difficulty)} // Straight down, and slower.
+	}
+	v := enemyShotSpeed(w.st.difficulty)
+	most := v * fix(aimPercent(w.st.difficulty)) / 100
+	lean := fix(int64(w.skiff.x-p.x) * int64(v) / int64(max(toFix(skiffY)-p.y, fixOne)))
+	return vec{min(max(lean, -most), most), v}
 }
 
 // addEnemyShot starts a shot that destroys the skiff.

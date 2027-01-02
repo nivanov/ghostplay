@@ -3,8 +3,8 @@ hint: So many drops. Keep moving.
 crown: yes
 
 # start  path            creature  count  gap  ring
-0        spiral-left      drizzlet  6  10  inner
-100      hook-left        drizzlet  5  10  middle
-200      hook-right       drizzlet  5  10  middle
-300      wave-left        gustling,gustling,gustling,drizzlet,drizzlet  5  10  outer
-400      wave-right       gustling,gustling,gustling,drizzlet,drizzlet  5  10  outer
+0        spiral-left     drizzlet  6  10  inner
+660      hook-left       drizzlet  5  10  middle
+1320     hook-right      drizzlet  5  10  middle
+1980     wave-left       gustling,gustling,gustling,drizzlet,drizzlet  5  10  outer
+2640     wave-right      gustling,gustling,gustling,drizzlet,drizzlet  5  10  outer

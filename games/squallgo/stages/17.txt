@@ -5,7 +5,8 @@ turn: 40 40 40
 bell: 150
 
 # start  path            creature  count  gap  ring
-0        spiral-left      gustling  6  10  inner
-120      hook-left        drizzlet,drizzlet,drizzlet,drizzlet,gustling,gustling,hailback,hailback  8  10  middle
-240      figure-left      murk,murk,hailback,hailback,drizzlet  5  10  outer
-360      figure-right     murk,murk,hailback,hailback,drizzlet  5  10  outer
+0        spiral-left     gustling  6  10  inner
+660      hook-left       drizzlet  4  10  middle
+1320     figure-left     murk,murk,hailback,hailback,drizzlet  5  10  outer
+1980     figure-right    murk,murk,hailback,hailback,drizzlet  5  10  outer
+2640     hook-left       gustling,gustling,hailback,hailback  4  10  middle

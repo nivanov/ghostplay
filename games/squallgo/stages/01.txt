@@ -4,5 +4,7 @@ crown: no
 turn: 24 24 24
 
 # start  path            creature  count  gap  ring
-0        hook-left        drizzlet  6  10  middle
-200      hook-right       drizzlet  6  10  middle
+0        hook-left       drizzlet  3  10  middle
+660      hook-right      drizzlet  3  10  middle
+1320     hook-left       drizzlet  3  10  middle
+1980     hook-right      drizzlet  3  10  middle

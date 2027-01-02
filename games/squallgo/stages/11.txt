@@ -4,7 +4,8 @@ crown: yes
 turn: 24 24 24 step
 
 # start  path            creature  count  gap  ring
-0        spiral-right     drizzlet  6  10  inner
-120      wave-left        gustling,gustling,gustling,gustling,gustling,gustling,drizzlet,drizzlet  8  10  middle
-240      figure-left      hailback  4  10  outer
-360      figure-right     hailback  4  10  outer
+0        spiral-right    drizzlet  6  10  inner
+660      wave-left       gustling  4  10  middle
+1320     figure-left     hailback  4  10  outer
+1980     figure-right    hailback  4  10  outer
+2640     wave-left       gustling,gustling,drizzlet,drizzlet  4  10  middle
