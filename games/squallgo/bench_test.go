@@ -64,7 +64,7 @@ func sceneBusy(t testing.TB, w, h int) (*sceneRun, *playScene) {
 		wd.shots = append(wd.shots, shot{pos: at(10+i*8, 55)})
 	}
 	wd.skiff.sparks, wd.overloaded = maxSparks, true
-	wd.bolt = &boltRun{from: at(48, mastY), total: 6, targets: 6, timer: 1 << 30,
+	wd.bolt = &boltRun{from: at(48, mastY), total: 6, timer: 1 << 30,
 		hits: []vec{at(20, 45), at(30, 24), at(45, 12), at(60, 30), at(75, 15), at(85, 40)}}
 	p.show = func(*world) []event { return nil }
 	r.wait(20)

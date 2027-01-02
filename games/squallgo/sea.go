@@ -107,7 +107,7 @@ func (s *seaView) draw(c *gp.Canvas, sky *skyView) {
 				}
 				px = gp.NewPixelBg(ch, glint, bg)
 			}
-			c.DrawPixel(px, x, y, skyZ)
+			c.DrawPixel(px, x, y, zSky)
 		}
 	}
 	for _, r := range s.rings {
@@ -119,13 +119,13 @@ func (s *seaView) draw(c *gp.Canvas, sky *skyView) {
 		col := s.color(sky, r.row).mix(skyBlue.mix(skyWhite, 0.4), fade*r.strength).color()
 		rad := 1 + r.age/4
 		if r.age < 3 {
-			c.DrawPixel(gp.NewPixel('\'', col), r.x, y, rainZ)
+			c.DrawPixel(gp.NewPixel('\'', col), r.x, y, zRain)
 		}
-		c.DrawPixel(gp.NewPixel('(', col), r.x-rad, y, rainZ)
-		c.DrawPixel(gp.NewPixel(')', col), r.x+rad, y, rainZ)
+		c.DrawPixel(gp.NewPixel('(', col), r.x-rad, y, zRain)
+		c.DrawPixel(gp.NewPixel(')', col), r.x+rad, y, zRain)
 		if r.age > 5 {
-			c.DrawPixel(gp.NewPixel('_', col), r.x-rad+1, y, rainZ)
-			c.DrawPixel(gp.NewPixel('_', col), r.x+rad-1, y, rainZ)
+			c.DrawPixel(gp.NewPixel('_', col), r.x-rad+1, y, zRain)
+			c.DrawPixel(gp.NewPixel('_', col), r.x+rad-1, y, zRain)
 		}
 	}
 	s.drawBuoys(c, sky)
@@ -141,14 +141,14 @@ func (s *seaView) drawBuoys(c *gp.Canvas, sky *skyView) {
 	line := sky.theme.horizon.mix(sky.theme.accent, 0.3).color()
 	for _, x := range [2]int{v.x0 - 1, v.x0 + fieldCols} {
 		for y := max(v.y0, 0); y < v.water()-1; y += 3 {
-			c.DrawPixel(gp.NewPixel('.', line), x, y, rainZ)
+			c.DrawPixel(gp.NewPixel('.', line), x, y, zRain)
 		}
 		lamp := sky.theme.sea.mix(sky.theme.accent, 0.4)
 		if (s.frame/20+x)%2 == 0 {
 			lamp = sky.theme.accent
 		}
-		c.DrawPixel(gp.NewPixel('o', lamp.color()), x, v.water()-1, rainZ)
-		c.DrawPixel(gp.NewPixel('A', sky.theme.accent.scale(0.5).color()), x, v.water(), rainZ)
+		c.DrawPixel(gp.NewPixel('o', lamp.color()), x, v.water()-1, zRain)
+		c.DrawPixel(gp.NewPixel('A', sky.theme.accent.scale(0.5).color()), x, v.water(), zRain)
 	}
 }
 
@@ -177,7 +177,7 @@ func (s *mirrorShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 				continue
 			}
 			at := c.ZPixel(x, y)
-			if at.Z > rainZ {
+			if at.Z > zRain {
 				continue
 			}
 			// A wave moves the picture to a side, and a trough breaks it.
@@ -191,7 +191,7 @@ func (s *mirrorShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 			// The skyline, upside down and half as high.
 			sway := skyFloor(skySin(float32(row)*1.9+t*0.9)*0.8 + 0.5) // The same for the whole row.
 			if sy, sx := water-1-row*2, x+sway; sy >= 0 && sx >= 0 && sx < v.w {
-				if src := c.ZPixel(sx, sy); src.Z <= cloudZ {
+				if src := c.ZPixel(sx, sy); src.Z <= zClouds {
 					// A blurred copy, so that the water doesn't look like blocks.
 					above, _ := src.Px.Bg()
 					sum := skyOf(above).scale(2)
@@ -220,7 +220,7 @@ func (s *mirrorShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 					if d != 0 {
 						weight = 0.45
 					}
-					if src.Z > rainZ && src.Z < boltZ {
+					if src.Z > zRain && src.Z < zBolt {
 						weight *= 0.65 // Things are dimmer in the water than lights.
 					}
 					if sum*weight > best {
@@ -250,7 +250,7 @@ func skyExcess(p gp.ZPixel, sky *skyView, y int) (skyRGB, float32) {
 	px := p.Px
 	limit := float32(0.05)
 	var col skyRGB
-	if p.Z <= cloudZ { // Only windows, lamps and lit clouds shine.
+	if p.Z <= zClouds { // Only windows, lamps and lit clouds shine.
 		limit = 0.13
 		bg, _ := px.Bg()
 		col = skyOf(bg)
@@ -265,7 +265,7 @@ func skyExcess(p gp.ZPixel, sky *skyView, y int) (skyRGB, float32) {
 			return skyRGB{}, 0
 		}
 		col = skyOf(px.Fg)
-		if p.Z == rainZ {
+		if p.Z == zRain {
 			limit = 0.25
 		}
 	}

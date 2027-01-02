@@ -162,7 +162,7 @@ func (c *control) pressFrame(now time.Time, quiet bool, key gp.KeyboardKey) {
 
 // action returns what the player does in the next tick. A press of a bolt key is in one tick only,
 // the first one after it, also if some frames have no tick.
-func (c *control) action(_ int) action {
+func (c *control) action() action {
 	a := action{dir: c.dir, fire: c.fire, bolt: c.bolt}
 	c.bolt = false
 	return a

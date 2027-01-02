@@ -170,7 +170,7 @@ func (w *world) stepBolt(in action) {
 		return
 	}
 	from := vec{w.skiff.x, toFix(mastY)}
-	w.bolt = &boltRun{from: from, targets: w.skiff.sparks / 2, total: len(plan), timer: jumpTicks, plan: plan}
+	w.bolt = &boltRun{from: from, total: len(plan), timer: jumpTicks, plan: plan}
 	w.emit(evBolt, from, event{n: len(plan)})
 	w.skiff.sparks = 0
 	w.endOverload()

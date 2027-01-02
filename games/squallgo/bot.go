@@ -129,10 +129,15 @@ func (b *bot) decide(w *world) action {
 func (b *bot) search(w *world, seed uint64, aim fix, bolt bool) (best botPlan, value int, dies bool) {
 	for i, p := range b.plans() {
 		v, lost := b.try(w, seed, aim, p, bolt)
-		if p.d1 == b.now.dir {
-			v += botKeep
-		} else if p.d1 == -b.now.dir {
-			v -= botKeep
+		// Only a run is worth keeping, and a skiff that stands or presses against
+		// the edge is on none. Else the points for the last direction outweigh what
+		// a move gains, and a bot that sees nothing else waits forever.
+		if b.now.dir != 0 && w.skiff.vx != 0 {
+			if p.d1 == b.now.dir {
+				v += botKeep
+			} else if p.d1 == -b.now.dir {
+				v -= botKeep
+			}
 		}
 		if i == 0 || v > value {
 			best, value, dies = p, v, lost

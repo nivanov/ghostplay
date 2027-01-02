@@ -371,7 +371,7 @@ func TestSceneSlowMotion(t *testing.T) {
 		t.Errorf("%d ticks in 30 frames", n)
 	}
 	// A bolt with many targets that doesn't jump yet.
-	p.w.bolt = &boltRun{total: 6, targets: 6, timer: 1 << 30, from: vec{p.w.skiff.x, toFix(mastY)}}
+	p.w.bolt = &boltRun{total: 6, timer: 1 << 30, from: vec{p.w.skiff.x, toFix(mastY)}}
 	if n := ticks(); n < 18 || n > 22 {
 		t.Errorf("%d ticks in 30 frames of slow motion", n)
 	}

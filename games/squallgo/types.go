@@ -30,7 +30,7 @@ package main
                         All rights reserved.
 */
 
-// This file is the contract between the rules, the drawing, the sound and the bot.
+// The types that the rules, the drawing, the sound and the bot share.
 // The world has no import of the engine and no floats.
 
 // fix is a position or a speed in 1/256 dot. Speeds are per tick.
@@ -151,14 +151,13 @@ type fogBank struct {
 
 // boltRun is a bolt that still jumps, or has just ended.
 type boltRun struct {
-	from    vec   // Ring of the mast.
-	hits    []vec // Targets that were hit so far.
-	targets int   // Targets that the sparks allow.
-	total   int   // Targets that it will reach. 5 and 6 run in slow motion.
-	timer   int   // Ticks until the next jump.
-	done    bool
-	plan    []boltTarget // All targets, in order.
-	next    int          // Index in plan of the next jump.
+	from  vec   // Ring of the mast.
+	hits  []vec // Targets that were hit so far.
+	total int   // Targets that it will reach. 5 and 6 run in slow motion.
+	timer int   // Ticks until the next jump.
+	done  bool
+	plan  []boltTarget // All targets, in order.
+	next  int          // Index in plan of the next jump.
 }
 
 // boltTarget is a creature or a part of a boss that a bolt will hit.

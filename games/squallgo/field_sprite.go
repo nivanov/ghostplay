@@ -45,19 +45,6 @@ func fieldOrigin(width, height int) (x, y int) {
 	return (width - fieldW) / 2, max((height-fieldRows-statusRows)/2, 0)
 }
 
-// newFieldSprite draws the world that w returns: fog, boss, creatures, skiff, shots,
-// sparks and threats. The sky, the sea, the rain and the bolt are not part of it.
-// Where it draws nothing, what was on the canvas stays.
-func newFieldSprite(w func() *world) *gp.CanvasSprite {
-	return gp.NewCanvasSprite("field", func(ctx gp.SceneObjectContext) {
-		if wd := w(); wd != nil {
-			c := ctx.Canvas()
-			x, y := fieldOrigin(c.Width(), c.Height())
-			drawField(c, wd, x, y)
-		}
-	}, nil)
-}
-
 // fieldPainter draws a world. ox and oy are the dot of the canvas where the field starts.
 type fieldPainter struct {
 	c      *gp.Canvas
@@ -476,6 +463,15 @@ func (f fieldPainter) warning(t *threat, left, top int) {
 	switch t.kind {
 	case threatColumn, threatSwoop: // Its box and the edges of it.
 		tint(left, top, w, h)
+		if t.kind == threatSwoop {
+			// It comes down aslant, so the sea shows where it reaches the skiff.
+			ticks := (toFix(skiffY) - t.pos.y) / max(t.vel.y, 1)
+			land := f.ox + (t.pos.x + t.vel.x*ticks).dots()
+			tint(land-w/2, sea-4, w, 6)
+			for x := 1; x < w-1; x += 3 {
+				mark(land-w/2+x, sea, '!')
+			}
+		}
 		for y := 0; y < h; y += 4 {
 			mark(left, top+y, ':')
 			mark(left+w-1, top+y, ':')
@@ -505,7 +501,11 @@ func (f fieldPainter) warning(t *threat, left, top int) {
 			mark(end, sea, '!')
 		}
 	case threatCharge: // The stretch of sea that it will run over, with its gap.
-		for x := boxAt(t.pos, t.w, t.h).x; x >= 0 && x < fieldW; x += sideOf(t.vel.x < 0) {
+		start := boxAt(t.pos, t.w, t.h).x
+		if t.vel.x < 0 {
+			start += w - 1 // The side that it leaves behind is a hit too.
+		}
+		for x := start; x >= 0 && x < fieldW; x += sideOf(t.vel.x < 0) {
 			if x < t.gapLo || x >= t.gapHi {
 				tint(f.ox+x, top, 1, h)
 				mark(f.ox+x, min(top+h-1, sea), []rune{arrow, '_'}[x%2])

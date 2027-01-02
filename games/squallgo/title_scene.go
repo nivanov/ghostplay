@@ -50,7 +50,7 @@ type titleScene struct {
 
 	region  int // Where Enter starts.
 	keyWait int
-	width   int // Of the last frame, for the letters.
+	size    [2]int // Of the last frame, for the letters.
 
 	demo   *world
 	bot    *bot
@@ -72,6 +72,7 @@ func (s *titleScene) OnActivate() {
 	s.keyWait = sceneQuiet
 	s.game.keys.resetKeys(time.Now())
 	s.game.snd.setPaused(false)
+	s.game.snd.overload(false) // The game that was left may hum.
 	s.game.snd.music(trackTitle)
 }
 
@@ -87,8 +88,8 @@ func (s *titleScene) update(ctx gp.SceneObjectContext) {
 	}
 	c := ctx.Canvas()
 	view := newFieldView(c.Width(), c.Height())
-	if c.Width() != s.width {
-		s.width = c.Width()
+	if size := [2]int{c.Width(), c.Height()}; size != s.size {
+		s.size = size
 		s.look.script = newBoltScript("SQUALLGO", view.x0+fieldCols/2, view.y0+2, 8, 7, titleScript)
 	}
 	s.runDemo(view)

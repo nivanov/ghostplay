@@ -54,7 +54,7 @@ func (r ctlRig) at(ms int) time.Time { return r.start.Add(time.Duration(ms) * ti
 // press is a frame without key releases.
 func (r ctlRig) press(ms int, key gp.KeyboardKey) action {
 	r.c.frame(r.at(ms), keyInput{key: key, pressed: key != gp.KeyUnknown})
-	return r.c.action(0)
+	return r.c.action()
 }
 
 // down is a frame with key releases. The keys are in the order in which they were pressed.
@@ -71,7 +71,7 @@ func (r ctlRig) down(ms int, keys ...gp.KeyboardKey) action {
 			return gp.KeyUnknown, false
 		},
 	})
-	return r.c.action(0)
+	return r.c.action()
 }
 
 func ctlCheck(t *testing.T, name string, got, want action) {
@@ -105,7 +105,7 @@ func TestKeysHeldBolt(t *testing.T) {
 		isDown:   func(k gp.KeyboardKey) bool { return k == gp.KeyLoX },
 		lastDown: func(...gp.KeyboardKey) (gp.KeyboardKey, bool) { return gp.KeyUnknown, false }})
 	ctlCheck(t, "next frame", r.down(165, gp.KeyLoX), action{bolt: true})
-	ctlCheck(t, "next tick", r.c.action(1), action{})
+	ctlCheck(t, "next tick", r.c.action(), action{})
 }
 
 func TestKeysFallbackMoves(t *testing.T) {
