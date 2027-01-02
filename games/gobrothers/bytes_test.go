@@ -197,3 +197,80 @@ func TestBytesPerFrame(t *testing.T) {
 		}
 	}
 }
+
+// winBytes plays the recorded win of a level and returns the median bytes of
+// the 120 frames from a third of the way on in which the level scrolls, and the
+// number of frames that it found.
+func winBytes(t *testing.T, s stage, win win, w, h int) (median, frames int) {
+	t.Helper()
+	lv, err := loadLevel(s.id())
+	if err != nil {
+		t.Fatal(err)
+	}
+	world := newWorld(lv, win.seed, newPlayerState(), win.quest)
+	fx := newEffects()
+	var p painter
+	canvas := gp.NewCanvas(gp.MustDim(w, h), gp.NewPixelBg(' ', black, black))
+	var out frameWriter
+	var n []int
+	from := len(win.actions) / 3
+	for i := 0; i+ticksPerFrame <= len(win.actions) && len(n) < measured; i += ticksPerFrame {
+		scroll := world.scroll
+		for _, in := range win.actions[i : i+ticksPerFrame] {
+			fx.events(world, world.tick(in))
+		}
+		fx.update(world)
+		if i < from {
+			continue
+		}
+		p.reset(w, h, colorDark)
+		drawHUD(&p, drawScene(&p, world, fx), hudInfo{level: s.id(), time: world.time})
+		p.flush(canvas, 0, 0)
+		// The first frame draws everything and does not count.
+		first := out.last == nil
+		if size := out.frame(canvas, w, h); !first && dotOf(world.scroll) != dotOf(scroll) {
+			n = append(n, size)
+		}
+	}
+	if len(n) == 0 {
+		return 0, 0
+	}
+	slices.Sort(n)
+	return n[len(n)/2], len(n)
+}
+
+// The limits hold in the real levels, too, while their recorded wins scroll
+// them.
+func TestBytesPerFrameOfLevels(t *testing.T) {
+	if eightBit {
+		t.Skip("the limits are for 24-bit colors")
+	}
+	sizes := []struct{ w, h, limit int }{{96, 41, 60_000}, {200, 60, 120_000}}
+	if testing.Short() {
+		sizes = sizes[:1]
+	}
+	for _, size := range sizes {
+		worst, worstID := 0, ""
+		for s, ok := (stage{1, 1}), true; ok; s, ok = s.after() {
+			if !levelExists(s) {
+				continue
+			}
+			win, err := loadWin(s.id(), 1)
+			if err != nil {
+				t.Logf("no win of %s: %v", s.id(), err)
+				continue
+			}
+			got, frames := winBytes(t, s, win, size.w, size.h)
+			if frames < measured/2 {
+				t.Errorf("%dx%d %s: only %d frames scroll", size.w, size.h, s.id(), frames)
+			}
+			if got > size.limit {
+				t.Errorf("%dx%d %s: %d bytes per frame, limit %d", size.w, size.h, s.id(), got, size.limit)
+			}
+			if got > worst {
+				worst, worstID = got, s.id()
+			}
+		}
+		t.Logf("%dx%d, most bytes per frame: %d in %s", size.w, size.h, worst, worstID)
+	}
+}
