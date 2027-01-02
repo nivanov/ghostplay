@@ -61,7 +61,7 @@ type palette struct{ skyTop, skyHorizon, cloud, sea, accent gp.Color }
 // where Murks and Drizzlets had a contrast below 3.
 var regionPalettes = [5]palette{
 	{rgbHex(0x0B1026), rgbHex(0x3A2A4E), rgbHex(0x2A2C48), rgbHex(0x0D1B30), rgbHex(0xFFB45E)},
-	{rgbHex(0x0C1A26), rgbHex(0x385968), rgbHex(0x2C4454), rgbHex(0x0E2A38), rgbHex(0xA8F0F4)},
+	{rgbHex(0x0C1A26), rgbHex(0x365666), rgbHex(0x2C4454), rgbHex(0x0E2A38), rgbHex(0xA8F0F4)},
 	{rgbHex(0x14171A), rgbHex(0x3C4448), rgbHex(0x2A3034), rgbHex(0x161E22), rgbHex(0xD6E27A)},
 	{rgbHex(0x1C0D16), rgbHex(0x6A3324), rgbHex(0x40222A), rgbHex(0x221018), rgbHex(0xFF7D4D)},
 	{rgbHex(0x05060F), rgbHex(0x1B1F4A), rgbHex(0x171A38), rgbHex(0x070B1C), rgbHex(0xB79BFF)},
