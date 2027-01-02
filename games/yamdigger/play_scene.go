@@ -23,6 +23,7 @@ import (
 	"time"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/particles"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -86,10 +87,11 @@ type playScene struct {
 	pauseDlg *gp.CenteredImageSprite
 	endDlg   *gp.CenteredImageSprite
 
-	fadeIn    *shaders.FadeInShader
-	fadeOut   *gp.FadeOutShader
-	iris      *irisShader
-	afterFade func(ctx gp.SceneObjectContext) // Called when fadeOut is finished.
+	fadeIn     *shaders.FadeInShader
+	fadeOut    *gp.FadeOutShader
+	iris       *shaders.IrisShader
+	isNewLevel bool                            // The effects of its start are still to come.
+	afterFade  func(ctx gp.SceneObjectContext) // Called when fadeOut is finished.
 
 	phase          phase
 	paused         bool
@@ -141,11 +143,15 @@ func newPlayScene(levels []*level, first int, snd *audio) *playScene {
 	})
 	s.shown = s.round
 	s.fx.wall, s.fx.hides = s.isWall, s.hidesDots
-	s.sparks = s.fx.newSprite()
-	s.iris = &irisShader{fx: s.fx}
+	s.sparks = s.fx.NewSprite("particles")
+	s.iris = shaders.NewIrisShader(shaders.IrisOptions{
+		BgPx: bgPx, EdgeFg: lavaLight.Color(), EdgeBg: lavaLight.Color(),
+		Area: func(gp.Rect) gp.Rect { return s.fx.area },
+		Skip: func(zpx gp.ZPixel, _, _ int) bool { return zpx.Z == dialogZ },
+	})
 	s.end = newEndSprite(s.fx)
 	s.shaders = gp.NewOffScreenSprite("shaders", []gp.Shader{
-		&fieldShader{scene: s}, &waveShader{fx: s.fx}, s.iris, s.fadeIn, s.fadeOut,
+		&fieldShader{scene: s}, s.fx.newWaveShader(), s.iris, s.fadeIn, s.fadeOut,
 	})
 
 	s.startLevel()
@@ -203,9 +209,7 @@ func (s *playScene) startLevel() {
 	s.field.hidePlayer = false
 	s.lastX = s.world.player.px
 	s.fx.clear()
-	x, y := playerCenter(s.world)
-	s.iris.open(x, y, int(irisTime/gp.FrameTime))
-	s.fx.gather(30, 9, particle{x: x, y: y, life: 22, chars: "·+*", colors: soulColors[:3], z: fxZ})
+	s.isNewLevel = true
 	s.fadeIn.Start()
 }
 
@@ -219,6 +223,13 @@ func (s *playScene) update(ctx gp.SceneObjectContext) {
 		s.fx.area = gp.NewRect(s.fieldX, s.fieldY, gp.MustDim(fieldW, fieldH))
 	}
 	s.fx.update()
+	if s.isNewLevel { // Not earlier, because the place of the field was unknown.
+		s.isNewLevel = false
+		x, y := playerCenter(s.world)
+		s.fx.gather(30, 9, particles.Particle{X: x, Y: y, Life: 22, Chars: "·+*", Colors: soulColors[:3], Z: fxZ})
+		x, y = s.fx.onScreen(x, y)
+		s.iris.Open(x, y, int(irisTime/gp.FrameTime))
+	}
 	now := ctx.FrameStart()
 	delta := now.Sub(s.last)
 	s.last = now
@@ -429,8 +440,8 @@ func (s *playScene) fadeOutThen(f func(ctx gp.SceneObjectContext)) {
 	s.afterFade = f
 	s.fadeOut.Start()
 	if !s.isLeaving {
-		x, y := playerCenter(s.world)
-		s.iris.close(x, y, int(fadeTime/gp.FrameTime))
+		x, y := s.fx.onScreen(playerCenter(s.world))
+		s.iris.Close(x, y, int(fadeTime/gp.FrameTime))
 	}
 }
 
@@ -459,7 +470,7 @@ func (s *playScene) showEnd(isWon bool) {
 	s.field.SetVisible(false)
 	s.fx.clear()
 	s.fx.wall, s.fx.hides = nil, nil
-	s.iris.stop()
+	s.iris.Stop()
 	s.end.show(isWon)
 	title, color := "GAME OVER", lostColor
 	if isWon {
@@ -518,7 +529,7 @@ func (s *playScene) drawHUD(ctx gp.SceneObjectContext) {
 		drawLine(bubbleZ)
 		return
 	}
-	tick := s.fx.tick / lightTicks
+	tick := s.fx.Tick() / lightTicks
 	for i := range fieldW { // A glow runs along the line.
 		glow := 0.5 + 0.5*sin(float32(i)*0.12-float32(tick)*0.25)
 		c.DrawPixel(gp.NewPixel('━', gp.MixColors(hudLineColor, keyColor, glow*glow)), x+i, y, 0)

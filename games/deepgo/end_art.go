@@ -19,6 +19,7 @@ package main
 
 import (
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -126,7 +127,7 @@ func (s *endScene) drawOver(c *gp.Canvas) {
 	reach := min(float32(w)*0.42, 52)
 	for y := range h {
 		for x := range w {
-			var half [2]rgb
+			var half [2]shaders.RGB
 			for i := range half {
 				sy := y*2 + i
 				dx, dy := float32(x-cx)+0.5, float32(sy)+0.5-cy
@@ -136,16 +137,16 @@ func (s *endScene) drawOver(c *gp.Canvas) {
 				wobble := 0.22*(noise(float32(x)/6, float32(sy)/6)-0.5) + 0.1*(noise(float32(x)/2, float32(sy)/2)-0.5)
 				switch {
 				case dy < 0 && ex*ex*ex*ex+ey*ey+wobble < 0.92:
-					half[i] = holeColor.add(emberColor.scale(0.42 * light * light))
+					half[i] = holeColor.Add(emberColor.Scale(0.42 * light * light))
 				case dy >= 0 && ex*ex < 1:
-					half[i] = soil(x, sy, soilDark, soilLight).scale(0.35 + 0.9*light).add(emberColor.scale(0.35 * light))
+					half[i] = soil(x, sy, soilDark, soilLight).Scale(0.35 + 0.9*light).Add(emberColor.Scale(0.35 * light))
 					if dy < 1 {
-						half[i] = soilLight.scale(0.5 + light).add(emberColor.scale(0.5 * light))
+						half[i] = soilLight.Scale(0.5 + light).Add(emberColor.Scale(0.5 * light))
 					}
 				default:
-					half[i] = soil(x, sy, soilDark, soilLight).scale(0.38).add(emberColor.scale(0.55 * light * light))
+					half[i] = soil(x, sy, soilDark, soilLight).Scale(0.38).Add(emberColor.Scale(0.55 * light * light))
 					if y < 7 {
-						half[i] = half[i].scale(max(0.15, float32(sy-6)/8)) // Behind the name it is darker.
+						half[i] = half[i].Scale(max(0.15, float32(sy-6)/8)) // Behind the name it is darker.
 					}
 				}
 			}
@@ -163,7 +164,7 @@ func (s *endScene) drawOver(c *gp.Canvas) {
 	lx, ly := cx-4, floorRow-len(standingLantern)
 	standingLantern.draw(c, lx, ly, false, func(ch rune) (rune, gp.Color) { return ch, hex(0xc8963c) })
 	flames[(s.age/8)%2].draw(c, lx+2, ly+2, false, func(ch rune) (rune, gp.Color) {
-		return ch, gradient([]gp.Color{lanternColor, hex(0xff9a30)}, noise(t/9, float32(len(string(ch)))+float32(ch)))
+		return ch, shaders.Gradient([]gp.Color{lanternColor, hex(0xff9a30)}, noise(t/9, float32(len(string(ch)))+float32(ch)))
 	})
 
 	// Two creatures on each side. They breathe, and close their eyes in the warmth.
@@ -266,37 +267,37 @@ func (s *endScene) drawWin(c *gp.Canvas) {
 	flicker := 0.94 + 0.08*noise(t/17, 0.5)
 
 	// The sky turns from night to morning, and the sun comes up behind hills.
-	zenith := toRGB(hex(0x070914)).mix(toRGB(hex(0x243c70)), dawn)
-	low := toRGB(hex(0x1c1e48)).mix(toRGB(hex(0xd86838)), dawn)
+	zenith := shaders.ToRGB(hex(0x070914)).Mix(shaders.ToRGB(hex(0x243c70)), dawn)
+	low := shaders.ToRGB(hex(0x1c1e48)).Mix(shaders.ToRGB(hex(0xd86838)), dawn)
 	radius := min(float32(p.horizon)*0.55, 13)
 	sunX, sunY := float32(w)*0.8, float32(p.horizon*2)+radius*(1-1.7*dawn)
 	for y := range h {
 		for x := range w {
-			var half [2]rgb
+			var half [2]shaders.RGB
 			for i := range half {
 				sy := y*2 + i
 				if y < p.horizon {
 					f := float32(sy) / float32(p.horizon*2)
-					col := zenith.mix(low, f*f)
+					col := zenith.Mix(low, f*f)
 					dx, dy := float32(x)+0.5-sunX, float32(sy)+0.5-sunY
 					switch d := sqrt(dx*dx + dy*dy); {
 					case d < radius:
-						col = toRGB(hex(0xffe8a0)).mix(toRGB(hex(0xff9840)), max(0, dy/radius))
+						col = shaders.ToRGB(hex(0xffe8a0)).Mix(shaders.ToRGB(hex(0xff9840)), max(0, dy/radius))
 					case d < radius*2.6:
-						col = col.add(emberColor.scale(0.4 * dawn * (1 - (d-radius)/(radius*1.6))))
+						col = col.Add(emberColor.Scale(0.4 * dawn * (1 - (d-radius)/(radius*1.6))))
 					}
 					hill := float32(p.horizon*2) - 1 - 4*noise(float32(x)/11, 8.5) - 2*noise(float32(x)/4, 2.5)
 					if float32(sy) > hill {
-						col = toRGB(hex(0x0c0e18)).mix(toRGB(hex(0x2c2030)), dawn)
+						col = shaders.ToRGB(hex(0x0c0e18)).Mix(shaders.ToRGB(hex(0x2c2030)), dawn)
 					}
 					half[i] = col
 					continue
 				}
 				i2 := min(max((y-p.horizon-1)/max(p.band, 1), 0), 3)
 				k := colorsOf(i2 + 1)
-				dark, light := toRGB(k.dark), toRGB(k.light)
+				dark, light := shaders.ToRGB(k.dark), shaders.ToRGB(k.light)
 				reached := min(max((lit-float32(sy-p.horizon*2-2))/8, 0), 1)
-				earth := soil(x, sy, dark, light).scale(0.3 + 0.65*reached)
+				earth := soil(x, sy, dark, light).Scale(0.3 + 0.65*reached)
 				half[i] = s.way.shade(x, sy, earth, farAway/2, lit, flicker)
 				dist, at := s.way.cell(x, sy)
 				if dist <= 0 {
@@ -304,11 +305,11 @@ func (s *endScene) drawWin(c *gp.Canvas) {
 					half[i] = holeColor
 					if at <= lit {
 						f := min(-dist/1.1, 1)
-						half[i] = holeColor.mix(emberColor, 0.35).mix(flameColor, f*f).scale(flicker)
+						half[i] = holeColor.Mix(emberColor, 0.35).Mix(flameColor, f*f).Scale(flicker)
 					}
 				}
 				if dist > 0 && (sy-p.horizon*2-2)%(p.band*2) == 0 {
-					half[i] = half[i].scale(0.6) // The line between two regions.
+					half[i] = half[i].Scale(0.6) // The line between two regions.
 				}
 			}
 			halves(c, x, y, half[0], half[1])
@@ -326,10 +327,10 @@ func (s *endScene) drawWin(c *gp.Canvas) {
 		}
 	}
 	for x := range w {
-		bg := toRGB(hex(0x2a3a20))
+		bg := shaders.ToRGB(hex(0x2a3a20))
 		grass := []rune(`,'"v;.`)
 		ch := grass[int(hash(x, 909)*float32(len(grass)))%len(grass)]
-		c.DrawPixel(gp.NewPixelBg(ch, mix(hex(0x4a6a38), hex(0xc8d860), hash(x, 41)*dawn), bg.color()), x, p.horizon, 0)
+		c.DrawPixel(gp.NewPixelBg(ch, mix(hex(0x4a6a38), hex(0xc8d860), hash(x, 41)*dawn), bg.Color()), x, p.horizon, 0)
 	}
 	for i := range 4 {
 		y := p.horizon + 1 + i*p.band

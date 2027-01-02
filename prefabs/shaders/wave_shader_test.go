@@ -18,6 +18,7 @@
 package shaders
 
 import (
+	"slices"
 	"testing"
 
 	gp "github.com/nivanov/ghostplay"
@@ -102,4 +103,34 @@ func TestWaveShader(t *testing.T) {
 		})
 	}
 	wantPanic(t, "no waves", func() { NewWaveShader(WaveOptions{}) })
+}
+
+func TestWavesState(t *testing.T) {
+	var ws Waves
+	ws.Add(10, 5, 20, RGB{R: 1}, 2, 2)
+	ws.Add(0, 0, 9, RGB{}, 0, 1)
+	got := slices.Collect(ws.All())
+	if want := (Wave{X: 10, Y: 5, Front: 15, Push: 1, Light: RGB{R: 0.5}}); ws.Len() != 2 || got[0] != want {
+		t.Errorf("got %v, want %v first", got, want)
+	}
+	if dx, _, light := ws.At(24, 5); dx <= 0 || light.R <= 0 {
+		t.Errorf("at the ring: moved by %v, light %v", dx, light)
+	}
+	if dx, dy, light := ws.At(10, 5); dx != 0 || dy != 0 || light != (RGB{}) {
+		t.Errorf("inside of the ring: moved by %v, %v, light %v", dx, dy, light)
+	}
+	ws.Update()
+	if ws.Len() != 1 {
+		t.Errorf("%d waves, want 1", ws.Len())
+	}
+	ws.Shake(9)
+	ws.LimitShake(2)
+	ws.Update()
+	if !ws.IsShaking() {
+		t.Error("the shaking ends too early")
+	}
+	ws.LimitShake(0)
+	if ws.IsShaking() {
+		t.Error("the picture still shakes")
+	}
 }

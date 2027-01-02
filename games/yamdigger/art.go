@@ -17,7 +17,10 @@
 
 package main
 
-import gp "github.com/nivanov/ghostplay"
+import (
+	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
+)
 
 /*
    ______________              ___________________
@@ -251,7 +254,7 @@ type edges struct{ top, bottom, left, right bool }
 
 // drawWall draws a brick or a solid cell. (x0, y0) is its position in the field, on which the pattern
 // depends. rim is the color of the upper edge of stones.
-func drawWall(c *gp.Canvas, cl cell, x0, y0 int, e edges, rim rgb, x, y, z int) {
+func drawWall(c *gp.Canvas, cl cell, x0, y0 int, e edges, rim shaders.RGB, x, y, z int) {
 	for dy := range cellH {
 		for dx := range cellW {
 			px := stonePixel(x0+dx, y0+dy, dy, e.top, e.bottom, rim)
@@ -276,11 +279,11 @@ func drawWall(c *gp.Canvas, cl cell, x0, y0 int, e edges, rim rgb, x, y, z int) 
 // wide, and no two bricks look the same.
 func brickPixel(px gp.Pixel, x, y int) gp.Pixel {
 	pos := x + y%2
-	shade := 0.82 + 0.26*hash(pos/2, y)
+	shade := 0.82 + 0.26*shaders.Hash(pos/2, y)
 	if pos%2 == 1 { // The joint to the next brick.
 		shade *= 0.8
 	}
-	return px.WithBg(bgOf(px).scale(shade).color())
+	return px.WithBg(shaders.BgOf(px).Scale(shade).Color())
 }
 
 // Size of the blocks of a solid wall in dots. Each row of them is moved by half a block.
@@ -290,43 +293,43 @@ const (
 )
 
 // stonePixel returns a character of a solid wall: 2 dots of rough stone blocks. row is the row in the cell.
-func stonePixel(x, y, row int, hasTop, hasBottom bool, rim rgb) gp.Pixel {
-	dot := func(dotY int) rgb {
+func stonePixel(x, y, row int, hasTop, hasBottom bool, rim shaders.RGB) gp.Pixel {
+	dot := func(dotY int) shaders.RGB {
 		if gp.Uses8BitColors() {
-			return toRGB(stonePx.Fg)
+			return shaders.ToRGB(stonePx.Fg)
 		}
 		blockY := dotY / blockH
 		pos := x + blockY%2*blockW/2
-		n := 0.74 + 0.22*hash(pos/blockW, blockY) + 0.14*hash(x, dotY)
+		n := 0.74 + 0.22*shaders.Hash(pos/blockW, blockY) + 0.14*shaders.Hash(x, dotY)
 		switch {
 		case dotY%blockH == blockH-1 || pos%blockW == blockW-1: // The joints.
 			n *= 0.66
 		case dotY%blockH == 0: // The light comes from above.
 			n *= 1.18
 		}
-		return toRGB(stonePx.Fg).scale(n)
+		return shaders.ToRGB(stonePx.Fg).Scale(n)
 	}
 	top, bottom := dot(2*y), dot(2*y+1)
 	if hasTop && row == 0 {
-		top = rim.scale(0.85 + 0.15*hash(x, y))
-		if hash(x+7, y) > 0.65 { // It hangs over the edge here and there.
-			bottom = bottom.mix(rim, 0.45)
+		top = rim.Scale(0.85 + 0.15*shaders.Hash(x, y))
+		if shaders.Hash(x+7, y) > 0.65 { // It hangs over the edge here and there.
+			bottom = bottom.Mix(rim, 0.45)
 		}
 	}
 	if hasBottom && row == cellH-1 {
-		bottom = bottom.scale(0.6)
+		bottom = bottom.Scale(0.6)
 	}
-	return gp.NewPixelBg('▀', top.color(), bottom.color())
+	return gp.NewPixelBg('▀', top.Color(), bottom.Color())
 }
 
 // floorPixel returns a character of a floor. It is made of planks that are 6 characters long.
 func floorPixel(x, y int) gp.Pixel {
 	const plank = 6
-	shade := 0.85 + 0.25*hash(x/plank, y)
+	shade := 0.85 + 0.25*shaders.Hash(x/plank, y)
 	if x%plank == plank-1 {
 		shade *= 0.7
 	}
-	return floorPx.WithFg(toRGB(floorPx.Fg).scale(shade).color())
+	return floorPx.WithFg(shaders.ToRGB(floorPx.Fg).Scale(shade).Color())
 }
 
 // drawHole draws a hole: a flash after the hit, and a brick that grows from the bottom when it closes.

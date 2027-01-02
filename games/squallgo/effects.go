@@ -21,6 +21,7 @@ import (
 	"math/rand/v2"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -53,12 +54,12 @@ type flasher struct {
 	now    int
 	starts [flashesASec]int // Frames of the last flashes, plus 1.
 	left   int
-	color  skyRGB
+	color  shaders.RGB
 	lit    bool // The frame before this one was lit.
 }
 
 // flash starts a flash and reports whether the limits allow it.
-func (f *flasher) flash(color skyRGB, frames int) bool {
+func (f *flasher) flash(color shaders.RGB, frames int) bool {
 	oldest := 0
 	for i, s := range f.starts {
 		if s < f.starts[oldest] {
@@ -98,10 +99,10 @@ func (s *flashShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 		}
 		px := at.Px
 		if px.Char != ' ' && px.Fg != skyDanger {
-			px = px.WithFg(skyOf(px.Fg).mix(s.f.color, 0.6).color())
+			px = px.WithFg(shaders.ToRGB(px.Fg).Mix(s.f.color, 0.6).Color())
 		}
 		if bg, ok := px.Bg(); ok {
-			px = px.WithBg(skyOf(bg).mix(s.f.color, 0.55).color())
+			px = px.WithBg(shaders.ToRGB(bg).Mix(s.f.color, 0.55).Color())
 		}
 		c.DrawPixel(px, x, y, at.Z)
 	}
@@ -115,13 +116,13 @@ type fxParticle struct {
 	turn         float32 // Angle by which the speed turns in each frame.
 	age, life    int
 	chars        string // The character changes with the age.
-	from, to     skyRGB
+	from, to     shaders.RGB
 	sinks        bool // It makes a ring when it falls into the sea.
 }
 
 type fxFlare struct {
 	x, y, radius float32
-	color        skyRGB
+	color        shaders.RGB
 	age, life    int
 }
 
@@ -133,7 +134,7 @@ type fxOrbit struct {
 type fxPiece struct {
 	x, y, vx, vy float32
 	ch           rune
-	color        skyRGB
+	color        shaders.RGB
 	row          int // Row of the sea where it swims.
 }
 
@@ -201,7 +202,7 @@ func (fx *skyFX) spray(n int, x, y, lo, hi float32, p fxParticle) {
 	}
 }
 
-func (fx *skyFX) flare(x, y, radius float32, color skyRGB, life int) {
+func (fx *skyFX) flare(x, y, radius float32, color shaders.RGB, life int) {
 	if len(fx.flares) < 48 {
 		fx.flares = append(fx.flares, fxFlare{x, y, radius, color, 0, life})
 	}
@@ -212,38 +213,38 @@ func (fx *skyFX) burst(kind creatureKind, x, y float32) {
 	switch kind {
 	case drizzlet: // Drops.
 		fx.spray(20, x, y, 0.25, 0.85, fxParticle{gravity: 0.045, vy: -0.15, drag: 0.04, life: 24,
-			chars: "Oo.'", from: skyDrizzlet.mix(skyWhite, 0.5), to: skyDrizzlet.scale(0.55), sinks: true})
+			chars: "Oo.'", from: skyDrizzlet.Mix(skyWhite, 0.5), to: skyDrizzlet.Scale(0.55), sinks: true})
 		fx.flare(x, y, 10, skyDrizzlet, 8)
 	case gustling: // A gust that turns.
 		for i := range 30 {
 			a := float32(i%3)*2.094 + float32(i/3)*0.28
 			v := 0.22 + float32(i/3)*0.045
 			fx.add(fxParticle{x: x + skyCos(a), y: y + skySin(a)/2, vx: skyCos(a) * v, vy: skySin(a) * v / 2,
-				turn: 0.17, drag: 0.02, life: 22 + i/3, chars: "@~-.", from: skyGustling.mix(skyWhite, 0.3), to: skyGustling.scale(0.45)})
+				turn: 0.17, drag: 0.02, life: 22 + i/3, chars: "@~-.", from: skyGustling.Mix(skyWhite, 0.3), to: skyGustling.Scale(0.45)})
 		}
 		fx.flare(x, y, 11, skyGustling, 9)
 	case murk: // Fog.
 		fx.spray(34, x, y, 0.05, 0.42, fxParticle{vy: -0.03, drag: 0.07, life: 36,
-			chars: "▓▒▒░░", from: skyMurk, to: skyMurk.scale(0.4)})
+			chars: "▓▒▒░░", from: skyMurk, to: skyMurk.Scale(0.4)})
 		fx.flare(x, y, 9, skyMurk, 8)
 	case hailback: // Ice splinters.
 		for _, ch := range []string{"/'.", "\\'.", "<*.", ">+.", "*+."} {
 			fx.spray(5, x, y, 0.5, 1.3, fxParticle{gravity: 0.035, drag: 0.07, life: 20,
-				chars: ch, from: skyWhite, to: skyHailback.scale(0.6), sinks: true})
+				chars: ch, from: skyWhite, to: skyHailback.Scale(0.6), sinks: true})
 		}
 		fx.flare(x, y, 12, skyHailback, 6)
 	case stormcrown: // A crown that falls apart.
 		for i := range 5 { // Its points.
 			dx := float32(i-2) * 2
 			fx.add(fxParticle{x: x + dx, y: y - 1.5, vx: dx * 0.055, vy: -0.3 - fx.random(0, 0.15) + 0.03*dx*dx/4,
-				gravity: 0.03, life: 45, chars: "AA^>v<^>v'", from: skyCrown.mix(skyWhite, 0.4), to: skyCrown.scale(0.7), sinks: true})
+				gravity: 0.03, life: 45, chars: "AA^>v<^>v'", from: skyCrown.Mix(skyWhite, 0.4), to: skyCrown.Scale(0.7), sinks: true})
 		}
 		for _, dx := range []float32{-4, -2, 0, 2, 4} { // The band.
 			fx.add(fxParticle{x: x + dx, y: y, vx: dx * 0.05, vy: -0.08, gravity: 0.025, life: 34,
-				chars: "==-.", from: skyCrown, to: skyCrown.scale(0.5), sinks: true})
+				chars: "==-.", from: skyCrown, to: skyCrown.Scale(0.5), sinks: true})
 		}
 		fx.spray(26, x, y, 0.2, 0.9, fxParticle{gravity: 0.012, drag: 0.08, life: 30,
-			chars: "*+..", from: skySpark, to: skyCrown.scale(0.5)})
+			chars: "*+..", from: skySpark, to: skyCrown.Scale(0.5)})
 		fx.flare(x, y, 18, skyCrown, 14)
 	}
 }
@@ -251,10 +252,10 @@ func (fx *skyFX) burst(kind creatureKind, x, y float32) {
 // explosion is a burst of fire colors, for bosses and the skiff.
 func (fx *skyFX) explosion(x, y float32) {
 	fx.spray(22, x, y, 0.2, 1.1, fxParticle{gravity: 0.015, drag: 0.09, life: 22,
-		chars: "#*+:.", from: skySpark, to: skyThemes[3].accent.mix(skyViolet, 0.4)})
+		chars: "#*+:.", from: skySpark, to: skyThemes[3].accent.Mix(skyViolet, 0.4)})
 	fx.spray(8, x, y, 0.05, 0.25, fxParticle{vy: -0.07, drag: 0.04, life: 30,
-		chars: "▒░░", from: skyMurk.scale(0.8), to: skyMurk.scale(0.3)})
-	fx.flare(x, y, 15, skySpark.mix(skyThemes[3].accent, 0.5), 10)
+		chars: "▒░░", from: skyMurk.Scale(0.8), to: skyMurk.Scale(0.3)})
+	fx.flare(x, y, 15, skySpark.Mix(skyThemes[3].accent, 0.5), 10)
 }
 
 // chain lets explosions run over a box for 2 seconds, when a boss is killed.
@@ -284,7 +285,7 @@ func (fx *skyFX) wreck(x, y float32) {
 			vx: fx.random(-0.55, 0.55), vy: fx.random(-0.7, -0.15), ch: ch, color: col, row: 1 + fx.rng.IntN(3)})
 	}
 	fx.spray(24, x, y, 0.3, 1.1, fxParticle{gravity: 0.04, drag: 0.05, life: 22,
-		chars: "*+:.", from: skyWhite, to: skyBlue.scale(0.6), sinks: true})
+		chars: "*+:.", from: skyWhite, to: skyBlue.Scale(0.6), sinks: true})
 	fx.flare(x, y, 20, skySkiff, 12)
 }
 
@@ -431,7 +432,7 @@ func (fx *skyFX) update(v fieldView) {
 func (fx *skyFX) draw(c *gp.Canvas) {
 	if r := fx.rings; r != nil {
 		fade := 1 - skySmooth(0.5, 1, float32(r.age)/float32(r.life))
-		col := skyCrown.mix(skySpark, 0.5).scale(0.3 + 0.3*fade).color()
+		col := skyCrown.Mix(skySpark, 0.5).Scale(0.3 + 0.3*fade).Color()
 		for i := range 3 {
 			if r.rx[i] <= 0 {
 				continue
@@ -456,14 +457,14 @@ func (fx *skyFX) draw(c *gp.Canvas) {
 		for _, d := range fx.arcDots {
 			fx.arcs.dot(d)
 		}
-		fx.arcs.draw(c, skySpark.color(), skyBlue.color(), zBolt, nil)
+		fx.arcs.draw(c, skySpark.Color(), skyBlue.Color(), zBolt, nil)
 	}
 	for i := range fx.parts {
 		p := &fx.parts[i]
 		runes := []rune(p.chars)
 		t := float32(p.age) / float32(p.life)
 		ch := runes[min(int(t*float32(len(runes))), len(runes)-1)]
-		c.DrawPixel(gp.NewPixel(ch, p.from.mix(p.to, t).color()), skyFloor(p.x), skyFloor(p.y), zEffects)
+		c.DrawPixel(gp.NewPixel(ch, p.from.Mix(p.to, t).Color()), skyFloor(p.x), skyFloor(p.y), zEffects)
 	}
 	for _, o := range fx.orbits {
 		// First it flies to the ring, then around it.
@@ -472,10 +473,10 @@ func (fx *skyFX) draw(c *gp.Canvas) {
 		a := t * 14
 		cx, cy := fx.mastX+skyCos(a)*3*near, fx.mastY+skySin(a)*1.2*near
 		x, y := o.x+(cx-o.x)*near, o.y+(cy-o.y)*near
-		c.DrawPixel(gp.NewPixel('*', skySpark.color()), skyFloor(x), skyFloor(y), zEffects)
+		c.DrawPixel(gp.NewPixel('*', skySpark.Color()), skyFloor(x), skyFloor(y), zEffects)
 		if near >= 1 {
 			b := a - 0.5
-			c.DrawPixel(gp.NewPixel('.', skyBlue.color()), skyFloor(fx.mastX+skyCos(b)*3), skyFloor(fx.mastY+skySin(b)*1.2), zEffects)
+			c.DrawPixel(gp.NewPixel('.', skyBlue.Color()), skyFloor(fx.mastX+skyCos(b)*3), skyFloor(fx.mastY+skySin(b)*1.2), zEffects)
 		}
 	}
 	for i, p := range fx.pieces {
@@ -483,7 +484,7 @@ func (fx *skyFX) draw(c *gp.Canvas) {
 		if p.vy == 0 && (fx.frame/12+i)%3 == 0 {
 			y += 0.6 // Bobbing.
 		}
-		c.DrawPixel(gp.NewPixel(p.ch, p.color.color()), skyFloor(p.x), skyFloor(y), zEffects)
+		c.DrawPixel(gp.NewPixel(p.ch, p.color.Color()), skyFloor(p.x), skyFloor(y), zEffects)
 	}
 }
 
@@ -513,7 +514,7 @@ func (s *rayShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 	c, frame := ctx.Canvas(), ctx.CameraFrame()
 	age := fx.rayAge / skyStep * skyStep
 	fade := skySmooth(0, 30, float32(age)) * (1 - skySmooth(float32(fx.rayTo-20), float32(fx.rayTo), float32(age)))
-	warm := skySpark.mix(skyThemes[0].accent, 0.35)
+	warm := skySpark.Mix(skyThemes[0].accent, 0.35)
 	bottom := min(skyFloor(fx.rayY)+2, s.look.view.h-1)
 	for y := 0; y <= bottom; y++ {
 		up := (fx.rayY - float32(y)) * 0.35 // The shafts come from the upper left.
@@ -534,10 +535,10 @@ func (s *rayShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 			}
 			px := at.Px
 			if px.Char != ' ' && px.Fg != skyDanger {
-				px = px.WithFg(skyOf(px.Fg).add(warm.scale(a * 0.6)).color())
+				px = px.WithFg(shaders.ToRGB(px.Fg).Add(warm.Scale(a * 0.6)).Color())
 			}
 			if bg, ok := px.Bg(); ok {
-				px = px.WithBg(skyOf(bg).add(warm.scale(a)).color())
+				px = px.WithBg(shaders.ToRGB(bg).Add(warm.Scale(a)).Color())
 			}
 			c.DrawPixel(px, x, y, at.Z)
 		}

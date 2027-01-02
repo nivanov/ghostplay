@@ -25,6 +25,7 @@ import (
 	"time"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -83,7 +84,7 @@ func BenchmarkFrame(b *testing.B) {
 	s.input = func(*world) action { return action{} }
 	s.clock.hold = 1 << 30 // The world stays as it is.
 	for len(rs.crumbs.list) < maxCrumbs {
-		rs.spray(pos{1 + len(rs.crumbs.list)%20, 5}, 1, rgb{0.5, 0.4, 0.3})
+		rs.spray(pos{1 + len(rs.crumbs.list)%20, 5}, 1, shaders.RGB{R: 0.5, G: 0.4, B: 0.3})
 	}
 	frames := 0
 	for b.Loop() {
@@ -92,7 +93,7 @@ func BenchmarkFrame(b *testing.B) {
 				w.fire[9][x] = 3
 			}
 			rs.pop(pos{12, 9}, 60, 0.5, 30, "*+.", whiteColor, goldColor)
-			rs.fx.wave(40, 20, 40, rgb{1, 0.6, 0.3}, 18)
+			rs.fx.wave(40, 20, 40, shaders.RGB{R: 1, G: 0.6, B: 0.3}, 18)
 			rs.crumbs.jump(rs.fx)
 		}
 		frames++

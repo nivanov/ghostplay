@@ -157,9 +157,9 @@ func TestEffectsOfLargestChainStayLimited(t *testing.T) {
 		x := s.extras()
 		most = max(most, len(x.live))
 		stopped = stopped || s.stop > 0
-		if len(x.live) > maxParticles || len(s.fx.flashes) > maxFlashes || len(s.fx.waves) > maxWaves || len(x.anims) > maxAnims {
+		if len(x.live) > maxParticles || s.fx.NumFlashes() > maxFlashes || s.fx.Waves().Len() > maxWaves || len(x.anims) > maxAnims {
 			t.Fatalf("too many: %d particles, %d flashes, %d waves, %d animations",
-				len(x.live), len(s.fx.flashes), len(s.fx.waves), len(x.anims))
+				len(x.live), s.fx.NumFlashes(), s.fx.Waves().Len(), len(x.anims))
 		}
 	}
 	if most < 50 || !stopped {
@@ -173,7 +173,7 @@ func TestEffectsCalm(t *testing.T) {
 		shaken, stopped, white := false, false, false
 		look := func() {
 			x := v.extras()
-			shaken = shaken || v.fx.shake > 0 || x.big > 0
+			shaken = shaken || v.fx.Waves().IsShaking() || x.big > 0
 			stopped = stopped || v.stop > 0
 			white = white || x.white > 0
 		}
@@ -226,7 +226,7 @@ func TestEffectsOutOfView(t *testing.T) {
 	v := fxView(fxWorld(1), false)
 	v.frame = gp.NewRect(0, 0, gp.MustDim(60, 20))
 	v.showEffects(nil, event{kind: evExplosion, cell: v.world.cell(29, 11), n: 5})
-	if len(v.fx.queue) != 0 || v.fx.shake != 0 {
+	if len(v.fx.Emit(nil)) != 0 || v.fx.Waves().IsShaking() {
 		t.Error("effects far out of view")
 	}
 }

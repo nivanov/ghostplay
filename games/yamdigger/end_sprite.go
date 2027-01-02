@@ -22,6 +22,8 @@ import (
 
 	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
+	"github.com/nivanov/ghostplay/prefabs/particles"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -52,7 +54,7 @@ type endSprite struct {
 	lost   *gp.Image
 	isWon  bool
 	start  int // Tick when it was shown.
-	lights lightMap
+	lights shaders.LightMap
 }
 
 func newEndSprite(fx *effects) *endSprite {
@@ -67,7 +69,7 @@ func newEndSprite(fx *effects) *endSprite {
 }
 
 func (s *endSprite) show(isWon bool) {
-	s.isWon, s.start = isWon, s.fx.tick
+	s.isWon, s.start = isWon, s.fx.Tick()
 	s.SetVisible(true)
 }
 
@@ -85,7 +87,7 @@ func (s *endSprite) origin() (x, y int) {
 
 // lavaTop returns the first row of the lava, which rises at the start.
 func (s *endSprite) lavaTop() int {
-	return s.fx.area.Height() - min(1+(s.fx.tick-s.start)/8, endLavaH)
+	return s.fx.area.Height() - min(1+(s.fx.Tick()-s.start)/8, endLavaH)
 }
 
 // animate adds the particles of a frame.
@@ -96,41 +98,41 @@ func (s *endSprite) animate() {
 	logoX := x0 + (fieldW-s.logo().Width())/2
 	if !s.isWon {
 		for range 1 + fx.area.Width()/90 {
-			fx.ember(random(0, w), float32(s.lavaTop()))
+			fx.ember(gp.RandFloat(0, w), float32(s.lavaTop()))
 		}
 		if chance(0.12) {
-			fx.lavaBubble(random(0, w), float32(s.lavaTop()))
+			fx.lavaBubble(gp.RandFloat(0, w), float32(s.lavaTop()))
 		}
 		if chance(0.25) { // The title melts.
-			fx.add(particle{
-				x: float32(logoX) + random(0, float32(s.lost.Width())), y: float32(y0 + endLogoY + s.lost.Height()),
-				gravity: 0.02, life: 40, chars: "'│!·", colors: playerColors[1:], z: emberZ,
+			fx.add(particles.Particle{
+				X: float32(logoX) + gp.RandFloat(0, float32(s.lost.Width())), Y: float32(y0 + endLogoY + s.lost.Height()),
+				Gravity: 0.02, Life: 40, Chars: "'│!·", Colors: playerColors[1:], Z: emberZ,
 			})
 		}
 		return
 	}
-	if (fx.tick-s.start)%22 == 1 {
-		fx.firework(random(0.08, 0.92)*w, h-2)
+	if (fx.Tick()-s.start)%22 == 1 {
+		fx.firework(gp.RandFloat(0.08, 0.92)*w, h-2)
 	}
-	if fx.tick%4 == 0 {
-		fx.add(particle{
-			x: random(0, w), y: 0, vy: random(0.12, 0.3), sway: 0.15, life: int(h / 0.12), chars: []string{"■", "*", "▪", "o"}[floor(random(0, 4))],
-			colors: goldColors[1:3], z: emberZ,
+	if fx.Tick()%4 == 0 {
+		fx.add(particles.Particle{
+			X: gp.RandFloat(0, w), Y: 0, VY: gp.RandFloat(0.12, 0.3), Sway: 0.15, Life: int(h / 0.12), Chars: []string{"■", "*", "▪", "o"}[floor(gp.RandFloat(0, 4))],
+			Colors: goldColors[1:3], Z: emberZ,
 		})
 	}
 	if chance(0.3) {
-		fx.sparkle(float32(logoX)+random(0, float32(s.won.Width())), float32(y0+endLogoY)+random(0, 6), goldColors[:2], fxZ)
+		fx.sparkle(float32(logoX)+gp.RandFloat(0, float32(s.won.Width())), float32(y0+endLogoY)+gp.RandFloat(0, 6), goldColors[:2], fxZ)
 	}
 }
 
 func (s *endSprite) draw(ctx gp.SceneObjectContext) {
-	c, area, tick := ctx.Canvas(), s.fx.area, s.fx.tick
+	c, area, tick := ctx.Canvas(), s.fx.area, s.fx.Tick()
 	if area.IsEmpty() {
 		return
 	}
 	x0, y0 := s.origin()
 	m := &s.lights
-	m.reset(area.Width(), area.Height(), rgb{0.5, 0.5, 0.6})
+	m.Reset(area, shaders.RGB{R: 0.5, G: 0.5, B: 0.6})
 	s.fx.addFlashes(m)
 	logo := s.logo()
 	logoX, logoY := x0+(fieldW-logo.Width())/2, y0+endLogoY
@@ -165,11 +167,11 @@ func (s *endSprite) draw(ctx gp.SceneObjectContext) {
 	}
 
 	top := s.lavaTop()
-	m.addGlow(top, tick, 1.1)
-	drawCave(c, m, rgb{0.18, 0.04, 0.11}) // Bordeaux.
+	addGlow(m, top, tick, 1.1)
+	drawCave(c, m, shaders.RGB{R: 0.18, G: 0.04, B: 0.11}) // Bordeaux.
 	drawLavaSea(c, area.Width(), top, area.Height(), tick)
 	drawLogo(c, logo, logoX, logoY, age, func(x, y int) gp.Color {
-		return hotColor(x, y, tick*2, float32(y)*0.1).mix(rgb{1, 0.25, 0.15}, 0.5).color()
+		return hotColor(x, y, tick*2, float32(y)*0.1).Mix(shaders.RGB{R: 1, G: 0.25, B: 0.15}, 0.5).Color()
 	})
 	ledgeY := area.Height() - endLavaH - 2
 	for i, x := range []int{left, right} {
@@ -186,30 +188,30 @@ func (s *endSprite) draw(ctx gp.SceneObjectContext) {
 	// The soul of the player flies over the lava.
 	soulX := area.Width()/2 + floor(float32(area.Width())*0.3*sin(float32(tick)*0.02))
 	soulY := ledgeY + floor(1.4*sin(float32(tick)*0.11))
-	drawArt(c, fallArt, soulLook(gradient(soulColors, 0.35+0.2*sin(float32(tick/lightTicks)*0.3))), soulX, soulY, playerZ)
+	drawArt(c, fallArt, soulLook(shaders.Gradient(soulColors, 0.35+0.2*sin(float32(tick/lightTicks)*0.3))), soulX, soulY, playerZ)
 }
 
 // drawRays draws rays of light that turn slowly around the dialog.
 func (s *endSprite) drawRays(c *gp.Canvas) {
-	area, t := s.fx.area, float32(s.fx.tick/lightTicks*lightTicks)
+	area, t := s.fx.area, float32(s.fx.Tick()/lightTicks*lightTicks)
 	cx, cy := float32(area.Width())/2, float32(area.Height())/2
 	for x, y := range area.Points() {
 		dx, dy := float32(x)+0.5-cx, (float32(y)+0.5-cy)*2
 		angle := float32(math.Atan2(float64(dy), float64(dx)))
 		ray := max(0, sin(angle*7+t*0.03))
-		light := s.lights.at(x, y)
-		bg := rgb{0.22, 0.15, 0.03}.scale(ray / (1 + sqrt(dx*dx+dy*dy)/60)).add(rgb{0.03, 0.03, 0.07})
-		bg = bg.add(rgb{light.r - 0.5, light.g - 0.5, light.b - 0.6}.scale(0.25))
-		c.DrawPixel(gp.NewPixelBg(' ', gp.ColorBlack, bg.color()), x, y, 0)
+		light := s.lights.At(x, y)
+		bg := shaders.RGB{R: 0.22, G: 0.15, B: 0.03}.Scale(ray / (1 + sqrt(dx*dx+dy*dy)/60)).Add(shaders.RGB{R: 0.03, G: 0.03, B: 0.07})
+		bg = bg.Add(shaders.RGB{R: light.R - 0.5, G: light.G - 0.5, B: light.B - 0.6}.Scale(0.25))
+		c.DrawPixel(gp.NewPixelBg(' ', gp.ColorBlack, bg.Color()), x, y, 0)
 	}
 }
 
 // drawCave draws the wall of a cave in the light of m, from the top left corner of the canvas.
-func drawCave(c *gp.Canvas, m *lightMap, tint rgb) {
-	for y := range m.h {
-		for x := range m.w {
+func drawCave(c *gp.Canvas, m *shaders.LightMap, tint shaders.RGB) {
+	for y := range m.Area().Height() {
+		for x := range m.Area().Width() {
 			dot := func(half int) gp.Color {
-				return caveColor(x, 2*y+half, tint, rgb{0.5, 0.5, 0.6}, m.at(x, y), 0.16).color()
+				return caveColor(x, 2*y+half, tint, shaders.RGB{R: 0.5, G: 0.5, B: 0.6}, m.At(x, y), 0.16).Color()
 			}
 			c.DrawPixel(gp.NewPixelBg('▀', dot(0), dot(1)), x, y, 0)
 		}
@@ -231,7 +233,9 @@ func lavaWave(x, tick int) float32 {
 func lavaLevel(x, tick int) int { return floor(8*(0.2+0.46*lavaWave(x, tick)) + 0.5) }
 
 // surfaceGlow returns the light that is added to lava with the given depth in rows. The surface is brighter.
-func surfaceGlow(depth float32) rgb { return rgb{0.15, 0.12, 0}.scale(max(1-depth, 0)) }
+func surfaceGlow(depth float32) shaders.RGB {
+	return shaders.RGB{R: 0.15, G: 0.12, B: 0}.Scale(max(1-depth, 0))
+}
 
 // drawLavaSea draws waves of lava around the top of row top. bottom is the first row below the lava. The
 // cave has to be on the canvas already, because it is visible above the waves.
@@ -246,7 +250,7 @@ func drawLavaSea(c *gp.Canvas, w, top, bottom, tick int) {
 			depth := max(float32(fill)/8-1, 0) // Of the top of the row, in rows.
 			lava := lavaPixel(x, y, tick, depth, float32(bottom-top+1))
 			if fill < 8 {
-				lava = gp.NewPixelBg(lowerBlocks[fill-1], lava.Fg, bgOf(c.ZPixel(x, y).Px).color())
+				lava = gp.NewPixelBg(lowerBlocks[fill-1], lava.Fg, shaders.BgOf(c.ZPixel(x, y).Px).Color())
 			}
 			c.DrawPixel(lava, x, y, 0)
 		}
@@ -254,11 +258,11 @@ func drawLavaSea(c *gp.Canvas, w, top, bottom, tick int) {
 }
 
 // drawLedge draws a floor over the whole width in the light of m.
-func drawLedge(c *gp.Canvas, w, y int, m *lightMap) {
+func drawLedge(c *gp.Canvas, w, y int, m *shaders.LightMap) {
 	for x := range w {
-		light := m.at(x, y)
+		light := m.At(x, y)
 		px := floorPixel(x, y)
-		c.DrawPixel(px.WithFg(toRGB(px.Fg).mul(light.add(rgb{0.3, 0.3, 0.2})).color()), x, y, 0)
+		c.DrawPixel(px.WithFg(shaders.ToRGB(px.Fg).Mul(light.Add(shaders.RGB{R: 0.3, G: 0.3, B: 0.2})).Color()), x, y, 0)
 	}
 }
 

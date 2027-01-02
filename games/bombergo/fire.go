@@ -17,7 +17,10 @@
 
 package main
 
-import gp "github.com/nivanov/ghostplay"
+import (
+	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
+)
 
 /*
    ______________              ___________________
@@ -72,7 +75,7 @@ func (f *fire) update() {
 	t := float32(v.tick)
 	sum := float32(0)
 	for y := range f.h {
-		wind := noise(float32(y)*0.13, t*0.05) - 0.5
+		wind := shaders.Noise(float32(y)*0.13, t*0.05) - 0.5
 		for x := range f.w {
 			at := func(dx, dy int) float32 {
 				x, y := x+dx, y+dy
@@ -82,13 +85,13 @@ func (f *fire) update() {
 				return f.heat[y*f.w+x]
 			}
 			side := 1
-			if n := noise(float32(x)*0.3, float32(y)*0.3-t*0.2); n+wind < 0.5 {
+			if n := shaders.Noise(float32(x)*0.3, float32(y)*0.3-t*0.2); n+wind < 0.5 {
 				side = -1
 			}
 			h := 0.38*at(0, 1) + 0.24*at(side, 1) + 0.16*at(0, 2) + 0.17*at(0, 0)
-			h -= 0.016 + 0.03*hash(x, y+int(t)*7)
+			h -= 0.016 + 0.03*shaders.Hash(x, y+int(t)*7)
 			if cell := y/(2*tileH)*w.w + x/tileW; f.hot[cell] {
-				h = max(h, 0.55+0.45*noise(float32(x)*0.45, float32(y)*0.45+t*0.35))
+				h = max(h, 0.55+0.45*shaders.Noise(float32(x)*0.45, float32(y)*0.45+t*0.35))
 			} else if w.tiles[cell] == tileSolid { // It goes around pillars.
 				h *= 0.6
 			}
@@ -137,25 +140,25 @@ func (f *fire) at(x, y int) float32 {
 }
 
 // heatColor returns the color of heat: smoke, dark red, orange, yellow and white.
-func heatColor(h float32) rgb {
+func heatColor(h float32) shaders.RGB {
 	stops := [...]struct {
 		at float32
-		c  rgb
+		c  shaders.RGB
 	}{
-		{0.00, rgb{0.10, 0.10, 0.11}}, {0.14, rgb{0.17, 0.14, 0.14}}, {0.24, rgb{0.32, 0.08, 0.05}},
-		{0.36, rgb{0.62, 0.20, 0.05}}, {0.55, rgb{0.96, 0.45, 0.08}}, {0.72, rgb{1.00, 0.75, 0.22}},
-		{0.90, rgb{1.00, 0.95, 0.68}}, {1.00, rgb{1, 1, 1}},
+		{0.00, shaders.RGB{R: 0.10, G: 0.10, B: 0.11}}, {0.14, shaders.RGB{R: 0.17, G: 0.14, B: 0.14}}, {0.24, shaders.RGB{R: 0.32, G: 0.08, B: 0.05}},
+		{0.36, shaders.RGB{R: 0.62, G: 0.20, B: 0.05}}, {0.55, shaders.RGB{R: 0.96, G: 0.45, B: 0.08}}, {0.72, shaders.RGB{R: 1.00, G: 0.75, B: 0.22}},
+		{0.90, shaders.RGB{R: 1.00, G: 0.95, B: 0.68}}, {1.00, shaders.RGB{R: 1, G: 1, B: 1}},
 	}
 	for i := 1; i < len(stops); i++ {
 		if a, b := stops[i-1], stops[i]; h <= b.at {
-			return a.c.mix(b.c, (h-a.at)/(b.at-a.at))
+			return a.c.Mix(b.c, (h-a.at)/(b.at-a.at))
 		}
 	}
 	return stops[len(stops)-1].c
 }
 
 // cover draws the fire over a character at a position of the arena, and returns it with its new colors.
-func (f *fire) cover(px gp.Pixel, fg, bg rgb, x, y, z int) (gp.Pixel, rgb, rgb) {
+func (f *fire) cover(px gp.Pixel, fg, bg shaders.RGB, x, y, z int) (gp.Pixel, shaders.RGB, shaders.RGB) {
 	if f.isOut {
 		return px, fg, bg
 	}
@@ -173,15 +176,15 @@ func (f *fire) cover(px gp.Pixel, fg, bg rgb, x, y, z int) (gp.Pixel, rgb, rgb) 
 	c := heatColor(heat)
 	part := min((heat-minHeat)/(maxOutside-minHeat), 1)
 	if z > 0 || gp.Uses8BitColors() { // Actors stay visible in smoke.
-		return px, fg, bg.mix(c, 0.5*part)
+		return px, fg, bg.Mix(c, 0.5*part)
 	}
-	bg = bg.mix(c, 0.75*part)
+	bg = bg.Mix(c, 0.75*part)
 	if px.Char == ' ' || part > 0.3 {
 		char := '░'
 		if part > 0.6 {
 			char = '▒'
 		}
-		return px.WithChar(char), c.scale(1.25).mix(bg, 1-part), bg
+		return px.WithChar(char), c.Scale(1.25).Mix(bg, 1-part), bg
 	}
-	return px, fg.mix(c, part), bg
+	return px, fg.Mix(c, part), bg
 }

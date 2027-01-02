@@ -503,7 +503,7 @@ The simulation doesn't import the engine, so it can be tested without a terminal
 | `art.go` | Images, and the colors of each element |
 | `colors.go` | The color schemes of the caves, and the palettes |
 | `cave_sprite.go` | Draws the world |
-| `light.go`, `effects.go`, `play_effects.go` | Light, particles, waves, and the effects for events |
+| `light.go`, `play_effects.go` | Light, and the effects for events. Particles and waves are from `prefabs/particles` and `prefabs/shaders` |
 | `play_scene.go`, `title_scene.go`, `end_sprite.go`, `dialog.go` | Scenes and dialogs |
 | `audio.go`, `sounds/*.wav` | Sounds |
 | `internal/gensounds` | The program that makes the sounds |

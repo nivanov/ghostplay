@@ -20,6 +20,8 @@ package main
 import (
 	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
+	"github.com/nivanov/ghostplay/prefabs/particles"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -59,22 +61,22 @@ func newLogo(text string) *logo {
 }
 
 // update moves the fuse on, and shows an explosion at each letter that it has passed. The logo is at x0, y0.
-func (l *logo) update(fx *effects, x0, y0 int) {
+func (l *logo) update(fx *particles.Effects, x0, y0 int) {
 	l.age++
 	t := l.age - logoDelay
 	x := x0
 	for i, img := range l.letters {
 		cx, cy := float32(x)+float32(img.Width())/2, float32(y0)+logoH/2.0
 		if t == (i+1)*letterTime {
-			fx.flash(cx, cy, 30, flashLight, 8)
-			fx.wave(cx, cy, 26, fireLight, 1.5, 14)
-			fx.burst(14, 0.6, particle{x: cx, y: cy, gravity: 0.025, drag: 0.03, life: 24, chars: "*+*+.", colors: fireColors, z: fxZ})
+			fx.Flash(cx, cy, 30, flashLight, 8)
+			fx.Wave(cx, cy, 26, fireLight, 1.5, 14)
+			fx.Burst(14, 0.6, particles.Particle{X: cx, Y: cy, Gravity: 0.025, Drag: 0.03, Life: 24, Chars: "*+*+.", Colors: fireColors, Z: fxZ})
 		}
 		if t >= i*letterTime && t < (i+1)*letterTime {
 			part := float32(t-i*letterTime) / letterTime
-			fx.burst(3, 0.22, particle{
-				x: float32(x) + part*float32(img.Width()), y: cy + 2*sin(part*6), gravity: 0.02, life: 10,
-				chars: "*+.", colors: fireColors[:4], z: fxZ,
+			fx.Burst(3, 0.22, particles.Particle{
+				X: float32(x) + part*float32(img.Width()), Y: cy + 2*sin(part*6), Gravity: 0.02, Life: 10,
+				Chars: "*+.", Colors: fireColors[:4], Z: fxZ,
 			})
 		}
 		x += img.Width()
@@ -96,14 +98,14 @@ func (l *logo) draw(c *gp.Canvas, x0, y0 int) {
 			color := mix(dimColor, screenColor, 0.6)
 			switch {
 			case done >= 0:
-				color = gradient([]gp.Color{lampColor, hex(0xff9a2e), scarfColor, hex(0xa81e5a)}, float32(dy)/(logoH-1))
+				color = shaders.Gradient([]gp.Color{lampColor, hex(0xff9a2e), scarfColor, hex(0xa81e5a)}, float32(dy)/(logoH-1))
 				shine := float32((x + dx - x0 + 2*dy - l.age*2) % 160)
 				if shine > -8 && shine < 0 {
 					color = mix(color, white, 0.7)
 				}
 				color = mix(white, color, min(float32(done)/8, 1))
 			case done >= -letterTime && dx*letterTime < (done+letterTime)*img.Width():
-				color = gradient(fireColors, float32((done+letterTime)*img.Width()/letterTime-dx)/6)
+				color = shaders.Gradient(fireColors, float32((done+letterTime)*img.Width()/letterTime-dx)/6)
 			}
 			c.DrawPixel(px.WithFg(color), x+dx, y0+dy, dialogZ)
 		}

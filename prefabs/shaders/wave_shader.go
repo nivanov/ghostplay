@@ -49,7 +49,8 @@ type WaveOptions struct {
 	Skip func(zpx gp.ZPixel, x, y int) bool
 }
 
-// WaveShader draws [Waves], which are rings of light that bend the picture, and shakes the picture. It does nothing while there are none.
+// WaveShader draws [Waves], which are rings of light that bend the picture, and shakes the picture. It does
+// nothing while there are none.
 //
 // It always works on the camera frame, so attach it to a [gp.OffScreenSprite], after a [LightShader].
 type WaveShader struct {
@@ -68,7 +69,7 @@ func NewWaveShader(opts WaveOptions) *WaveShader {
 // Render implements [gp.Shader].
 func (s *WaveShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 	ws := s.opts.Waves
-	if ws.shake == 0 && len(ws.waves) == 0 {
+	if !ws.IsShaking() && ws.Len() == 0 {
 		return
 	}
 	canv, area := ctx.Canvas(), shadedArea(ctx, s.opts.Area)
@@ -79,25 +80,7 @@ func (s *WaveShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 		if isSkipped(zpx, cx, cy) {
 			continue
 		}
-		var dx, dy float32
-		var light RGB
-		if ws.shake > 0 {
-			dx = float32(floor(3*Hash(cy-area.Y, ws.tick/2))-1) * min(1, float32(ws.shake)/4)
-		}
-		for _, w := range ws.waves {
-			part := float32(w.age+1) / float32(w.life)
-			r := w.radius * (1 - (1-part)*(1-part)) // It slows down.
-			x, y := float32(cx)+0.5-w.x, (float32(cy)+0.5-w.y)*2
-			d := sqrt(x*x + y*y)
-			edge := 1 - max(d-r, r-d)/waveWidth
-			if edge <= 0 || d == 0 {
-				continue
-			}
-			edge *= 1 - part
-			light = light.Add(w.light.Scale(edge))
-			dx += w.push * edge * x / d
-			dy += w.push * edge * y / d / 2
-		}
+		dx, dy, light := ws.At(cx, cy)
 		sx, sy := cx-floor(dx+0.5), cy-floor(dy+0.5)
 		if sx == cx && sy == cy && light == (RGB{}) {
 			continue

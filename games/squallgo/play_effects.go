@@ -23,6 +23,7 @@ import (
 	"strings"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -56,13 +57,13 @@ func (s *playScene) showEvent(view fieldView, e event) bool {
 	skiffX, mastRow := view.pos(vec{w.skiff.x, toFix(mastY)})
 	water := float32(view.water())
 	// puff is a small cloud of particles.
-	puff := func(x, y float32, n int, chars string, color skyRGB, life int) {
-		fx.spray(n, x, y, 0.1, 0.5, fxParticle{drag: 0.08, life: life, chars: chars, from: color, to: color.scale(0.5)})
+	puff := func(x, y float32, n int, chars string, color shaders.RGB, life int) {
+		fx.spray(n, x, y, 0.1, 0.5, fxParticle{drag: 0.08, life: life, chars: chars, from: color, to: color.Scale(0.5)})
 	}
-	glow := func(radius float32, color gp.Color, life int) { fx.flare(x, y, radius, skyOf(color), life) }
+	glow := func(radius float32, color gp.Color, life int) { fx.flare(x, y, radius, shaders.ToRGB(color), life) }
 	switch e.kind {
 	case evShot:
-		fx.flare(skiffX, mastRow-1, 4, skyOf(colSpark), 3)
+		fx.flare(skiffX, mastRow-1, 4, shaders.ToRGB(colSpark), 3)
 	case evHit:
 		puff(x, y, 4, "*+.", skyWhite, 8)
 		glow(5, colWhite, 4)
@@ -78,52 +79,52 @@ func (s *playScene) showEvent(view fieldView, e event) bool {
 	case evWarning:
 		glow(6, colLitEye, 10)
 	case evDive:
-		puff(x, y-1, 5, "'`.", skyOf(creatureColors[e.creature]), 12)
+		puff(x, y-1, 5, "'`.", shaders.ToRGB(creatureColors[e.creature]), 12)
 	case evEnemyShot:
 		glow(5, colStorm, 5)
 	case evShotGone:
-		puff(x, y, 8, "*+.", skyOf(colSparkEdge), 12)
+		puff(x, y, 8, "*+.", shaders.ToRGB(colSparkEdge), 12)
 	case evSpark:
 		fx.sparkCaught(x, y)
 	case evSparkLost:
 		k.sea.ripple(x, 0, 0.8)
 		fx.spray(5, x, water, 0.1, 0.4, fxParticle{gravity: 0.04, vy: -0.25, life: 12, chars: "'.",
-			from: skyOf(colSpark), to: skyOf(colSparkEdge), sinks: true})
+			from: shaders.ToRGB(colSpark), to: shaders.ToRGB(colSparkEdge), sinks: true})
 	case evBolt:
-		fx.flare(skiffX, mastRow, 14, skyOf(colSpark), 12)
+		fx.flare(skiffX, mastRow, 14, shaders.ToRGB(colSpark), 12)
 		if e.n >= duckFrom {
-			fx.flasher.flash(skyOf(colSparkEdge), 2)
+			fx.flasher.flash(shaders.ToRGB(colSparkEdge), 2)
 		}
 	case evBoltJump:
 		k.warp.bend(x, y, 10, 12)
 		glow(12, colSparkEdge, 10)
-		puff(x, y, 8, "*+.", skyOf(colSpark), 12)
+		puff(x, y, 8, "*+.", shaders.ToRGB(colSpark), 12)
 	case evBoltEnd:
 		if b := w.bolt; b != nil {
 			k.strike(boltPoints(view, b))
 		}
 		k.bolt.end()
 	case evNoBolt:
-		puff(skiffX, mastRow, 5, "·.", skyOf(hudLabel), 10)
+		puff(skiffX, mastRow, 5, "·.", shaders.ToRGB(hudLabel), 10)
 	case evOverload:
 		s.pop(skiffX, mastRow-3, "OVERLOAD", colWhite)
-		fx.flare(skiffX, mastRow, 16, skyOf(colSparkEdge), 20)
+		fx.flare(skiffX, mastRow, 16, shaders.ToRGB(colSparkEdge), 20)
 		fx.shake(8, 0.3)
 	case evOverloadEnd:
-		puff(skiffX, mastRow, 10, "~-.", skyOf(colSparkEdge), 16)
+		puff(skiffX, mastRow, 10, "~-.", shaders.ToRGB(colSparkEdge), 16)
 	case evGust:
 		fx.spray(12, x, y, 0.3, 0.6, fxParticle{turn: 0.2, drag: 0.03, life: 20, chars: "~-.",
-			from: skyOf(creatureColors[gustling]), to: skyOf(colSpray)})
+			from: shaders.ToRGB(creatureColors[gustling]), to: shaders.ToRGB(colSpray)})
 		k.warp.bend(x, y, 12, 10)
 	case evFog:
-		puff(x, y, 20, "▒░░", skyOf(colFog), 30)
+		puff(x, y, 20, "▒░░", shaders.ToRGB(colFog), 30)
 	case evBell:
 		k.sea.ripple(x, 0, 1)
 		s.pop(x, y, "DONG", colBrass)
 		glow(10, colBrass, 12)
 	case evHailBreak:
 		fx.spray(12, x, y, 0.4, 0.9, fxParticle{gravity: 0.04, drag: 0.07, life: 16, chars: "*'.",
-			from: skyWhite, to: skyOf(creatureColors[hailback]), sinks: true})
+			from: skyWhite, to: shaders.ToRGB(creatureColors[hailback]), sinks: true})
 	case evCrownChooses:
 		glow(14, creatureColors[stormcrown], 20)
 	case evCrownKilled:
@@ -134,10 +135,10 @@ func (s *playScene) showEvent(view fieldView, e event) bool {
 			rx[i], ry[i] = float32(w.rings[i].dots()), float32(w.ringsY[i].dots())/2
 		}
 		fx.ringLines(ex, ey, rx, ry)
-		fx.flasher.flash(skyOf(creatureColors[stormcrown]), 1)
+		fx.flasher.flash(shaders.ToRGB(creatureColors[stormcrown]), 1)
 	case evCrownResume:
 		ex, ey := view.pos(w.eye)
-		fx.flare(ex, ey, 24, skyOf(creatureColors[stormcrown]), 12)
+		fx.flare(ex, ey, 24, shaders.ToRGB(creatureColors[stormcrown]), 12)
 	case evSquadBonus:
 		s.pop(x, y, fmt.Sprintf("SQUAD +%d", e.points), creatureColors[stormcrown])
 		glow(14, creatureColors[stormcrown], 16)
@@ -151,7 +152,7 @@ func (s *playScene) showEvent(view fieldView, e event) bool {
 		s.game.snd.music(s.track())
 	case evSkiffNew:
 		fx.clearWreck()
-		puff(x, y, 14, "*'.", skyOf(colSpray), 18)
+		puff(x, y, 14, "*'.", shaders.ToRGB(colSpray), 18)
 		k.sea.ripple(x, 2, 1)
 	case evLife:
 		s.pop(skiffX, mastRow-2, "EXTRA SKIFF", colSkiff)
@@ -188,7 +189,7 @@ func (s *playScene) showEvent(view fieldView, e event) bool {
 		glow(16, colSclera, 24)
 		k.warp.bend(x, y, 14, 14)
 	case evBossCloses:
-		puff(x, y, 10, "▒░.", skyOf(colStorm), 18)
+		puff(x, y, 10, "▒░.", shaders.ToRGB(colStorm), 18)
 	case evBossKilled:
 		bx, by, bw, bh := x-10, y-5, float32(20), float32(10)
 		for _, p := range w.parts {
@@ -258,7 +259,7 @@ func (s *playScene) bounced(view fieldView, before []shot) {
 			}
 			x, y := view.pos(at)
 			s.look.fx.spray(3, x, y+1, 0.15, 0.4, fxParticle{gravity: 0.05, drag: 0.08, life: 9,
-				chars: "x'.", from: skyOf(hudLabel), to: skyOf(hudLabel).scale(0.5)})
+				chars: "x'.", from: shaders.ToRGB(hudLabel), to: shaders.ToRGB(hudLabel).Scale(0.5)})
 			break
 		}
 	}

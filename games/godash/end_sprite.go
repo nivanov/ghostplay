@@ -24,6 +24,8 @@ import (
 
 	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
+	"github.com/nivanov/ghostplay/prefabs/particles"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -48,7 +50,7 @@ type endScene struct {
 	objs   []gp.SceneObject
 	isWon  bool
 	view   *caveView // It is nil until the size of the screen is known.
-	fx     *effects
+	fx     *particles.Effects
 	snd    *audio
 	logo   *gp.Image
 	dialog *dialogSprite
@@ -71,7 +73,7 @@ func (s *endSprite) Update(ctx gp.SceneObjectContext) {
 
 // newEndScene returns the last screen of a game that is won or lost.
 func newEndScene(g *game) *endScene {
-	s := &endScene{isWon: g.round.isWon(), fx: newEffects(), snd: g.snd}
+	s := &endScene{isWon: g.round.isWon(), fx: particles.NewEffects(), snd: g.snd}
 	title, last := "GAME OVER", fmt.Sprintf("Cave    %s at level %d", g.round.set.label(g.round.cave), g.round.level+1)
 	if s.isWon {
 		title, last = "YOU WIN", fmt.Sprintf("Caves   all %d at level %d", len(g.round.set.caves), numLevels)
@@ -93,8 +95,8 @@ func newEndScene(g *game) *endScene {
 	}
 	s.objs = []gp.SceneObject{
 		&endSprite{gp.NewCanvasSprite("screen", s.draw, nil), s},
-		s.fx.newSprite(),
-		gp.NewOffScreenSprite("shaders", []gp.Shader{&waveShader{fx: s.fx}}),
+		s.fx.NewSprite("particles"),
+		gp.NewOffScreenSprite("shaders", []gp.Shader{newWaveShader(s.fx)}),
 		s.dialog,
 		newQuitSprite(),
 		gp.NewKeySprite(func(gp.SceneObjectContext) { g.snd.toggle() }, gp.KeyCtrlA),
@@ -148,7 +150,7 @@ func (s *endScene) update(ctx gp.SceneObjectContext) {
 		s.fill()
 	}
 	s.age++
-	s.fx.update()
+	s.fx.Update()
 	s.snd.loopMusic()
 	v := s.view
 	v.sprite.tick++
@@ -159,7 +161,7 @@ func (s *endScene) update(ctx gp.SceneObjectContext) {
 		for _, e := range v.world.events {
 			v.showEffects(ctx, e)
 		}
-		s.fx.shake = min(s.fx.shake, 3)
+		s.fx.Waves().LimitShake(3)
 		s.spawn()
 	}
 	v.animate(false)
@@ -167,10 +169,10 @@ func (s *endScene) update(ctx gp.SceneObjectContext) {
 		return
 	}
 	if s.age%24 == 1 {
-		s.fx.firework(random(0.08, 0.92)*float32(s.screen.Width()), float32(s.screen.Height())-2)
+		s.fx.Firework(gp.RandFloat(0.08, 0.92)*float32(s.screen.Width()), float32(s.screen.Height())-2, fireColors[1:4], fxZ)
 	}
 	if x, y := s.logoPos(); chance(0.3) {
-		s.fx.sparkle(float32(x)+random(0, float32(s.logo.Width())), float32(y)+random(0, logoH), v.skin.sparkles, fxZ)
+		s.fx.Sparkle(float32(x)+gp.RandFloat(0, float32(s.logo.Width())), float32(y)+gp.RandFloat(0, logoH), v.skin.sparkles, fxZ)
 	}
 }
 
@@ -249,7 +251,7 @@ func drawLogo(c *gp.Canvas, img *gp.Image, x0, y0, age int) {
 		dy := floor((1 - bounce(part)) * float32(y0+img.Height()))
 		fg := logoColor.Lighter(0.25 * (1 - float32(y)/float32(img.Height())))
 		switch {
-		case part < 1 && hash(x/2, y) < 0.3:
+		case part < 1 && shaders.Hash(x/2, y) < 0.3:
 			px.Char, fg = []rune("<>")[x%2], white
 		case part < 1:
 			px.Char, fg = []rune("()")[x%2], dimColor

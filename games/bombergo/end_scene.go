@@ -23,6 +23,8 @@ import (
 
 	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
+	"github.com/nivanov/ghostplay/prefabs/particles"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -95,7 +97,7 @@ func newOverScene(g *game) gp.Scene {
 	s := newEndScene(g, "over", "GAME OVER", w)
 	v := s.view
 	for i := range w.w * w.h {
-		if w.tiles[i] == tileBrick && hash(i, 5) < 0.7 {
+		if w.tiles[i] == tileBrick && shaders.Hash(i, 5) < 0.7 {
 			w.tiles[i] = tileFloor
 			v.marks.rubble[i] = 1
 		}
@@ -105,7 +107,7 @@ func newOverScene(g *game) gp.Scene {
 	w.player.dir = dirDown
 	for y := range w.h * tileH {
 		for x := range w.w * tileW {
-			v.marks.soot[y*v.marks.w+x] = 0.8 * noise(float32(x)*0.09, float32(y)*0.2)
+			v.marks.soot[y*v.marks.w+x] = 0.8 * shaders.Noise(float32(x)*0.09, float32(y)*0.2)
 		}
 	}
 	return s
@@ -195,11 +197,11 @@ func (s *endScene) step(ctx gp.SceneObjectContext) {
 	}
 	s.place()
 	v.update()
-	v.fx.shake = 0 // It would also shake the text.
+	v.fx.Waves().LimitShake(0) // It would also shake the text.
 	if s.isWon {
 		s.walk()
 	} else if chance(0.12) { // Something still burns.
-		v.fire.add(random(0, float32(v.world.w*tileW)), random(0, float32(v.world.h*tileH)), 0.33)
+		v.fire.add(gp.RandFloat(0, float32(v.world.w*tileW)), gp.RandFloat(0, float32(v.world.h*tileH)), 0.33)
 	}
 }
 
@@ -242,21 +244,21 @@ func (s *endScene) walk() {
 		v.world.player.place = placeAt(9, 7)
 		s.place()
 		x, y := v.actorCenter(v.world.player.place)
-		v.fx.flash(x, y, 90, toRGB(v.look.accent), 20)
-		v.fx.wave(x, y, 120, toRGB(v.look.accent), 3, 30)
+		v.fx.Flash(x, y, 90, shaders.ToRGB(v.look.accent), 20)
+		v.fx.Wave(x, y, 120, shaders.ToRGB(v.look.accent), 3, 30)
 	}
 }
 
 func (s *endScene) firework() {
 	v := s.view
-	x, y := random(8, float32(s.screen.Width()-8)), float32(v.frame.YMax())
-	c := gp.ColorFromHSB(random(0, 1), 0.75, 1)
-	v.fx.add(particle{
-		x: x, y: y, vy: random(-1.0, -0.6), drag: 0.02, life: int(random(12, 24)), chars: "|", colors: fireColors[1:4], z: fxZ,
-		onEnd: func(x, y float32) {
-			v.fx.flash(x, y, 40, toRGB(c).scale(0.8), 14)
-			v.fx.burst(44, 0.55, particle{
-				x: x, y: y, gravity: 0.01, drag: 0.05, life: 40, chars: "@**++..", colors: []gp.Color{white, c, c, c.Darker(0.7)}, z: fxZ,
+	x, y := gp.RandFloat(8, float32(s.screen.Width()-8)), float32(v.frame.YMax())
+	c := gp.ColorFromHSB(gp.RandFloat(0, 1), 0.75, 1)
+	v.fx.Add(particles.Particle{
+		X: x, Y: y, VY: gp.RandFloat(-1.0, -0.6), Drag: 0.02, Life: int(gp.RandFloat(12, 24)), Chars: "|", Colors: fireColors[1:4], Z: fxZ,
+		OnEnd: func(x, y float32) {
+			v.fx.Flash(x, y, 40, shaders.ToRGB(c).Scale(0.8), 14)
+			v.fx.Burst(44, 0.55, particles.Particle{
+				X: x, Y: y, Gravity: 0.01, Drag: 0.05, Life: 40, Chars: "@**++..", Colors: []gp.Color{white, c, c, c.Darker(0.7)}, Z: fxZ,
 			})
 		},
 	})
@@ -280,7 +282,7 @@ func (s *endScene) draw(ctx gp.SceneObjectContext) {
 	md := mood{dim: 1}
 	if !s.isWon { // Only the lamp of the helmet is left, and it flickers.
 		md.dark, md.gray = 0.72, 0.4
-		if hash(s.age/4, 9) < 0.15 {
+		if shaders.Hash(s.age/4, 9) < 0.15 {
 			md.dim = 0.6
 		}
 	}
@@ -304,9 +306,9 @@ func (s *endScene) draw(ctx gp.SceneObjectContext) {
 	x0 := (s.screen.Width() - s.title.Width()) / 2
 	for x, dy := range gp.NewRect(0, 0, s.title.Dim()).Points() {
 		if px := s.title.Pixel(x, dy); !px.IsXRay() && px.Char != ' ' {
-			color := gradient([]gp.Color{lampColor, scarfColor}, float32(dy)/logoH)
+			color := shaders.Gradient([]gp.Color{lampColor, scarfColor}, float32(dy)/logoH)
 			if !s.isWon {
-				color = gradient([]gp.Color{hex(0xc8c0d0), hex(0x5a4a60)}, float32(dy)/logoH)
+				color = shaders.Gradient([]gp.Color{hex(0xc8c0d0), hex(0x5a4a60)}, float32(dy)/logoH)
 			}
 			c.DrawPixel(px.WithFg(color), x0+x, y+1+dy, hudZ)
 		}

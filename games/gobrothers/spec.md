@@ -60,7 +60,7 @@ Background, if needed: <https://en.wikipedia.org/wiki/Super_Mario_Bros.>
 | `games/deepgo/bot.go`, `wins_test.go` | A bot on copies of the world, and recorded wins |
 | `games/deepgo/play_scene.go` | Card, play, death, win and next level |
 | `games/bird/world.go` | Sky and parallax |
-| `games/godash/light.go`, `effects.go` | Light map, waves, particles |
+| `games/godash/light.go`, `prefabs/particles/effects.go` | Light map, waves, particles |
 | `terminal.go` and its test | Before the change of the writer |
 
 Games can't import each other. Copy small helpers and adapt them.

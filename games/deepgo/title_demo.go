@@ -21,6 +21,7 @@ import (
 	"math/rand/v2"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -142,14 +143,14 @@ func (d *demo) draw(ctx gp.SceneObjectContext, c *gp.Canvas, window gp.Rect) {
 			px := d.canvas.ZPixel(int(d.x)+x, int(d.y)+y).Px
 			// The corners are darker, so that the window has no hard edge.
 			edge := min(float32(min(x, window.Width()-1-x)+2)/8, float32(min(y, window.Height()-1-y)+1)/3, 1)
-			bg := bgOf(px).scale(light * edge).color()
+			bg := shaders.BgOf(px).Scale(light * edge).Color()
 			if uses8Bit() { // A dimmed background would only make spots. It stays, or is black.
 				bg = gp.ColorBlack
 				if light*edge > 0.4 {
-					bg = bgOf(px).color()
+					bg = shaders.BgOf(px).Color()
 				}
 			}
-			ch, fg := px.Char, toRGB(px.Fg).scale(light*edge*1.15).color()
+			ch, fg := px.Char, shaders.ToRGB(px.Fg).Scale(light*edge*1.15).Color()
 			c.DrawPixel(gp.NewPixelBg(ch, fg, bg), window.X+x, window.Y+y, 0)
 		}
 	}

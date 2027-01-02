@@ -322,7 +322,7 @@ The simulation doesn't use the engine. That way the rules can be tested without 
 | `field_sprite.go` | Draws the world |
 | `play_scene.go` | Keys, speed, HUD, dialogs, sounds |
 | `play_effects.go` | Effects for the events of the world |
-| `effects.go` | Particles, flashes and waves |
+| `effects.go` | Particles with squares, labels, and the place of the field. The rest is from `prefabs/particles` |
 | `light.go` | Light, the look of the cave and the lava, shaders |
 | `end_sprite.go` | The picture of the win and game over screens |
 | `title_chase.go` | The chase on the title screen |

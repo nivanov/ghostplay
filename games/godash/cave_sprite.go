@@ -17,7 +17,10 @@
 
 package main
 
-import gp "github.com/nivanov/ghostplay"
+import (
+	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
+)
 
 /*
    ______________              ___________________
@@ -108,7 +111,7 @@ func (s *caveSprite) afterTick() {
 }
 
 // isCovered reports whether a cell is covered. The order of the cells is random.
-func (s *caveSprite) isCovered(i int) bool { return s.covered > 0 && hash(i, 77) <= s.covered }
+func (s *caveSprite) isCovered(i int) bool { return s.covered > 0 && shaders.Hash(i, 77) <= s.covered }
 
 // Render implements [gp.SceneObject].
 func (s *caveSprite) Render(ctx gp.SceneObjectContext) {
@@ -201,7 +204,7 @@ func (s *caveSprite) fray(t *tile, i int) {
 		return e == elSpace || e == elPlayer
 	}
 	for dx := range cellW {
-		n := hash(x*cellW+dx, y*cellH+1000)
+		n := shaders.Hash(x*cellW+dx, y*cellH+1000)
 		if isOpen(i-mapW) && n < 0.45 {
 			t[0][dx] = gp.NewPixelBg('▄', k.dirtBg[0], k.bg)
 		}
@@ -210,7 +213,7 @@ func (s *caveSprite) fray(t *tile, i int) {
 		}
 	}
 	for dy := range cellH {
-		n := hash(x*cellW+2000, y*cellH+dy)
+		n := shaders.Hash(x*cellW+2000, y*cellH+dy)
 		if isOpen(i-1) && n < 0.45 {
 			t[dy][0] = gp.NewPixelBg('▐', k.dirtBg[dy], k.bg)
 		}
@@ -224,7 +227,7 @@ func (s *caveSprite) fray(t *tile, i int) {
 func (t *tile) grow(old tile, x, y int, part float32) {
 	for dy := range cellH {
 		for dx := range cellW {
-			if hash(x*cellW+dx+3000, y*cellH+dy) > part {
+			if shaders.Hash(x*cellW+dx+3000, y*cellH+dy) > part {
 				t[dy][dx] = old[dy][dx]
 			}
 		}

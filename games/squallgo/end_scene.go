@@ -24,6 +24,7 @@ import (
 	"time"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -146,7 +147,7 @@ func (s *endScene) update(ctx gp.SceneObjectContext) {
 	k.update(c.Width(), c.Height())
 	if s.isWon {
 		x, y := s.sun(view)
-		k.light(skyLight{x, y, 34, skyOf(colBrass), 0.45})
+		k.light(skyLight{x, y, 34, shaders.ToRGB(colBrass), 0.45})
 	}
 	k.rain.drops = k.rain.drops[:0] // The storm is gone.
 	g.snd.update(ctx.FrameStart())

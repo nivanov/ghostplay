@@ -1126,7 +1126,9 @@ Added on 2027-01-01 for games that need held keys, such as shooters and platform
 ### Prefabs without a Scala file
 
 - `RGB`, `Hash`, `Noise`, `LightMap`, `LightShader`, `Waves`, `WaveShader` and `IrisShader` in `prefabs/shaders`, and `Particle` and `Effects` in `prefabs/particles`, come from the Go games, which all had copies of this code.
-- Snake, Pong, Bird and Macarena use them, and connect them in `look.go`. The other games still have their own copies.
+- Snake, Pong, Bird and Macarena use them, and connect them in `look.go`. GoDash, BomberGo and Yam Digger use them too, with their own light shaders.
+- DeepGo uses `RGB`, `Gradient` and `LightMap`. Its particles stay in the game, because they start with a delay and the round sprite draws them. It also has its own `hash`, which decides how its textures look, and a wider light.
+- SquallGo uses only `RGB`. Its particles turn and fall into the sea, and its light map skips what isn't lit.
 - With white ambient light and no added lights, `LightShader` leaves the picture as it is. Bird depends on this, because its only lights are flashes.
 - The shaders must not import `prefabs/particles`, because `Effects` uses `shaders`.
 

@@ -23,6 +23,8 @@ import (
 	"time"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/particles"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -200,13 +202,13 @@ func (s *titleScene) explodeLogo() {
 	x0, y0 := s.logoPos()
 	cx, cy := float32(x0)+float32(s.logo.w)/2, float32(y0)+logoH/2
 	for range 120 {
-		x, y := float32(x0)+random(0, float32(s.logo.w)), float32(y0)+random(0, logoH)
-		s.demo.fx.add(particle{
-			x: x, y: y, vx: (x-cx)*0.03 + random(-0.4, 0.4), vy: (y-cy)*0.08 + random(-0.4, 0.2), gravity: 0.03,
-			life: int(random(12, 26)), chars: "#@*+.", colors: fireColors, z: fxZ,
+		x, y := float32(x0)+gp.RandFloat(0, float32(s.logo.w)), float32(y0)+gp.RandFloat(0, logoH)
+		s.demo.fx.Add(particles.Particle{
+			X: x, Y: y, VX: (x-cx)*0.03 + gp.RandFloat(-0.4, 0.4), VY: (y-cy)*0.08 + gp.RandFloat(-0.4, 0.2), Gravity: 0.03,
+			Life: int(gp.RandFloat(12, 26)), Chars: "#@*+.", Colors: fireColors, Z: fxZ,
 		})
 	}
-	s.demo.fx.wave(cx, cy, 90, fireLight, 3, 16)
+	s.demo.fx.Wave(cx, cy, 90, fireLight, 3, 16)
 }
 
 // newRound returns the round that the player has chosen, unless they continue the game that they have left.
@@ -290,7 +292,7 @@ func (s *titleScene) step(ctx gp.SceneObjectContext) {
 	delta := now.Sub(s.last)
 	s.last = now
 	d.update()
-	d.fx.shake = 0 // It would also shake the screen around the arena.
+	d.fx.Waves().LimitShake(0) // It would also shake the screen around the arena.
 	if d.sprite.intro > introDone/2 {
 		d.runTicks(delta, func() move { return s.pilot.next(d.world) }, func(events []event) {
 			for _, e := range events {
@@ -338,7 +340,7 @@ func (s *titleScene) drawMenu(c *gp.Canvas, x, y int) {
 		switch {
 		case i == s.row:
 			label, value = mix(lampColor, white, 0.5*blink), lampColor
-			text([]string{"*", "+"}[s.demo.tick/4%2], gradient(fireColors[:4], hash(s.demo.tick/3, 1)), 0, i)
+			text([]string{"*", "+"}[s.demo.tick/4%2], shaders.Gradient(fireColors[:4], shaders.Hash(s.demo.tick/3, 1)), 0, i)
 		case i == rowContinue && !s.canContinue():
 			label = dimColor.Darker(0.4)
 		}

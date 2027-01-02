@@ -22,6 +22,7 @@ import (
 	"testing"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -69,16 +70,16 @@ func TestWallStopsLight(t *testing.T) {
 }
 
 func TestLightMap(t *testing.T) {
-	var m lightMap
-	m.reset(gp.NewRect(0, 0, gp.MustDim(20, 10)), rgb{0.5, 0.5, 0.5})
-	m.addMasked(10, 5, 8, rgb{1, 1, 1}, func(x, _ int) float32 {
+	var m shaders.LightMap
+	m.Reset(gp.NewRect(0, 0, gp.MustDim(20, 10)), shaders.RGB{R: 0.5, G: 0.5, B: 0.5})
+	addLight(&m, 10, 5, 8, shaders.RGB{R: 1, G: 1, B: 1}, func(x, _ int) float32 {
 		if x < 10 {
 			return 0
 		}
 		return 1
 	})
-	if m.at(8, 5).r != 0.5 || m.at(11, 5).r <= 0.5 {
-		t.Errorf("light %v and %v", m.at(8, 5), m.at(11, 5))
+	if m.At(8, 5).R != 0.5 || m.At(11, 5).R <= 0.5 {
+		t.Errorf("light %v and %v", m.At(8, 5), m.At(11, 5))
 	}
 }
 
@@ -141,7 +142,7 @@ func TestSonar(t *testing.T) {
 	x, y := 12*cellW-1, cellH
 	cold := func() float32 {
 		bg, _ := c.canvas.ZPixel(x, y).Px.Bg()
-		return toRGB(bg).b - toRGB(bg).r
+		return shaders.ToRGB(bg).B - shaders.ToRGB(bg).R
 	}
 	before, most := cold(), float32(0)
 	for range sonarLife {
@@ -252,7 +253,7 @@ func TestFewColorsKeepBackgrounds(t *testing.T) {
 	c.wait(cardFrames + 40)
 	plain := backgrounds(c)
 	allowed := func(bg gp.Color) bool {
-		white := rgb{1, 0.96, 0.86}.color()
+		white := shaders.RGB{R: 1, G: 0.96, B: 0.86}.Color()
 		return plain[bg] || bg == gp.ColorFromRGB(0) || bg == white || bg == hex(0x9c6a20) || bg == dialogColor // The glass of the lantern, and the dialog.
 	}
 	check := func(name string, frames int, set func()) {
@@ -289,7 +290,7 @@ func TestAngryEyesAtTheEdge(t *testing.T) {
 	cr.mover = mover{at: pos{1, 1}, to: pos{1, 1}}
 	w.player.at, w.player.to = pos{10, 1}, pos{10, 1}
 	c.wait(40)
-	red := toRGB(angryEye).color()
+	red := shaders.ToRGB(angryEye).Color()
 	for x := cellW; x < 2*cellW; x++ {
 		if c.canvas.ZPixel(x, cellH).Px.Fg == red {
 			return
@@ -305,14 +306,18 @@ func TestSlowLights(t *testing.T) {
 	rs := s.round
 	rs.advanceLook()
 	rs.reveal = -1
-	var last []rgb
+	var last []shaders.RGB
 	changes := 0
 	for frame := range gp.FPS {
 		rs.ticks = frame
 		rs.illuminate()
-		if !slices.Equal(last, rs.light.px) {
+		var now []shaders.RGB
+		for x, y := range rs.light.Area().Points() {
+			now = append(now, rs.light.At(x, y))
+		}
+		if !slices.Equal(last, now) {
 			changes++
-			last = slices.Clone(rs.light.px)
+			last = now
 		}
 	}
 	if changes > 10 {

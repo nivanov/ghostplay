@@ -19,6 +19,7 @@ package main
 
 import (
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -37,26 +38,26 @@ import (
 // This file has what the full screens share: earth in half rows, tunnels that are dug into it, and texts.
 
 var (
-	nightColor = toRGB(hex(0x070914))
-	holeColor  = toRGB(hex(0x0c0a08))
-	soilDark   = toRGB(hex(0x2a1b12))
-	soilLight  = toRGB(hex(0x533823))
-	flameColor = toRGB(hex(0xffd98a))
-	emberColor = toRGB(hex(0xc8641c))
+	nightColor = shaders.ToRGB(hex(0x070914))
+	holeColor  = shaders.ToRGB(hex(0x0c0a08))
+	soilDark   = shaders.ToRGB(hex(0x2a1b12))
+	soilLight  = shaders.ToRGB(hex(0x533823))
+	flameColor = shaders.ToRGB(hex(0xffd98a))
+	emberColor = shaders.ToRGB(hex(0xc8641c))
 )
 
 // slowFrame returns the frame for slow lights, which change 10 times per second at most.
 func slowFrame(age int) float32 { return float32(age - age%(gp.FPS/10)) }
 
 // soil returns the color of earth at a place in half rows. It is always the same there.
-func soil(x, sy int, dark, light rgb) rgb {
+func soil(x, sy int, dark, light shaders.RGB) shaders.RGB {
 	f := 0.55*noise(float32(x)/7, float32(sy)/4) + 0.3*noise(float32(x)/2.3, float32(sy)/1.7) + 0.15*hash(x, sy)
-	return dark.mix(light, f)
+	return dark.Mix(light, f)
 }
 
 // halves draws a character whose upper and lower half have their own colors.
-func halves(c *gp.Canvas, x, y int, top, bottom rgb) {
-	t, b := top.color(), bottom.color()
+func halves(c *gp.Canvas, x, y int, top, bottom shaders.RGB) {
+	t, b := top.Color(), bottom.Color()
 	if t == b {
 		c.DrawPixel(gp.NewPixelBg(' ', t, t), x, y, 0)
 		return
@@ -176,7 +177,7 @@ func (b *burrow) cell(x, y int) (dist, at float32) {
 
 // shade returns the color of a half row of earth with the tunnels in it. dug and lit are the lengths of the
 // paths that are dug and filled with light. flicker is near 1.
-func (b *burrow) shade(x, y int, earth rgb, dug, lit, flicker float32) rgb {
+func (b *burrow) shade(x, y int, earth shaders.RGB, dug, lit, flicker float32) shaders.RGB {
 	dist, at := b.cell(x, y)
 	if at <= dug {
 		if at > lit || lit <= 0 {
@@ -184,9 +185,9 @@ func (b *burrow) shade(x, y int, earth rgb, dug, lit, flicker float32) rgb {
 		}
 		// Bright in the middle of the tunnel, amber at its walls.
 		f := min(max(-dist/1.3, 0), 1)
-		c := emberColor.mix(flameColor, f).scale(flicker)
+		c := emberColor.Mix(flameColor, f).Scale(flicker)
 		if lit-at < 6 { // The front of the light.
-			c = c.mix(rgb{1, 1, 0.9}, 1-(lit-at)/6)
+			c = c.Mix(shaders.RGB{R: 1, G: 1, B: 0.9}, 1-(lit-at)/6)
 		}
 		return c
 	}
@@ -194,9 +195,9 @@ func (b *burrow) shade(x, y int, earth rgb, dug, lit, flicker float32) rgb {
 		return earth
 	}
 	if _, near := b.cell(x, y-1); near <= dug {
-		earth = earth.scale(0.55) // The floor of a tunnel has a dark edge.
+		earth = earth.Scale(0.55) // The floor of a tunnel has a dark edge.
 	} else if _, near := b.cell(x, y+1); near <= dug {
-		earth = earth.scale(0.7)
+		earth = earth.Scale(0.7)
 	}
 	// Light in the tunnel shines into the earth around it.
 	best := float32(farAway)
@@ -206,7 +207,7 @@ func (b *burrow) shade(x, y int, earth rgb, dug, lit, flicker float32) rgb {
 		}
 	}
 	if best <= min(dug, lit) {
-		earth = earth.add(emberColor.scale(0.45 * flicker * max(0, 1-max(dist, 0)/3)))
+		earth = earth.Add(emberColor.Scale(0.45 * flicker * max(0, 1-max(dist, 0)/3)))
 	}
 	return earth
 }

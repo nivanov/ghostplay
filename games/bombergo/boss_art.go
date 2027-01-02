@@ -17,7 +17,10 @@
 
 package main
 
-import gp "github.com/nivanov/ghostplay"
+import (
+	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
+)
 
 /*
    ______________              ___________________
@@ -401,7 +404,7 @@ func paintSurge(d *bossDots, p bossPose) {
 	arc := func(x0, y0, x1, y1 int) {
 		n := max(abs(x1-x0), abs(y1-y0))
 		for i := range n + 1 {
-			jag := int(hash(i, p.tick/3+x0*7+y0)*3) - 1
+			jag := int(shaders.Hash(i, p.tick/3+x0*7+y0)*3) - 1
 			d.set(x0+(x1-x0)*i/n, y0+(y1-y0)*i/n+jag, []byte{'g', 'w'}[i%2])
 		}
 	}
@@ -565,11 +568,11 @@ func (d *bossDots) shatter(part float32) {
 	for y := range bossDotH {
 		for x := range bossCols {
 			cx, cy := x/3, y/3
-			if old[y][x] == 0 || hash(cx, cy+900) < part*1.15-0.15 {
+			if old[y][x] == 0 || shaders.Hash(cx, cy+900) < part*1.15-0.15 {
 				continue
 			}
-			dx := rounded(float32(cx*3-8) * part * (0.4 + hash(cx, cy)))
-			dy := rounded(float32(cy*3-8)*part*0.6 + 9*part*part*hash(cy, cx))
+			dx := rounded(float32(cx*3-8) * part * (0.4 + shaders.Hash(cx, cy)))
+			dy := rounded(float32(cy*3-8)*part*0.6 + 9*part*part*shaders.Hash(cy, cx))
 			d.set(x+dx, y+dy, old[y][x])
 		}
 	}
@@ -741,14 +744,14 @@ func (s *arenaSprite) drawJumpFlash(c *gp.Canvas, x, y int) {
 type strikeStyle struct {
 	ground, core, shape gp.Color
 	chars               []rune
-	light               rgb
+	light               shaders.RGB
 }
 
 var strikeStyles = [numBossAttackKinds + 1]strikeStyle{
-	attackRoots: {hex(0xb8e83c), hex(0xf4ffa0), hex(0x1e4a10), []rune(`\|/Y{}()^`), rgb{0.3, 0.45, 0.12}},
-	attackSlag:  {hex(0xff8a1e), hex(0xfff0a0), hex(0x8a1a0c), []rune("*%@o.'"), rgb{0.6, 0.33, 0.09}},
-	attackRay:   {hex(0x9ce8ff), hex(0xffffff), hex(0x1c6ca8), []rune(`*<>X+'`), rgb{0.25, 0.4, 0.5}},
-	attackRing:  {hex(0x3cf0ff), hex(0xfffca0), hex(0x14306a), []rune(`z~N/\Z`), rgb{0.12, 0.42, 0.5}},
+	attackRoots: {hex(0xb8e83c), hex(0xf4ffa0), hex(0x1e4a10), []rune(`\|/Y{}()^`), shaders.RGB{R: 0.3, G: 0.45, B: 0.12}},
+	attackSlag:  {hex(0xff8a1e), hex(0xfff0a0), hex(0x8a1a0c), []rune("*%@o.'"), shaders.RGB{R: 0.6, G: 0.33, B: 0.09}},
+	attackRay:   {hex(0x9ce8ff), hex(0xffffff), hex(0x1c6ca8), []rune(`*<>X+'`), shaders.RGB{R: 0.25, G: 0.4, B: 0.5}},
+	attackRing:  {hex(0x3cf0ff), hex(0xfffca0), hex(0x14306a), []rune(`z~N/\Z`), shaders.RGB{R: 0.12, G: 0.42, B: 0.5}},
 }
 
 // The last boss has the shapes of all attacks, in violet.
@@ -757,7 +760,7 @@ var voidStrikes = func() [numBossAttackKinds + 1]strikeStyle {
 	for i, c := range [...][3]int{{0xc078ff, 0xf4d8ff, 0x32085c}, {0xff5ad0, 0xffe0f6, 0x5c0848}, {0xd0b8ff, 0xffffff, 0x40208c}, {0xa890ff, 0xffd0ff, 0x1c0a50}} {
 		s := &styles[i+1]
 		s.ground, s.core, s.shape = hex(c[0]), hex(c[1]), hex(c[2])
-		s.light = toRGB(s.ground).scale(0.5)
+		s.light = shaders.ToRGB(s.ground).Scale(0.5)
 	}
 	return styles
 }()
@@ -773,7 +776,7 @@ func (v *arenaView) strikeStyle() *strikeStyle {
 }
 
 // strikeLight returns the light of a tile where an attack strikes.
-func (v *arenaView) strikeLight() rgb { return v.strikeStyle().light }
+func (v *arenaView) strikeLight() shaders.RGB { return v.strikeStyle().light }
 
 // drawStrike draws a tile where an attack strikes now. It kills, so all of it is bright.
 func (s *arenaSprite) drawStrike(c *gp.Canvas, i, px, py int) {
@@ -790,19 +793,19 @@ func (s *arenaSprite) drawStrike(c *gp.Canvas, i, px, py int) {
 			pick := func(n float32) { ch = st.chars[int(n*997)%len(st.chars)] }
 			switch a {
 			case attackSlag: // Slag splashes and bubbles.
-				heat = mid + 0.7*noise(float32(ax)*0.7, float32(ay)+float32(tick)*0.25) - 0.35
-				if n := hash(ax+tick/4*31, ay); n < 0.25 {
+				heat = mid + 0.7*shaders.Noise(float32(ax)*0.7, float32(ay)+float32(tick)*0.25) - 0.35
+				if n := shaders.Hash(ax+tick/4*31, ay); n < 0.25 {
 					pick(n * 4)
 				}
 			case attackRay: // Splinters of ice rush away from the boss.
 				dirX, dirY := v.world.extras.boss.dir.delta()
-				n := hash(ax-dirX*tick, ay-dirY*(tick/2))
+				n := shaders.Hash(ax-dirX*tick, ay-dirY*(tick/2))
 				heat = 0.2 + 0.8*n
 				if n < 0.22 {
 					pick(n * 4.5)
 				}
 			case attackRing: // It crackles.
-				n := hash(ax+tick/2*17, ay+tick/2*5)
+				n := shaders.Hash(ax+tick/2*17, ay+tick/2*5)
 				heat = mid*0.5 + 0.6*n
 				if n < 0.45 {
 					pick(n * 2)
@@ -812,7 +815,7 @@ func (s *arenaSprite) drawStrike(c *gp.Canvas, i, px, py int) {
 				heat = 0.3 * mid
 				if root == 0 {
 					ch = st.chars[(dy+x+dx)%len(st.chars)]
-				} else if dy == 0 && hash(ax, tick/4) < 0.5 {
+				} else if dy == 0 && shaders.Hash(ax, tick/4) < 0.5 {
 					ch = '^'
 				} else {
 					heat += 0.4

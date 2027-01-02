@@ -22,6 +22,7 @@ import (
 
 	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -116,12 +117,12 @@ func (s *cardScene) draw(ctx gp.SceneObjectContext) {
 	y0 := (h - bandH) / 2
 	for y := y0; y < y0+bandH; y++ {
 		for x := range w {
-			n := noise(float32(x)*0.05+float32(s.age)*0.05, float32(y)*0.2)
+			n := shaders.Noise(float32(x)*0.05+float32(s.age)*0.05, float32(y)*0.2)
 			bg := mix(k.floor[1], k.accent, 0.05+0.30*n*n)
 			if y == y0 || y == y0+bandH-1 {
 				bg = k.accent
 			}
-			c.DrawPixel(gp.NewPixelBg(' ', bg, toRGB(bg).color()), x, y, 0)
+			c.DrawPixel(gp.NewPixelBg(' ', bg, shaders.ToRGB(bg).Color()), x, y, 0)
 		}
 	}
 	if open < 1 {

@@ -17,7 +17,10 @@
 
 package main
 
-import gp "github.com/nivanov/ghostplay"
+import (
+	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
+)
 
 /*
    ______________              ___________________
@@ -60,7 +63,7 @@ const (
 // spot is a character of the round before the light.
 type spot struct {
 	ch     rune
-	fg, bg rgb
+	fg, bg shaders.RGB
 	fc, bc class // Of fg and bg.
 	isBody bool  // Of the player or a creature. Effects don't cover it.
 }
@@ -71,14 +74,14 @@ type screen [playH][sceneW]spot
 func isInRound(x, y int) bool { return x >= 0 && y >= 0 && x < sceneW && y < playH }
 
 // put draws a character and keeps the background.
-func (s *screen) put(x, y int, ch rune, fg rgb, c class) {
+func (s *screen) put(x, y int, ch rune, fg shaders.RGB, c class) {
 	if isInRound(x, y) {
 		s[y][x].ch, s[y][x].fg, s[y][x].fc = ch, fg, c
 	}
 }
 
 // art draws the characters of a cell. They keep the background.
-func (s *screen) art(a art, x, y int, c class, fg rgb) {
+func (s *screen) art(a art, x, y int, c class, fg shaders.RGB) {
 	for row, line := range a {
 		col := 0
 		for _, ch := range line {
@@ -191,23 +194,23 @@ func (s *roundSprite) regionIndex() int { return (max(s.world.round.region, 1) -
 // earth returns a character of earth. The texture is always the same at a place.
 func (s *roundSprite) earth(x, y int) spot {
 	k := s.colors
-	dark, light := toRGB(k.dark), toRGB(k.light)
+	dark, light := shaders.ToRGB(k.dark), shaders.ToRGB(k.light)
 	// Soft layers with a bit of grain.
 	f := 0.75*noise(float32(x)*0.09, float32(y)*0.45) + 0.25*hash(x, y+31)
-	bg := dark.mix(light, min(max(f*1.5-0.3, 0), 1))
+	bg := dark.Mix(light, min(max(f*1.5-0.3, 0), 1))
 	sp := spot{ch: ' ', fg: light, bg: bg}
 	switch n := hash(x, y); {
 	case n < 0.05:
-		sp.ch, sp.fg = '.', bg.mix(light, 1.6)
+		sp.ch, sp.fg = '.', bg.Mix(light, 1.6)
 	case n < 0.09:
-		sp.ch, sp.fg = '·', bg.scale(0.55)
+		sp.ch, sp.fg = '·', bg.Scale(0.55)
 	}
 	// Now and then a thing that belongs to the region, up to 3 characters wide.
 	if bx := x - x%5; hash(bx+500, y) < 0.13 {
 		bits := earthThings[s.regionIndex()]
 		bit := []rune(bits[int(hash(bx, y+700)*float32(len(bits)))%len(bits)])
 		if i := x - bx - 1; i >= 0 && i < len(bit) {
-			sp.ch, sp.fg = bit[i], light.mix(toRGB(k.accent), 0.4).scale(1.05)
+			sp.ch, sp.fg = bit[i], light.Mix(shaders.ToRGB(k.accent), 0.4).Scale(1.05)
 		}
 	}
 	return sp
@@ -216,7 +219,7 @@ func (s *roundSprite) earth(x, y int) spot {
 func (s *roundSprite) drawCell(p pos) {
 	k := s.colors
 	x0, y0 := p.x*cellW, p.y*cellH
-	air := toRGB(k.air)
+	air := shaders.ToRGB(k.air)
 	what := s.world.at(p)
 	fill := func(f func(x, y int) spot) {
 		for y := y0; y < y0+cellH; y++ {
@@ -242,17 +245,17 @@ func (s *roundSprite) drawCell(p pos) {
 		fill(empty)
 		switch what {
 		case cellProp:
-			wood := toRGB(woodColor)
+			wood := shaders.ToRGB(woodColor)
 			for y := y0; y < y0+cellH; y++ {
 				for x := x0 + 1; x <= x0+2; x++ { // A solid post.
-					s.buf[y][x].bg, s.buf[y][x].bc = wood.scale(0.36), classThing
+					s.buf[y][x].bg, s.buf[y][x].bc = wood.Scale(0.36), classThing
 				}
 			}
-			s.buf.art(propArt, x0, y0, classThing, wood.scale(1.15))
+			s.buf.art(propArt, x0, y0, classThing, wood.Scale(1.15))
 			s.buf.put(x0, y0, '▝', wood, classThing)
 			s.buf.put(x0+3, y0, '▘', wood, classThing)
 		case cellWeb:
-			s.buf.art(webArt, x0, y0, classThing, toRGB(webColor))
+			s.buf.art(webArt, x0, y0, classThing, shaders.ToRGB(webColor))
 		case cellRelic:
 			s.drawRelic(p, 1)
 		case cellGas:
@@ -267,7 +270,7 @@ func (s *roundSprite) drawCell(p pos) {
 }
 
 func (s *roundSprite) drawGold(p pos) {
-	gold := toRGB(goldColor)
+	gold := shaders.ToRGB(goldColor)
 	x0, y0 := p.x*cellW, p.y*cellH
 	// A nugget with a dark bed, so that it is not taken for a part of the earth.
 	for _, n := range [...]struct {
@@ -276,16 +279,16 @@ func (s *roundSprite) drawGold(p pos) {
 	}{{1, 0, '$'}, {2, 1, '$'}, {2, 0, '∙'}, {1, 1, '∙'}} {
 		s.buf.put(x0+n.x, y0+n.y, n.ch, gold, classThing)
 		if n.ch == '$' {
-			s.buf[y0+n.y][x0+n.x].bg = s.buf[y0+n.y][x0+n.x].bg.scale(0.55)
+			s.buf[y0+n.y][x0+n.x].bg = s.buf[y0+n.y][x0+n.x].bg.Scale(0.55)
 		}
 	}
 }
 
 // drawRelic draws the relic, with shine from 0 to 1.
 func (s *roundSprite) drawRelic(p pos, shine float32) {
-	c := toRGB(lanternColor)
+	c := shaders.ToRGB(lanternColor)
 	near := s.relicGlow(p)
-	col := c.scale(min(shine+near*0.6, 1))
+	col := c.Scale(min(shine+near*0.6, 1))
 	cl := classThing
 	if near > 0.3 {
 		cl = classGlow
@@ -295,18 +298,18 @@ func (s *roundSprite) drawRelic(p pos, shine float32) {
 
 func (s *roundSprite) drawRock(p pos) {
 	x0, y0 := p.x*cellW, p.y*cellH
-	face := toRGB(s.colors.rock).mix(toRGB(stoneColor), 0.3)
-	line := face.mix(toRGB(stoneColor), 0.95)
+	face := shaders.ToRGB(s.colors.rock).Mix(shaders.ToRGB(stoneColor), 0.3)
+	line := face.Mix(shaders.ToRGB(stoneColor), 0.95)
 	for dy := range cellH {
 		for dx := range cellW {
 			x, y := x0+dx, y0+dy
-			sp := spot{ch: ' ', fg: line, bg: face.scale(0.88 + 0.24*hash(x/2+90, y))}
+			sp := spot{ch: ' ', fg: line, bg: face.Scale(0.88 + 0.24*hash(x/2+90, y))}
 			s.buf[y][x] = sp
 		}
 	}
 	isWallSide := s.isOpenAt(p.step(dirUp)) || s.isOpenAt(p.step(dirDown)) || s.isOpenAt(p.step(dirLeft)) || s.isOpenAt(p.step(dirRight))
 	// Rock that borders a tunnel stands out. Deep rock is calm.
-	col := line.scale(0.7)
+	col := line.Scale(0.7)
 	if isWallSide {
 		col = line
 	}
@@ -316,14 +319,14 @@ func (s *roundSprite) drawRock(p pos) {
 // fray makes the edges of earth ragged and lights their rim where there is an open cell next to it.
 func (s *roundSprite) fray(p pos) {
 	x0, y0 := p.x*cellW, p.y*cellH
-	air := toRGB(s.colors.air)
-	rim := toRGB(s.colors.light).mix(rgb{1, 0.95, 0.85}, 0.16)
+	air := shaders.ToRGB(s.colors.air)
+	rim := shaders.ToRGB(s.colors.light).Mix(shaders.RGB{R: 1, G: 0.95, B: 0.85}, 0.16)
 	// bite takes a part of the character away: ch is drawn in the color of the rim.
 	bite := func(x, y int, ch rune) {
 		s.buf[y][x] = spot{ch: ch, fg: rim, bg: air, fc: classThing}
 	}
 	line := func(x, y int, ch rune) {
-		s.buf[y][x].ch, s.buf[y][x].fg, s.buf[y][x].fc = ch, rim.scale(1.15), classThing
+		s.buf[y][x].ch, s.buf[y][x].fg, s.buf[y][x].fc = ch, rim.Scale(1.15), classThing
 	}
 	up, down := s.isOpenAt(p.step(dirUp)), s.isOpenAt(p.step(dirDown))
 	left, right := s.isOpenAt(p.step(dirLeft)), s.isOpenAt(p.step(dirRight))
@@ -376,12 +379,12 @@ func (s *roundSprite) fray(p pos) {
 
 // drawGas draws gas as a slow field of noise.
 func (s *roundSprite) drawGas(p pos) {
-	air, gas := toRGB(s.colors.air), toRGB(gasColor)
+	air, gas := shaders.ToRGB(s.colors.air), shaders.ToRGB(gasColor)
 	t := float32(s.frames/3) * 0.09
 	for y := p.y * cellH; y < (p.y+1)*cellH; y++ {
 		for x := p.x * cellW; x < (p.x+1)*cellW; x++ {
 			n := noise(float32(x)*0.27+t, float32(y)*0.55+noise(float32(x)*0.1, t*0.7)*2)
-			sp := spot{ch: ' ', fg: gas, bg: air.mix(gas, 0.13+0.3*n), fc: classThing, bc: classThing}
+			sp := spot{ch: ' ', fg: gas, bg: air.Mix(gas, 0.13+0.3*n), fc: classThing, bc: classThing}
 			switch {
 			case n > 0.68:
 				sp.ch = '°'
@@ -391,7 +394,7 @@ func (s *roundSprite) drawGas(p pos) {
 				sp.ch = '\''
 			}
 			if sp.ch != ' ' {
-				sp.fg = sp.bg.mix(gas, 0.75)
+				sp.fg = sp.bg.Mix(gas, 0.75)
 				if uses8Bit() {
 					sp.fg = gas // A mix would be a gray.
 				}
@@ -417,28 +420,28 @@ func (s *roundSprite) drawFire(p pos) {
 	for y := p.y * cellH; y < (p.y+1)*cellH; y++ {
 		for x := p.x * cellW; x < (p.x+1)*cellW; x++ {
 			n := noise(float32(x)*0.8, float32(y)*1.3+float32(t)*0.8)
-			hot := toRGB(fireColors[stage])
-			cool := toRGB(fireColors[min(stage+1, 3)])
+			hot := shaders.ToRGB(fireColors[stage])
+			cool := shaders.ToRGB(fireColors[min(stage+1, 3)])
 			ch := []rune("^*'\"^")[int(hash(x+t, y)*5)%5]
 			if n < 0.3 {
 				ch = ' '
 			}
-			s.buf[y][x] = spot{ch: ch, fg: hot.mix(rgb{1, 1, 0.92}, n), bg: cool.mix(hot, n).scale(0.62 + 0.3*n), fc: classGlow, bc: classGlow}
+			s.buf[y][x] = spot{ch: ch, fg: hot.Mix(shaders.RGB{R: 1, G: 1, B: 0.92}, n), bg: cool.Mix(hot, n).Scale(0.62 + 0.3*n), fc: classGlow, bc: classGlow}
 		}
 	}
 }
 
 // drawEmbers draws what cools down after a fire.
 func (s *roundSprite) drawEmbers(p pos, heat float32) {
-	hot := toRGB(fireColors[3])
+	hot := shaders.ToRGB(fireColors[3])
 	for y := p.y * cellH; y < (p.y+1)*cellH; y++ {
 		for x := p.x * cellW; x < (p.x+1)*cellW; x++ {
 			sp := &s.buf[y][x]
-			sp.bg = sp.bg.mix(hot, heat*0.22*(0.5+noise(float32(x)*0.6, float32(y)+float32(s.frames/6)*0.3)))
+			sp.bg = sp.bg.Mix(hot, heat*0.22*(0.5+noise(float32(x)*0.6, float32(y)+float32(s.frames/6)*0.3)))
 			sp.bc = classGlow
 			// The floor glows the longest.
 			if n := hash(x, y+333); n < heat*0.3 && y%cellH == cellH-1 {
-				sp.ch, sp.fg, sp.fc = '▁', hot.mix(toRGB(fireColors[2]), heat), classGlow
+				sp.ch, sp.fg, sp.fc = '▁', hot.Mix(shaders.ToRGB(fireColors[2]), heat), classGlow
 			}
 		}
 	}
@@ -461,8 +464,8 @@ func (s *roundSprite) drawSlabs() {
 			moved[p] = off
 		}
 	}
-	stone := toRGB(stoneColor)
-	face, edge := stone.scale(0.7), stone.mix(rgb{1, 1, 1}, 0.65)
+	stone := shaders.ToRGB(stoneColor)
+	face, edge := stone.Scale(0.7), stone.Mix(shaders.RGB{R: 1, G: 1, B: 1}, 0.65)
 	for y := range roundH {
 		for x := range roundW {
 			p := pos{x, y}
@@ -480,7 +483,7 @@ func (s *roundSprite) drawSlabs() {
 						ch = '#'
 					}
 					if isInRound(px+dx, py+dy) {
-						s.buf[py+dy][px+dx] = spot{ch: ch, fg: edge, bg: face.scale(1.15 - 0.3*float32(dy)), fc: classThing, bc: classThing}
+						s.buf[py+dy][px+dx] = spot{ch: ch, fg: edge, bg: face.Scale(1.15 - 0.3*float32(dy)), fc: classThing, bc: classThing}
 					}
 				}
 			}
@@ -505,14 +508,14 @@ func (s *roundSprite) drawScarf() {
 		return
 	}
 	px, py := s.playerPos()
-	scarf := toRGB(scarfColor)
+	scarf := shaders.ToRGB(scarfColor)
 	neck := px + 1
 	if s.facesLeft {
 		neck = px + 2
 	}
 	draw := func(ch rune, x, y int, fade float32) {
 		if isInRound(x, y) && s.world.at(cellOf(x, y)).isOpen() {
-			s.buf.put(x+s.bend(x, y), y, ch, scarf.scale(1-fade), classThing)
+			s.buf.put(x+s.bend(x, y), y, ch, scarf.Scale(1-fade), classThing)
 		}
 	}
 	back := 1
@@ -588,7 +591,7 @@ func boolInt(b bool) int {
 }
 
 // body draws the characters of the player or a creature. The effects don't cover it, and gas bends it.
-func (s *roundSprite) body(x, y int, ch rune, fg rgb, c class) {
+func (s *roundSprite) body(x, y int, ch rune, fg shaders.RGB, c class) {
 	x += s.bend(x, y)
 	if isInRound(x, y) {
 		s.buf.put(x, y, ch, fg, c)
@@ -601,7 +604,7 @@ func (s *roundSprite) drawPlayer() {
 	x, y := s.playerPos()
 	// Earth that the player digs is gone where they are.
 	if p.to != p.at && s.world.at(p.to).isDiggable() {
-		air := toRGB(s.colors.air)
+		air := shaders.ToRGB(s.colors.air)
 		tx, ty := p.to.x*cellW, p.to.y*cellH
 		for yy := ty; yy < ty+cellH; yy++ {
 			for xx := tx; xx < tx+cellW; xx++ {
@@ -622,7 +625,7 @@ func (s *roundSprite) drawPlayer() {
 		a = a.mirrored()
 	}
 	isBlinking := p.safe > 0 && s.frames/3%2 == 0
-	hood, scarf := toRGB(hoodColor), toRGB(scarfColor)
+	hood, scarf := shaders.ToRGB(hoodColor), shaders.ToRGB(scarfColor)
 	for row, line := range a {
 		col := 0
 		for _, ch := range line {
@@ -630,9 +633,9 @@ func (s *roundSprite) drawPlayer() {
 				fg, c := hood, classGlow
 				switch {
 				case isBlinking:
-					fg = rgb{0.55, 0.75, 1}
+					fg = shaders.RGB{R: 0.55, G: 0.75, B: 1}
 				case ch == 'o':
-					fg = toRGB(lanternColor)
+					fg = shaders.ToRGB(lanternColor)
 				case row == 1 && ch == '|':
 					fg = scarf
 				}
@@ -667,9 +670,9 @@ func (s *roundSprite) creaturePos(cr *creature) (x, y int, ok bool) {
 }
 
 // creatureLook returns the picture, the color and the color of the eyes of a creature.
-func (s *roundSprite) creatureLook(cr *creature) (a art, fg, eyes rgb) {
-	fg = toRGB(kindColors[cr.kind])
-	eyes = toRGB(eyeColor)
+func (s *roundSprite) creatureLook(cr *creature) (a art, fg, eyes shaders.RGB) {
+	fg = shaders.ToRGB(kindColors[cr.kind])
+	eyes = shaders.ToRGB(eyeColor)
 	px, py := s.playerPos()
 	cx, cy, _ := s.creaturePos(cr)
 	left := px < cx // The eyes follow the player.
@@ -694,13 +697,13 @@ func (s *roundSprite) creatureLook(cr *creature) (a art, fg, eyes rgb) {
 		eyes = fg
 		if cr.dazzle <= blinkTicks && s.frames/3%2 == 0 { // It wakes up soon.
 			a = creatureArt[cr.kind][0]
-			eye, eyes = 'o', toRGB(eyeColor)
+			eye, eyes = 'o', shaders.ToRGB(eyeColor)
 		}
 	case moodSliding:
 		eye = 'O'
 	default:
 		if s.world.anger > 0 {
-			eyes = toRGB(angryEye)
+			eyes = shaders.ToRGB(angryEye)
 		}
 	}
 	row := []rune(a[0])
@@ -736,12 +739,12 @@ func (s *roundSprite) drawCreatures() {
 			for yy := y; yy < y+cellH; yy++ {
 				for xx := x - 1; xx <= x+cellW; xx++ {
 					if isInRound(xx, yy) {
-						s.buf[yy][xx].bg, s.buf[yy][xx].bc = rgb{1, 0.98, 0.9}, classGlow
+						s.buf[yy][xx].bg, s.buf[yy][xx].bc = shaders.RGB{R: 1, G: 0.98, B: 0.9}, classGlow
 						s.buf[yy][xx].ch = ' '
 					}
 				}
 			}
-			fg, eyes = rgb{0.12, 0.07, 0.1}, rgb{}
+			fg, eyes = shaders.RGB{R: 0.12, G: 0.07, B: 0.1}, shaders.RGB{}
 		}
 		for row, line := range a {
 			col := 0
@@ -787,7 +790,7 @@ func (s *roundSprite) drawOrder(i int) *creature {
 
 // drawStars draws the stars around the head of a dazzled creature.
 func (s *roundSprite) drawStars(x, y, id int) {
-	star := toRGB(lanternColor)
+	star := shaders.ToRGB(lanternColor)
 	for i := range 3 {
 		a := float32(s.frames/2+i*8+id*3) * 0.26
 		sx, sy := x+2+roundInt(2.4*cos(a)-0.5), y
@@ -802,7 +805,7 @@ func (s *roundSprite) drawStars(x, y, id int) {
 
 func (s *roundSprite) drawLantern() {
 	l := s.world.lantern
-	gold := toRGB(lanternColor)
+	gold := shaders.ToRGB(lanternColor)
 	var x, y int
 	switch l.state {
 	case lanternHeld:
@@ -818,11 +821,11 @@ func (s *roundSprite) drawLantern() {
 	default:
 		x, y = between(l.prev, l.at, min(s.clock.part, 1))
 	}
-	flame := gold.mix(rgb{1, 1, 1}, 0.4*float32(s.frames%2))
+	flame := gold.Mix(shaders.RGB{R: 1, G: 1, B: 1}, 0.4*float32(s.frames%2))
 	s.buf.art(lanternArt, x, y, classGlow, gold)
 	for xx := x + 1; xx <= x+2; xx++ {
 		if isInRound(xx, y) {
-			s.buf[y][xx].bg, s.buf[y][xx].bc = gold.scale(0.45), classGlow
+			s.buf[y][xx].bg, s.buf[y][xx].bc = gold.Scale(0.45), classGlow
 			s.buf[y][xx].fg = flame
 		}
 	}

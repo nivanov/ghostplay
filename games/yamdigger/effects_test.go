@@ -20,9 +20,12 @@ package main
 import (
 	"math/rand/v2"
 	"slices"
+	"strings"
 	"testing"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/particles"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -41,7 +44,7 @@ import (
 func newTestEffects() (*effects, *gp.ParticleSprite) {
 	fx := newEffects()
 	fx.area = gp.NewRect(0, 0, gp.MustDim(fieldW, fieldH))
-	return fx, fx.newSprite()
+	return fx, fx.NewSprite("particles")
 }
 
 // playParticles updates the sprite of fx for some frames and returns on how many it had particles.
@@ -61,8 +64,7 @@ func playParticles(fx *effects, spr *gp.ParticleSprite, frames int) int {
 func TestEmber(t *testing.T) {
 	for range 100 {
 		fx, spr := newTestEffects()
-		fx.ember(50, 30)
-		p := fx.queue[0]
+		p := fx.AddAtMost(1, func() { fx.ember(50, 30) })[0]
 		if n := playParticles(fx, spr, 100); n < second || n > 2*second {
 			t.Fatalf("an ember lives for %d frames, want 1 to 2 seconds", n)
 		}
@@ -94,9 +96,9 @@ func TestDots(t *testing.T) {
 	}{{"■", false}, {"▪", false}, {"·", false}, {"*", false}, {"│", true}, {"█", true}} {
 		fx, _ := newTestEffects()
 		fx.hides = func(x, y int) bool { return x == 5 && y == 5 }
-		fx.add(particle{x: 5, y: 5, life: 9, chars: tt.chars, colors: goldColors})
-		fx.add(particle{x: 6, y: 5, life: 9, chars: tt.chars, colors: goldColors})
-		if got := !fx.queue[0].Pixel().IsXRay(); got != tt.isSeen || fx.queue[1].Pixel().IsXRay() {
+		at := fx.add(particles.Particle{X: 5, Y: 5, Life: 9, Chars: tt.chars, Colors: goldColors})
+		beside := fx.add(particles.Particle{X: 6, Y: 5, Life: 9, Chars: tt.chars, Colors: goldColors})
+		if got := !at.Pixel().IsXRay(); got != tt.isSeen || beside.Pixel().IsXRay() {
 			t.Errorf("%q is visible: %t, want %t", tt.chars, got, tt.isSeen)
 		}
 	}
@@ -105,35 +107,39 @@ func TestDots(t *testing.T) {
 // TestBurstIsMixed checks that a burst always has squares and ASCII characters.
 func TestBurstIsMixed(t *testing.T) {
 	fx, _ := newTestEffects()
-	fx.burst(10, 0.1, particle{x: 5, y: 5, life: 20, chars: "■%;.", colors: goldColors})
-	got := map[string]int{}
-	for _, p := range fx.queue {
-		got[p.(*particle).chars]++
+	fx.burst(10, 0.1, particles.Particle{X: 5, Y: 5, Life: 20, Chars: "%;.", Colors: goldColors})
+	ascii, dots := 0, 0
+	for _, p := range fx.Emit(nil) {
+		switch ch := p.Pixel().Char; {
+		case ch == '%':
+			ascii++
+		case strings.ContainsRune("▘▝▖▗", ch):
+			dots++
+		}
 	}
-	if len(got) != 2 || got["■%;."] != 5 || got["■▪▪·"] != 5 {
-		t.Errorf("the particles are %v, want 5 of each kind", got)
+	if ascii != 5 || dots != 5 {
+		t.Errorf("%d particles are ASCII and %d are squares, want 5 of each kind", ascii, dots)
 	}
 }
 
 func TestParticleHitsWall(t *testing.T) {
 	const wallY = 10
 	for _, tt := range []struct {
-		hit         wallHit
+		hit         particles.WallAction
 		isAbove     bool // Whether it ends above the wall.
 		isShortened bool
 	}{
-		{hitNothing, false, false},
-		{hitEnd, true, true},
-		{hitBounce, true, false},
+		{particles.PassWall, false, false},
+		{particles.EndAtWall, true, true},
+		{particles.BounceOffWall, true, false},
 	} {
 		fx, spr := newTestEffects()
 		fx.wall = func(_, y int) bool { return y == wallY }
 		ended := 0
-		fx.add(particle{
-			x: 5, y: 5, vy: 0.5, life: 20, chars: "*", colors: goldColors, hit: tt.hit,
-			onEnd: func(_, _ float32) { ended++ },
+		p := fx.add(particles.Particle{
+			X: 5, Y: 5, VY: 0.5, Life: 20, Chars: "*", Colors: goldColors, Wall: tt.hit,
+			OnEnd: func(_, _ float32) { ended++ },
 		})
-		p := fx.queue[0]
 		n := playParticles(fx, spr, 30)
 		if (n < 20) != tt.isShortened || ended != 1 || (p.Y() < wallY) != tt.isAbove {
 			t.Errorf("hit %d: %d frames, ended %d times in row %d", tt.hit, n, ended, p.Y())
@@ -143,14 +149,14 @@ func TestParticleHitsWall(t *testing.T) {
 
 func TestClearEffects(t *testing.T) {
 	fx, spr := newTestEffects()
-	fx.burst(10, 1, particle{x: 5, y: 5, life: 50, chars: "*", colors: goldColors})
+	fx.burst(10, 1, particles.Particle{X: 5, Y: 5, Life: 50, Chars: "*", Colors: goldColors})
 	fx.wave(5, 5, 10, lavaLight, 1, 50)
 	fx.flash(5, 5, 10, lavaLight, 50)
 	if playParticles(fx, spr, 5) != 5 {
 		t.Error("there should be particles")
 	}
 	fx.clear()
-	if playParticles(fx, spr, 5) != 0 || len(fx.waves) != 0 || len(fx.flashes) != 0 {
+	if playParticles(fx, spr, 5) != 0 || fx.Waves().Len() != 0 || fx.NumFlashes() != 0 {
 		t.Error("the effects should be gone")
 	}
 }
@@ -181,7 +187,7 @@ func TestLabel(t *testing.T) {
 		t.Fatal("no free place")
 	}
 	s.fx.label("+", x, y)
-	last := rgb{9, 9, 9}
+	last := shaders.RGB{R: 9, G: 9, B: 9}
 	for age := 1; age < labelTime; age++ {
 		ctx.wait(1)
 		at := y - age/10
@@ -189,10 +195,10 @@ func TestLabel(t *testing.T) {
 		if px.Char != '+' {
 			t.Fatalf("age %d: %v, want the label", age, px)
 		}
-		if bg, near := bgOf(px), bgOf(beside); max(bg.r-near.r, near.r-bg.r, bg.g-near.g, near.g-bg.g, bg.b-near.b, near.b-bg.b) > 0.06 {
+		if bg, near := shaders.BgOf(px), shaders.BgOf(beside); max(bg.R-near.R, near.R-bg.R, bg.G-near.G, near.G-bg.G, bg.B-near.B, near.B-bg.B) > 0.06 {
 			t.Errorf("age %d: the background is %v, and beside it %v", age, bg, near)
 		}
-		if fg := toRGB(px.Fg); fg.r > last.r+0.02 {
+		if fg := shaders.ToRGB(px.Fg); fg.R > last.R+0.02 {
 			t.Errorf("age %d: the label gets brighter: %v after %v", age, fg, last)
 		} else {
 			last = fg
@@ -202,7 +208,7 @@ func TestLabel(t *testing.T) {
 	if len(s.fx.labels) != 0 {
 		t.Error("the label should be gone")
 	}
-	if last.r > 0.25 {
+	if last.R > 0.25 {
 		t.Errorf("the label is still bright at the end: %v", last)
 	}
 }
@@ -214,7 +220,7 @@ func TestDotsBehindActors(t *testing.T) {
 	p := s.world.player
 	for dx := 1; dx < actorW-1; dx++ {
 		for dy := range actorH {
-			s.fx.add(particle{x: float32(p.px + dx), y: float32(p.py + dy), life: 20, chars: "■", colors: goldColors, z: fxZ})
+			s.fx.add(particles.Particle{X: float32(p.px + dx), Y: float32(p.py + dy), Life: 20, Chars: "■", Colors: goldColors, Z: fxZ})
 		}
 	}
 	ctx.wait(3)
@@ -225,14 +231,14 @@ func TestDotsBehindActors(t *testing.T) {
 }
 
 func TestLightMap(t *testing.T) {
-	var m lightMap
-	m.reset(20, 10, ambientLight)
-	m.add(10, 5, 6, lavaLight)
-	near, far := m.at(10, 5), m.at(13, 5)
-	if near.r <= far.r || far.r <= ambientLight.r || m.at(0, 0) != ambientLight {
-		t.Errorf("near = %v, far = %v, corner = %v", near, far, m.at(0, 0))
+	var m shaders.LightMap
+	m.Reset(gp.NewRect(0, 0, gp.MustDim(20, 10)), ambientLight)
+	m.Add(10, 5, 6, lavaLight)
+	near, far := m.At(10, 5), m.At(13, 5)
+	if near.R <= far.R || far.R <= ambientLight.R || m.At(0, 0) != ambientLight {
+		t.Errorf("near = %v, far = %v, corner = %v", near, far, m.At(0, 0))
 	}
-	m.add(-3, 20, 9, lavaLight) // Partly outside.
+	m.Add(-3, 20, 9, lavaLight) // Partly outside.
 }
 
 // TestChase plays all acts on several widths.
@@ -244,7 +250,7 @@ func TestChase(t *testing.T) {
 		for range 6000 {
 			yams := len(c.yams)
 			c.update(w, 9)
-			fx.queue = nil
+			fx.Emit(nil)
 			crushed = crushed || c.act == 2 && c.guards[0].isGone && c.guards[1].dir == dirLeft
 			if c.act != last {
 				if c.act != (last+1)%3 {
@@ -301,7 +307,7 @@ func TestEndScreens(t *testing.T) {
 			if isWon && px.Char != '▀' {
 				t.Errorf("%v: no floor at the bottom: %v", dim, px)
 			}
-			if !isWon && bgOf(px).r < 0.3 {
+			if !isWon && shaders.BgOf(px).R < 0.3 {
 				t.Errorf("%v: no lava at the bottom: %v", dim, px)
 			}
 			ctx.wantText(t, "[SPACE]    Menu")
@@ -315,10 +321,10 @@ func TestCaveIsNotLava(t *testing.T) {
 		t.Skip("the cave is black")
 	}
 	for level := 1; level <= len(caveTints); level++ {
-		for _, light := range []rgb{{}, lavaLight, lavaLight.scale(2), yamLight.scale(3), lavaLight.add(yamLight), lampLight.add(lavaLight)} {
+		for _, light := range []shaders.RGB{{}, lavaLight, lavaLight.Scale(2), yamLight.Scale(3), lavaLight.Add(yamLight), lampLight.Add(lavaLight)} {
 			// Red and orange have far more red than blue. Yellow has little blue compared to both.
-			c := caveColor(3, 5, caveTint(level), ambientLight, ambientLight.add(light), 0.10)
-			if c.r > c.g && c.b < 0.5*c.r || c.r > 0.85*c.g && c.b < 0.6*c.g {
+			c := caveColor(3, 5, caveTint(level), ambientLight, ambientLight.Add(light), 0.10)
+			if c.R > c.G && c.B < 0.5*c.R || c.R > 0.85*c.G && c.B < 0.6*c.G {
 				t.Errorf("level %d in the light %v is too close to lava: %v", level, light, c)
 			}
 		}
@@ -328,9 +334,9 @@ func TestCaveIsNotLava(t *testing.T) {
 // TestLavaSea checks that the waves have no steps, and that the cave is visible above them.
 func TestLavaSea(t *testing.T) {
 	const w, h, top = 200, 10, 6
-	cave := rgb{0, 0, 1}
+	cave := shaders.RGB{R: 0, G: 0, B: 1}
 	for tick := 0; tick < 3000; tick += lightTicks {
-		c := gp.NewCanvas(gp.MustDim(w, h), gp.NewPixelBg(' ', gp.ColorBlack, cave.color()))
+		c := gp.NewCanvas(gp.MustDim(w, h), gp.NewPixelBg(' ', gp.ColorBlack, cave.Color()))
 		drawLavaSea(c, w, top, h, tick)
 		last := 0
 		for x := range w {
@@ -339,7 +345,7 @@ func TestLavaSea(t *testing.T) {
 				px := c.ZPixel(x, y).Px
 				if i := slices.Index(lowerBlocks, px.Char); i >= 0 {
 					level += i + 1
-					if bgOf(px) != toRGB(cave.color()) {
+					if shaders.BgOf(px) != shaders.ToRGB(cave.Color()) {
 						t.Fatalf("tick %d: no cave behind the surface at %d, %d: %v", tick, x, y, px)
 					}
 				} else if px.Char != ' ' {

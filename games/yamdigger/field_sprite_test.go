@@ -22,6 +22,7 @@ import (
 	"testing"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -77,7 +78,7 @@ func TestRenderCells(t *testing.T) {
 		want gp.Pixel
 	}{
 		{"brick", 2, 26, brickPixel(brickPx, 2, 26)},
-		{"stone", 23, 26, stonePixel(23, 26, 0, false, false, rgb{})},
+		{"stone", 23, 26, stonePixel(23, 26, 0, false, false, shaders.RGB{})},
 		{"lava", 14, 26, bgPx}, // The shader draws it.
 		{"yam", 8, 27, gp.NewPixelBg('▟', yamLook['y'], gp.ColorBlack)},
 		{"below the floor", 6, 27, bgPx},
@@ -96,8 +97,8 @@ func TestBricksAndStones(t *testing.T) {
 	for x := range fieldW {
 		for y := range fieldH {
 			for row := range cellH {
-				brick, stone := bgOf(brickPixel(brickPx, x, y)), bgOf(stonePixel(x, y, row, true, true, rimColor(1)))
-				if brick.r < 2*brick.b || stone.r > 1.2*stone.b {
+				brick, stone := shaders.BgOf(brickPixel(brickPx, x, y)), shaders.BgOf(stonePixel(x, y, row, true, true, rimColor(1)))
+				if brick.R < 2*brick.B || stone.R > 1.2*stone.B {
 					t.Fatalf("(%d, %d): brick = %v, stone = %v", x, y, brick, stone)
 				}
 			}

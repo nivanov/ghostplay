@@ -23,6 +23,7 @@ import (
 	"time"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -120,7 +121,7 @@ type playScene struct {
 	waitDlg  *dialogSprite
 	shaders  *gp.OffScreenSprite
 	fadeOut  *gp.FadeOutShader
-	iris     *irisShader
+	iris     *shaders.IrisShader
 
 	phase     phase
 	age       int // Frames since the start of the phase.
@@ -141,7 +142,7 @@ func newPlayScene(g *game, w *world) *playScene {
 		game:      g,
 		input:     g.keys.next,
 		focus:     newFocusSprite(),
-		iris:      &irisShader{},
+		iris:      newIris(),
 		comboAge:  1000,
 		pauseDlg: newDialog("pause", dialogImage("PAUSE", lampColor,
 			"[P]              Continue",
@@ -278,7 +279,7 @@ func (s *playScene) advance(ctx gp.SceneObjectContext, delta time.Duration) {
 			s.win()
 		case stateDied:
 			x, y := s.actorCenter(s.world.player.place)
-			s.iris.close(x, y, deadTime)
+			s.iris.Close(x, y, deadTime)
 			s.game.round.lose(s.world)
 			if s.game.round.isOver() {
 				s.game.save.over(&s.game.round)
@@ -290,7 +291,7 @@ func (s *playScene) advance(ctx gp.SceneObjectContext, delta time.Duration) {
 			s.finish(ctx)
 		} else if s.age == s.wonTime()-20 && s.world.kind == kindStage {
 			x, y := s.actorCenter(s.world.player.place)
-			s.iris.close(x, y, 18)
+			s.iris.Close(x, y, 18)
 		}
 	case phaseDead, phaseSkipped:
 		if s.age > deadTime {
@@ -323,7 +324,7 @@ func (s *playScene) skip() {
 	s.game.keys.reset()
 	s.game.round.skip(s.world)
 	x, y := s.actorCenter(s.world.player.place)
-	s.iris.close(x, y, deadTime)
+	s.iris.Close(x, y, deadTime)
 	s.setPhase(phaseSkipped)
 }
 
@@ -556,7 +557,7 @@ func (s *arenaShader) Render(ctx gp.SceneObjectContext, _ gp.Rect, _ bool) {
 	c, area := ctx.Canvas(), arenaRect(ctx.CameraFrame())
 	s.scene.light.shade(c, area, s.scene.mood())
 	if s.scene.isXRay() {
-		drawOutlines(c, area, toRGB(chainColors[len(chainColors)-1]))
+		drawOutlines(c, area, shaders.ToRGB(chainColors[len(chainColors)-1]))
 	}
 	if s.scene.gray > 0 { // A slow line goes over the picture.
 		y := area.Y + s.scene.tick/4%area.Height()
@@ -584,7 +585,7 @@ func (s *playScene) mood() mood {
 	}
 	if left := 1 - float32(s.comboAge)/chainTime; left > 0 {
 		if level := int(s.combo.typ); level >= 2 {
-			md.edge = toRGB(chainColors[level]).scale(0.5 * left)
+			md.edge = shaders.ToRGB(chainColors[level]).Scale(0.5 * left)
 			if level >= 3 {
 				md.vivid = 0.5 * left
 			}

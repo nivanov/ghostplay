@@ -21,6 +21,7 @@ import (
 	"time"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/particles"
 )
 
 /*
@@ -42,7 +43,7 @@ type caveView struct {
 	world   *world
 	skin    *skin
 	sprite  *caveSprite
-	fx      *effects
+	fx      *particles.Effects
 	sparks  *gp.ParticleSprite // Shows fx.
 	light   caveLight
 	frame   gp.Rect       // The part of the scene that is visible.
@@ -50,9 +51,9 @@ type caveView struct {
 }
 
 func newCaveView(w *world, k *skin) *caveView {
-	v := &caveView{world: w, skin: k, sprite: newCaveSprite(w, k), fx: newEffects()}
-	v.fx.wall = v.isWall
-	v.sparks = v.fx.newSprite()
+	v := &caveView{world: w, skin: k, sprite: newCaveSprite(w, k), fx: particles.NewEffects()}
+	v.fx.SetWall(v.isWall)
+	v.sparks = v.fx.NewSprite("particles")
 	v.light = caveLight{view: v, tick: -lightTicks}
 	return v
 }

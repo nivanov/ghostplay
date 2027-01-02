@@ -33,7 +33,7 @@ All numbers in the rules are starting values. Change one if play or the bot show
 | `CLAUDE.md` | License header, logo comment, alias `gp`, dependencies |
 | `games/godash/control.go` and its test | Key presses and held keys in a terminal |
 | `games/godash/camera.go`, `camera.go`, `examples/camera` | Following an object with `gp.Camera` |
-| `games/godash/light.go`, `effects.go` | How light maps, particles and full-screen shaders are written |
+| `games/godash/light.go`, `prefabs/particles/effects.go` | How light maps, particles and full-screen shaders are written |
 | `games/godash/scene_test.go`, `bench_test.go` | Scenes without an engine, and the benchmark |
 | `games/godash/internal/gensounds` | Generating WAV files |
 | `prefabs/shaders`, `prefabs/scenes`, `prefabs/fonts` | What already exists |

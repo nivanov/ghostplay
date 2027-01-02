@@ -23,6 +23,7 @@ import (
 
 	gp "github.com/nivanov/ghostplay"
 	"github.com/nivanov/ghostplay/prefabs/fonts"
+	"github.com/nivanov/ghostplay/prefabs/particles"
 	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
@@ -75,7 +76,7 @@ type titleScene struct {
 	sparks  *gp.ParticleSprite // Shows fx.
 	chase   *chase
 	bats    []bat
-	lights  lightMap
+	lights  shaders.LightMap
 	shaders *gp.OffScreenSprite
 	fadeIn  *shaders.FadeInShader
 	fadeOut *gp.FadeOutShader
@@ -106,7 +107,7 @@ type bat struct {
 // newTitleScene returns the title scene for games that start with the level that has the index first.
 func newTitleScene(levels []*level, first int, snd *audio) *titleScene {
 	s := &titleScene{snd: snd, logo: fonts.ANSIShadow().Render("YAM DIGGER", yamPx.Fg).TrimBg(), fx: newEffects()}
-	s.sparks = s.fx.newSprite()
+	s.sparks = s.fx.NewSprite("particles")
 	s.chase = newChase(s.fx)
 	s.fx.wall = func(_, y int) bool { return y == s.chase.y }
 	s.fx.hides = s.fx.wall
@@ -127,7 +128,7 @@ func newTitleScene(levels []*level, first int, snd *audio) *titleScene {
 		},
 	})
 	s.screen = &titleSprite{gp.NewCanvasSprite("title", s.draw, nil), s}
-	s.shaders = gp.NewOffScreenSprite("shaders", []gp.Shader{&waveShader{fx: s.fx}, s.fadeIn, s.fadeOut})
+	s.shaders = gp.NewOffScreenSprite("shaders", []gp.Shader{s.fx.newWaveShader(), s.fadeIn, s.fadeOut})
 	s.BaseScene = gp.NewScene("title", gp.Dim{}, bgPx,
 		s.screen,
 		s.sparks,
@@ -148,7 +149,7 @@ func newTitleScene(levels []*level, first int, snd *audio) *titleScene {
 // OnActivate implements [gp.Scene].
 func (s *titleScene) OnActivate() {
 	s.fx.clear()
-	s.shownAt = s.fx.tick
+	s.shownAt = s.fx.Tick()
 	s.isStarted = false
 	s.chase.start(0)
 	s.bats = nil
@@ -191,9 +192,9 @@ func (s *titleScene) start(isNewGame bool) {
 			continue
 		}
 		px, py := float32(left+x)+0.5, float32(top+y)+0.5
-		s.fx.add(particle{
-			x: px, y: py, vx: (px-cx)*0.03 + random(-0.4, 0.4), vy: (py-cy)*0.08 + random(-0.4, 0.2), gravity: 0.03,
-			life: int(random(12, 26)), chars: "■▪@*+·", colors: emberColors, z: fxZ,
+		s.fx.add(particles.Particle{
+			X: px, Y: py, VX: (px-cx)*0.03 + gp.RandFloat(-0.4, 0.4), VY: (py-cy)*0.08 + gp.RandFloat(-0.4, 0.2), Gravity: 0.03,
+			Life: int(gp.RandFloat(12, 26)), Chars: "■▪@*+·", Colors: emberColors, Z: fxZ,
 		})
 	}
 	s.fx.flash(cx, cy, 80, shotLight, 14)
@@ -219,23 +220,23 @@ func (s *titleScene) update(c *gp.Canvas) {
 
 	for range 1 + c.Width()/120 {
 		if chance(0.6) {
-			fx.ember(random(0, w), float32(s.lavaTop())-0.5)
+			fx.ember(gp.RandFloat(0, w), float32(s.lavaTop())-0.5)
 		}
 	}
 	if chance(0.08) {
-		fx.lavaBubble(random(0, w), float32(s.lavaTop()))
+		fx.lavaBubble(gp.RandFloat(0, w), float32(s.lavaTop()))
 	}
 	if chance(0.03) { // Crystals in the wall.
-		fx.add(particle{
-			x: random(0, w), y: random(0, h-titleLavaH), life: 30, chars: "·+*+·", colors: soulColors[1:], z: emberZ,
+		fx.add(particles.Particle{
+			X: gp.RandFloat(0, w), Y: gp.RandFloat(0, h-titleLavaH), Life: 30, Chars: "·+*+·", Colors: soulColors[1:], Z: emberZ,
 		})
 	}
 	if logoX := x0 + (fieldW-s.logo.Width())/2; !s.isStarted && chance(0.1) { // The logo melts.
-		fx.add(particle{
-			x: float32(logoX) + random(0, float32(s.logo.Width())), y: float32(y0 + titleLogoY + s.logo.Height()),
-			gravity: 0.012, life: 60, chars: "'│", colors: emberColors[1:3], z: emberZ, hit: hitEnd,
-			onEnd: func(x, y float32) {
-				fx.burst(4, 0.12, particle{x: x, y: y - 0.3, vy: -0.12, gravity: 0.03, life: 12, chars: "*·", colors: emberColors[1:], z: emberZ})
+		fx.add(particles.Particle{
+			X: float32(logoX) + gp.RandFloat(0, float32(s.logo.Width())), Y: float32(y0 + titleLogoY + s.logo.Height()),
+			Gravity: 0.012, Life: 60, Chars: "'│", Colors: emberColors[1:3], Z: emberZ, Wall: particles.EndAtWall,
+			OnEnd: func(x, y float32) {
+				fx.burst(4, 0.12, particles.Particle{X: x, Y: y - 0.3, VY: -0.12, Gravity: 0.03, Life: 12, Chars: "*·", Colors: emberColors[1:], Z: emberZ})
 			},
 		})
 	}
@@ -244,7 +245,7 @@ func (s *titleScene) update(c *gp.Canvas) {
 
 func (s *titleScene) updateBats(w, h float32) {
 	if len(s.bats) < maxBats && chance(0.012) {
-		b := bat{x: -4, y: random(0.05, 0.75) * h, vx: random(0.4, 0.8), phase: random(0, 6)}
+		b := bat{x: -4, y: gp.RandFloat(0.05, 0.75) * h, vx: gp.RandFloat(0.4, 0.8), phase: gp.RandFloat(0, 6)}
 		if gp.CoinFlip() {
 			b.x, b.vx = w+1, -b.vx
 		}
@@ -253,7 +254,7 @@ func (s *titleScene) updateBats(w, h float32) {
 	for i := range s.bats {
 		b := &s.bats[i]
 		b.x += b.vx
-		b.y += 0.22 * sin(float32(s.fx.tick)*0.13+b.phase)
+		b.y += 0.22 * sin(float32(s.fx.Tick())*0.13+b.phase)
 	}
 	s.bats = slices.DeleteFunc(s.bats, func(b bat) bool { return b.x < -4 || b.x > w+1 })
 }
@@ -264,15 +265,15 @@ var batArt = [...][]rune{[]rune("▚▄▞"), []rune("▀█▀"), []rune("▞�
 func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 	c := ctx.Canvas()
 	x0, y0 := s.origin()
-	tick := s.fx.tick
+	tick := s.fx.Tick()
 	age := tick - s.shownAt
 
 	m := &s.lights
-	m.reset(c.Width(), c.Height(), rgb{0.5, 0.5, 0.6})
-	m.addGlow(s.lavaTop(), tick, 0.8)
+	m.Reset(c.Rect(), shaders.RGB{R: 0.5, G: 0.5, B: 0.6})
+	addGlow(m, s.lavaTop(), tick, 0.8)
 	s.chase.addLights(m)
 	s.fx.addFlashes(m)
-	drawCave(c, m, rgb{0.10, 0.09, 0.15})
+	drawCave(c, m, shaders.RGB{R: 0.10, G: 0.09, B: 0.15})
 	drawLavaSea(c, c.Width(), s.lavaTop(), c.Height(), tick)
 	drawLedge(c, c.Width(), y0+ledgeY, m)
 	s.chase.draw(c)
@@ -284,7 +285,7 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 	}
 	if !s.isStarted {
 		drawLogo(c, s.logo, x0+(fieldW-s.logo.Width())/2, y0+titleLogoY, age, func(x, y int) gp.Color {
-			return toRGB(yamPx.Fg).mix(lavaColor(x, float32(y), tick, 0), 0.15+0.85*float32(y)/float32(s.logo.Height())).add(rgb{0.1, 0.05, 0}).color()
+			return shaders.ToRGB(yamPx.Fg).Mix(lavaColor(x, float32(y), tick, 0), 0.15+0.85*float32(y)/float32(s.logo.Height())).Add(shaders.RGB{R: 0.1, G: 0.05, B: 0}).Color()
 		})
 	}
 
@@ -351,7 +352,7 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 	item("Open door", 1, 3, func(x, y int) {
 		for dx, dy := range gp.NewRect(0, 0, gp.MustDim(doorW, cellH)).Points() {
 			ch, fg, bg := doorLook(dx, dy, unlockTime+slideTime, tick)
-			c.DrawPixel(gp.NewPixelBg(ch, fg.color(), bg.color()), x+dx, y+dy, textZ)
+			c.DrawPixel(gp.NewPixelBg(ch, fg.Color(), bg.Color()), x+dx, y+dy, textZ)
 		}
 	})
 

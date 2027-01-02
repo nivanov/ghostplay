@@ -21,6 +21,7 @@ import (
 	"fmt"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -183,17 +184,17 @@ func (s *titleScene) draw(ctx gp.SceneObjectContext) {
 
 // drawMenu draws the dark band with the keys, the best results and the relics.
 func (s *titleScene) drawMenu(c *gp.Canvas, l titleLayout) {
-	band, edge := toRGB(hex(0x141012)), toRGB(hex(0x2b2a2e))
+	band, edge := shaders.ToRGB(hex(0x141012)), shaders.ToRGB(hex(0x2b2a2e))
 	m := l.menu
 	for y := m.Y; y <= m.YMax(); y++ {
 		for x := range l.w {
 			switch {
 			case y == m.Y:
-				c.DrawPixel(gp.NewPixelBg('▄', band.color(), edge.color()), x, y, 0)
+				c.DrawPixel(gp.NewPixelBg('▄', band.Color(), edge.Color()), x, y, 0)
 			case y == m.YMax():
-				c.DrawPixel(gp.NewPixelBg('▀', band.color(), edge.color()), x, y, 0)
+				c.DrawPixel(gp.NewPixelBg('▀', band.Color(), edge.Color()), x, y, 0)
 			default:
-				c.DrawPixel(gp.NewPixelBg(' ', textColor, band.color()), x, y, 0)
+				c.DrawPixel(gp.NewPixelBg(' ', textColor, band.Color()), x, y, 0)
 			}
 		}
 	}

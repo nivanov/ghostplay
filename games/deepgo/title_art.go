@@ -19,6 +19,7 @@ package main
 
 import (
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -112,22 +113,22 @@ func nameBurrow(l titleLayout) *burrow {
 func drawCut(c *gp.Canvas, l titleLayout, b *burrow, age int, dug, lit float32) {
 	t := slowFrame(age)
 	flicker := 0.94 + 0.08*noise(t/17, 0.5)
-	deep := toRGB(hex(0x120a0a))
+	deep := shaders.ToRGB(hex(0x120a0a))
 	for y := range l.h {
 		for x := range l.w {
-			var half [2]rgb
+			var half [2]shaders.RGB
 			for i := range half {
 				sy := y*2 + i
 				if y < l.ground {
-					half[i] = nightColor.mix(toRGB(hex(0x222650)), float32(sy)/float32(l.ground*2))
+					half[i] = nightColor.Mix(shaders.ToRGB(hex(0x222650)), float32(sy)/float32(l.ground*2))
 					continue
 				}
 				// The earth gets darker with the depth, in layers that wave.
 				depth := float32(sy-l.ground*2) / float32((l.h-l.ground)*2)
 				layer := floor((float32(sy) + 5*noise(float32(x)/19, 3.5)) / 9)
-				dark, light := soilDark.mix(deep, depth), soilLight.mix(deep, depth*0.8)
-				dark = dark.scale(0.88 + 0.24*hash(layer, 5))
-				light = light.scale(0.88 + 0.24*hash(layer, 5))
+				dark, light := soilDark.Mix(deep, depth), soilLight.Mix(deep, depth*0.8)
+				dark = dark.Scale(0.88 + 0.24*hash(layer, 5))
+				light = light.Scale(0.88 + 0.24*hash(layer, 5))
 				half[i] = b.shade(x, sy, soil(x, sy, dark, light), dug, lit, flicker)
 			}
 			halves(c, x, y, half[0], half[1])
@@ -162,7 +163,7 @@ func drawSurface(c *gp.Canvas, l titleLayout, age int) {
 			if hash(x, y+3) < 0.2 {
 				ch = '+'
 			}
-			put(c, x, y, ch, nightColor.mix(rgb{0.9, 0.92, 1}, glow).color())
+			put(c, x, y, ch, nightColor.Mix(shaders.RGB{R: 0.9, G: 0.92, B: 1}, glow).Color())
 		}
 	}
 	if l.ground >= 3 {
@@ -176,8 +177,8 @@ func drawSurface(c *gp.Canvas, l titleLayout, age int) {
 	grass := []rune(`,'"v;.`)
 	for x := range l.w {
 		ch := grass[int(hash(x, 909)*float32(len(grass)))%len(grass)]
-		bg := soilLight.scale(0.8)
-		c.DrawPixel(gp.NewPixelBg(ch, mix(hex(0x3f6a35), hex(0x9ccb5a), hash(x, 41)), bg.color()), x, l.ground, 0)
+		bg := soilLight.Scale(0.8)
+		c.DrawPixel(gp.NewPixelBg(ch, mix(hex(0x3f6a35), hex(0x9ccb5a), hash(x, 41)), bg.Color()), x, l.ground, 0)
 	}
 }
 

@@ -20,7 +20,7 @@ package main
 import (
 	"math"
 
-	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -36,71 +36,10 @@ import (
                         All rights reserved.
 */
 
-// rgb is a color or a light, with 1 for the full channel.
-type rgb struct{ r, g, b float32 }
-
-func toRGB(c gp.Color) rgb {
-	return rgb{float32(c.R) / 255, float32(c.G) / 255, float32(c.B) / 255}
-}
-
-func (a rgb) add(b rgb) rgb            { return rgb{a.r + b.r, a.g + b.g, a.b + b.b} }
-func (a rgb) mul(b rgb) rgb            { return rgb{a.r * b.r, a.g * b.g, a.b * b.b} }
-func (a rgb) scale(f float32) rgb      { return rgb{a.r * f, a.g * f, a.b * f} }
-func (a rgb) mix(b rgb, f float32) rgb { return a.scale(1 - f).add(b.scale(f)) }
-
-// color returns the closest color out of 64 steps per channel. The engine only sends characters that have
-// changed, so without the steps the slightest flicker would send all of them.
-func (a rgb) color() gp.Color {
-	f := func(v float32) uint8 { return uint8(min(max(int(v*63.75+0.5), 0), 63) * 4) }
-	return gp.NewColor(f(a.r), f(a.g), f(a.b))
-}
-
-// gradient returns the color at a position from 0 to 1.
-func gradient(colors []gp.Color, pos float32) gp.Color {
-	if len(colors) == 1 {
-		return colors[0]
-	}
-	f := min(max(pos, 0), 1) * float32(len(colors)-1)
-	i := min(int(f), len(colors)-2)
-	return gp.MixColors(colors[i], colors[i+1], f-float32(i))
-}
-
-// lightMap has a light for each character of an area of the scene.
-type lightMap struct {
-	area gp.Rect
-	px   []rgb // Row by row.
-}
-
-// reset sets the area, and the same light everywhere.
-func (m *lightMap) reset(area gp.Rect, light rgb) {
-	m.area = area
-	if n := area.Area(); cap(m.px) < n {
-		m.px = make([]rgb, n)
-	} else {
-		m.px = m.px[:n]
-	}
-	for i := range m.px {
-		m.px[i] = light
-	}
-}
-
-// at returns the light of a character in the area.
-func (m *lightMap) at(x, y int) rgb { return m.px[(y-m.area.Y)*m.area.Width()+x-m.area.X] }
-
-// addAt adds light to a character. It does nothing outside of the area.
-func (m *lightMap) addAt(x, y int, light rgb) {
-	if m.area.Contains(x, y) {
-		i := (y-m.area.Y)*m.area.Width() + x - m.area.X
-		m.px[i] = m.px[i].add(light)
-	}
-}
-
-// add adds a round light. The radius is in columns, and a row is as high as 2 columns are wide.
-func (m *lightMap) add(x, y, radius float32, light rgb) { m.addMasked(x, y, radius, light, nil) }
-
-// addMasked is like add. seen returns how much of the light gets to a character, from 0 to 1. It can be nil.
-func (m *lightMap) addMasked(x, y, radius float32, light rgb, seen func(x, y int) float32) {
-	a := m.area
+// addLight adds a round light, which is wider than the one of [shaders.LightMap.Add]. The radius is in columns.
+// seen returns how much of the light gets to a character, from 0 to 1. It can be nil.
+func addLight(m *shaders.LightMap, x, y, radius float32, light shaders.RGB, seen func(x, y int) float32) {
+	a := m.Area()
 	if radius <= 0 {
 		return
 	}
@@ -115,16 +54,9 @@ func (m *lightMap) addMasked(x, y, radius float32, light rgb, seen func(x, y int
 			if seen != nil {
 				f *= seen(px, py)
 			}
-			i := (py-a.Y)*a.Width() + px - a.X
-			m.px[i] = m.px[i].add(light.scale(f))
+			m.AddAt(px, py, light.Scale(f))
 		}
 	}
-}
-
-// bgOf returns the background of a pixel on a canvas.
-func bgOf(px gp.Pixel) rgb {
-	bg, _ := px.Bg() // Pixels on a canvas always have one.
-	return toRGB(bg)
 }
 
 // hash returns a number from 0 to 1 that is always the same for a place.

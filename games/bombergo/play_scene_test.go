@@ -24,6 +24,7 @@ import (
 	"testing"
 
 	gp "github.com/nivanov/ghostplay"
+	"github.com/nivanov/ghostplay/prefabs/shaders"
 )
 
 /*
@@ -381,7 +382,7 @@ func TestPlaySceneCalm(t *testing.T) {
 		var shaken, stopped, white bool
 		chainPlay(t, calm, func(s *playScene, _ *testContext) {
 			x := s.extras()
-			shaken = shaken || s.fx.shake > 0 || x.big > 0
+			shaken = shaken || s.fx.Waves().IsShaking() || x.big > 0
 			stopped = stopped || s.stop > 0
 			white = white || x.white > 0 || s.isXRay()
 		})
@@ -421,7 +422,7 @@ func TestDrawOutlines(t *testing.T) {
 	c := gp.NewCanvas(gp.MustDim(20, 5), bgPx)
 	c.FillRect(gp.NewRect(10, 0, gp.MustDim(10, 5)), 0, gp.SolidPixel(gp.NewPixelBg(' ', white, white)))
 	c.FillRect(gp.NewRect(0, 4, gp.MustDim(20, 1)), hudZ, gp.SolidPixel(gp.NewPixelBg(' ', white, white)))
-	drawOutlines(c, gp.NewRect(0, 0, gp.MustDim(20, 5)), rgb{0, 1, 1})
+	drawOutlines(c, gp.NewRect(0, 0, gp.MustDim(20, 5)), shaders.RGB{R: 0, G: 1, B: 1})
 	luma := func(x, y int) float32 { return c.ZPixel(x, y).Px.Luma() }
 	if edge := min(luma(9, 1), luma(10, 1)); edge < 2*max(luma(2, 1), luma(17, 1)) {
 		t.Errorf("the edge has brightness %.0f, and the areas %.0f and %.0f", edge, luma(2, 1), luma(17, 1))
@@ -440,8 +441,8 @@ func TestPlaySceneFlashesPerSecond(t *testing.T) {
 			var now []float32
 			area := arenaRect(c.camera)
 			for x, y := range area.Points() {
-				bg := bgOf(c.canvas.ZPixel(x, y).Px)
-				now = append(now, 0.3*bg.r+0.59*bg.g+0.11*bg.b)
+				bg := shaders.BgOf(c.canvas.ZPixel(x, y).Px)
+				now = append(now, 0.3*bg.R+0.59*bg.G+0.11*bg.B)
 			}
 			num := 0
 			for i := range last {
