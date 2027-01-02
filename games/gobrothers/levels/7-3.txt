@@ -11,9 +11,9 @@ current: 161 4
 
 map:
                          XX                                                                                   XX                                             XX                                 
-                         XX                            ooooooo         oo   D                                 XX oooo       h      D                         XX                                 
+                         XX                            ooooooo         oo   D                                 XX oooo              D                         XX                                 
                          XX                                      j   d                      D                 XXBBBBBBBBBBBBBBBBBBBBBBBBBBB                  XX         d                   |   
-                         XX      o  j               BBBBBBBBBBBBBBBBBBBBBBBBBBBBB d ooo  j                    XX      XX           j    XX            j      XX   j                         |   
+                         XX      o  j               BBBBBBBBBBBBBBBBBBBBBBBBBBBBB d ooo  j                h   XX      XX           j    XX            j      XX   j                         |   
                 ooo      XX     o o           j     XX           XX            XX                             XX      XX   j      ooo   XX                            ooooo D               |   
                          XX    o   o   ooooo                     XX oo     j       =======                    XX   j  XX                XX                 D                                |   
              BpB         XX      XX         j                j   XX          d        X     =====                     XX oooo  XX       XX        BPB                  XX             XX    |   
