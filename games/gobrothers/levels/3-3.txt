@@ -1,0 +1,37 @@
+name: Thieves' Cellar
+kind: underground
+time: 400
+next: 3-4
+flue: 106 room cache 3
+
+map:
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX                        
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX                        
+                                        XX                          XX                     XX                                            XX                         XX                |       
+                                        XX             B?B          XX                ?    XX                                            XX                         XX                |       
+                                        XX      oo                  XX     ooo             XX                             ooo            XX    ooo                  XX                |       
+                            ooo                                                                                                                                     XX                |       
+                                                    r          oo                  t                      oo         r                                t         oo                    |       
+             ?P?          ==========           ============              ==============                        BpB =============             ==============                   XX      |       
+       oo                                                                                                                                                                    XXX      |       
+                                                                                                          []           o             []                                     XXXX      |       
+   @               f           t                        f                     t                   :       ()              f  f       ()           t        f               XXXXX      |       
+###############################################################   ####################################################   ######################################   ############################
+###############################################################   ####################################################   ######################################   ############################
+
+room: cache underground
+lying: 12 9 4
+exit: 12 main 133
+X              X
+X              X
+X   ooooo      X
+X  ooooooo     X
+X  BBBBBBB     X
+X              X
+X              X
+X BBmBBBBB     X
+                
+                
+XXXoooo         
+################
+################

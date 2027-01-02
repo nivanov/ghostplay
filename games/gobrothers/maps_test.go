@@ -89,7 +89,7 @@ var families = map[enemyKind]string{
 	enemySkipSlate: "Skip", enemyBeetle: "beetle", enemyEel: "eel", enemyTinker: "Tinker",
 	enemyMagpie: "Magpie", enemyJelly: "jelly", enemyDartSlate: "dart", enemyDartAmber: "dart",
 	enemyEmber: "Ember", enemyWheel: "Sparkwheel", enemyWheelLong: "long Sparkwheel",
-	enemyWarden: "Warden",
+	enemyWarden: "Warden", enemyMortar: "mortar",
 }
 
 // mapFile is a level with its map, for the checks.
