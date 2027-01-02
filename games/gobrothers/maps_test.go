@@ -41,14 +41,17 @@ import (
 // The checks of the level files. How to use them is at the top of
 // wins_test.go.
 
-// levelTable is a second copy of the table of levels in spec.md. Burrs come
-// from the Magpie and kettles from mortars, so only those are listed.
-var levelTable = []struct {
+// tableRow is a row of the table of levels.
+type tableRow struct {
 	id, name     string
 	kind         levelKind
 	tiles, timer int
 	enemies      string
-}{
+}
+
+// levelTable is a second copy of the table of levels in spec.md. Burrs come
+// from the Magpie and kettles from mortars, so only those are listed.
+var levelTable = []tableRow{
 	{"1-1", "Morning Bell", kindSurface, 190, 400, "Clod, Roly"},
 	{"1-2", "Haystacks", kindTreetops, 160, 300, "Roly, Skip"},
 	{"1-3", "Cellar Door", kindUnderground, 180, 400, "Clod, Roly, eel"},
@@ -94,17 +97,18 @@ var families = map[enemyKind]string{
 
 // mapFile is a level with its map, for the checks.
 type mapFile struct {
-	t     *testing.T
-	lv    *level
-	m     *areaDef
-	rows  []string // The rows of the map as written.
-	ropes int      // Column of the rope or the lever.
+	report func(string) // Gets each broken rule.
+	lv     *level
+	m      *areaDef
 }
 
 // fail reports a broken rule at a column of the map.
 func (f *mapFile) fail(col int, format string, args ...any) {
-	f.t.Helper()
-	f.t.Errorf("levels/%s.txt: column %d: %s", f.lv.id, col, fmt.Sprintf(format, args...))
+	where := ""
+	if f.m != f.lv.areas[0] {
+		where = " (room " + f.m.name + ")"
+	}
+	f.report(fmt.Sprintf("levels/%s.txt: column %d%s: %s", f.lv.id, col, where, fmt.Sprintf(format, args...)))
 }
 
 func (f *mapFile) tile(col, row int) tile {
@@ -117,7 +121,16 @@ func (f *mapFile) footing(col int) bool {
 	if f.m.kind == kindWater {
 		return true
 	}
-	for row := range rows {
+	// The solid rows at the top are a ceiling, which nobody stands on. A wall
+	// from the top to the bottom is none.
+	top := 0
+	for top < rows && f.tile(col, top).solid() {
+		top++
+	}
+	if top == rows {
+		return true
+	}
+	for row := top; row < rows; row++ {
 		if f.tile(col, row).solid() {
 			return true
 		}
@@ -214,7 +227,7 @@ func (f *mapFile) runUp(gap int) bool {
 // mistake there costs no life has to be seen by the author.
 func (f *mapFile) checkStart(first map[string]string) {
 	for _, s := range f.m.spawns {
-		if s.at.col < 10 && !s.quest2 {
+		if s.at.col < 10 {
 			f.fail(s.at.col, "an enemy in the first 10 tiles")
 		}
 	}
@@ -368,27 +381,126 @@ func (f *mapFile) sameColumn(a, b int) bool {
 	return slices.Equal(at(a), at(b))
 }
 
-// Who falls out of a room, or out of a flue without a rim, comes down on
-// ground.
+// free reports whether the cells of two columns are not solid in the rows from
+// <= row < to of an area. Rows outside of it are free.
+func free(a *areaDef, col, width, from, to int) bool {
+	for row := max(from, 0); row < min(to, rows); row++ {
+		for c := col; c < col+width; c++ {
+			if c < 0 || c >= a.width || a.tiles[row*a.width+c].solid() {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func (f *mapFile) breakable(col, row int) bool {
+	return row < 0 || !f.tile(col, row).solid() || f.tile(col, row) == tileBrick
+}
+
+// Each flue and warp can be stood at, and each vine can grow to the top.
+func (f *mapFile) checkEntrances() {
+	for _, l := range f.m.links {
+		col, row := l.at.col, l.at.row
+		switch {
+		case l.kind == linkBack:
+		case l.kind == linkVine:
+			if !free(f.m, col, 1, 0, row) {
+				f.fail(col, "the vine of %s runs into something above it", f.m.name)
+			}
+		case l.lying:
+			if !free(f.m, col-1, 1, row, row+2) {
+				f.fail(col, "the mouth of a lying flue in %s is closed by a wall", f.m.name)
+			} else if f.m.kind != kindWater && (row+2 >= rows || !f.tile(col-1, row+2).solid()) {
+				f.fail(col, "no floor in front of the lying flue in %s", f.m.name)
+			}
+		case !free(f.m, col, 2, row-1, row) || !f.breakable(col, row-2) || !f.breakable(col+1, row-2):
+			// A small player needs one row, a big one breaks bricks above it.
+			f.fail(col, "the flue in %s is closed from above", f.m.name)
+		}
+	}
+}
+
+// Who comes into another area arrives on ground, not in a wall or in bronze,
+// and is not hit at once.
 func (f *mapFile) checkArrivals() {
 	for _, l := range f.m.links {
-		if l.kind != linkBack && l.kind != linkFlue {
+		if l.kind == linkWarp {
 			continue
 		}
 		to := f.lv.areas[l.area]
-		rim, ground := false, false
-		for row := range rows {
-			t := to.tiles[row*to.width+l.arrive]
-			rim = rim || l.kind == linkFlue && (t == tileRimLeft || t == tileLyingMouthTop)
-			ground = ground || t.solid()
+		at := func(row int) tile { return to.tiles[row*to.width+l.arrive] }
+		// A flue leads out of the topmost rim or lying mouth of the column.
+		mouth, lying := -1, false
+		for row := 0; l.kind == linkFlue && row < rows && mouth < 0; row++ {
+			switch at(row) {
+			case tileRimLeft:
+				mouth = row
+			case tileLyingMouthTop:
+				mouth, lying = row, true
+			}
 		}
-		if !rim && !ground {
-			f.fail(l.arrive, "no ground below the arrival from %s in %s", f.m.name, to.name)
+		switch {
+		case lying:
+			if !free(to, l.arrive-1, 1, mouth, mouth+2) {
+				f.fail(l.arrive, "the lying flue from %s leads into a wall of %s", f.m.name, to.name)
+			}
+		case mouth >= 0:
+			if !free(to, l.arrive, 2, mouth-2, mouth) {
+				f.fail(l.arrive, "the flue from %s leads into a wall of %s", f.m.name, to.name)
+			}
+		default:
+			ground, bronze := -1, false
+			for row := range rows {
+				if ground < 0 && at(row).solid() {
+					ground = row
+				}
+				bronze = bronze || ground < 0 && at(row) == tileBronze
+			}
+			if ground < 0 {
+				f.fail(l.arrive, "no ground below the arrival from %s in %s", f.m.name, to.name)
+			}
+			if bronze {
+				f.fail(l.arrive, "the arrival from %s in %s is in molten bronze", f.m.name, to.name)
+			}
+			// A vine leads onto the lowest ground, not through the top.
+			if l.kind != linkVine && at(0).solid() {
+				f.fail(l.arrive, "the player falls in from %s through a closed top of %s", f.m.name, to.name)
+			}
 		}
-		if !rim && to.tiles[l.arrive].solid() {
-			f.fail(l.arrive, "the player falls in from %s through a closed top of %s", f.m.name, to.name)
+		if l.kind == linkVine {
+			continue
+		}
+		for quest := 1; quest <= 2; quest++ {
+			if col, hurt := hurtOnArrival(f.lv, l, quest); hurt {
+				f.fail(l.arrive, "in quest %d, the player who comes from %s into %s is hurt at column %d within %d ticks",
+					quest, f.m.name, to.name, col, arrivalTicks)
+			}
 		}
 	}
+}
+
+// arrivalTicks is the time of rule 3 in which no enemy may hit the player.
+const arrivalTicks = 30
+
+// hurtOnArrival plays an arrival with the real rules: the player, who is small,
+// comes out of the flue or falls in and then stands still.
+func hurtOnArrival(lv *level, l linkDef, quest int) (col int, hurt bool) {
+	w := newWorld(lv, 1, newPlayerState(), quest)
+	ticks := arrivalTicks
+	if l.kind == linkFlue {
+		w.trip, w.status, w.wait = trip{area: l.area, arrive: l.arrive}, statusFlue, flueTicks/2-1
+		ticks += flueTicks / 2
+	} else {
+		w.dropIn(l.area, l.arrive)
+	}
+	for range ticks {
+		w.tick(action{})
+		if w.status == statusDying || w.status == statusDead {
+			return w.p.x / tileSize, true
+		}
+	}
+	return 0, false
 }
 
 // Each Warden stands on its bridge, near the right end.
@@ -411,13 +523,212 @@ func (f *mapFile) checkWarden() {
 	}
 }
 
-// Each room has a way out. That it can be used is tried by TestRooms.
+// Each room can be reached from the map, and each has a way out that ends on
+// the map or in another level. That the ways can be used is tried by TestRooms.
 func (f *mapFile) checkRooms() {
-	for i, a := range f.lv.areas {
-		if i > 0 && !slices.ContainsFunc(a.links, func(l linkDef) bool { return l.area != i }) {
+	reached := f.linked(0)
+	for i, a := range f.lv.areas[1:] {
+		if !reached[i+1] {
+			f.fail(0, "no way into the room %s", a.name)
+		}
+		// A warp leaves the level.
+		out := false
+		for j := range f.linked(i + 1) {
+			out = out || j == 0 || slices.ContainsFunc(f.lv.areas[j].links, func(l linkDef) bool { return l.kind == linkWarp })
+		}
+		if !out {
 			f.fail(0, "no way out of the room %s", a.name)
 		}
 	}
+}
+
+// linked returns the areas that the links lead to from an area, and itself.
+func (f *mapFile) linked(from int) map[int]bool {
+	seen := map[int]bool{from: true}
+	for todo := []int{from}; len(todo) > 0; {
+		i := todo[0]
+		todo = todo[1:]
+		for _, l := range f.lv.areas[i].links {
+			if l.kind != linkWarp && !seen[l.area] {
+				seen[l.area] = true
+				todo = append(todo, l.area)
+			}
+		}
+	}
+	return seen
+}
+
+// claim is what the table of levels in spec.md says about a level beyond its
+// enemies, as far as it can be counted.
+type claim struct {
+	bonus int        // Bonus rooms.
+	warp  int        // World that the warp of the level leads to.
+	ways  []int      // Ways of each loop.
+	tiles []tile     // At least one of each.
+	lifts []liftKind // At least one of each.
+	vine  bool       // A vine into the clouds.
+}
+
+var levelClaims = map[string]claim{
+	"1-1": {bonus: 1, tiles: []tile{tileHiddenLife}},
+	"1-2": {lifts: []liftKind{liftVertical}},
+	"1-3": {bonus: 1, tiles: []tile{tileBrick}},
+	"2-1": {warp: 4, vine: true},
+	"2-2": {tiles: []tile{tileBrickComet}},
+	"3-1": {lifts: []liftKind{liftPair}, tiles: []tile{tileSpring}},
+	"3-2": {tiles: []tile{tileHiddenLife, tileMortar}},
+	"3-3": {bonus: 1},
+	"3-4": {ways: []int{2}},
+	"4-1": {bonus: 1},
+	"4-3": {bonus: 1},
+	"5-2": {bonus: 1, warp: 7},
+	"6-1": {bonus: 3},
+	"6-2": {lifts: []liftKind{liftPair}},
+	"6-3": {lifts: []liftKind{liftFalling}, tiles: []tile{tileSpring}},
+	"6-4": {ways: []int{3}},
+	"7-2": {bonus: 1},
+	"7-4": {lifts: []liftKind{liftUp}},
+	"8-1": {bonus: 1},
+	"8-2": {tiles: []tile{tileHiddenLife}},
+	"8-4": {ways: []int{3, 3, 3, 3}},
+}
+
+// checkClaims checks the secrets, warps, loops and things of the table. A life
+// may also be in a brick.
+func (f *mapFile) checkClaims() {
+	want := levelClaims[f.lv.id]
+	bonus, vine := 0, false
+	var warps, ways []int
+	tiles := map[tile]bool{}
+	lifts := map[liftKind]bool{}
+	for i, a := range f.lv.areas {
+		if i > 0 && a.width == viewTiles && a.kind != kindWarp && a.kind != kindClouds {
+			bonus++
+			if !slices.ContainsFunc(a.links, func(l linkDef) bool { return l.kind == linkFlue }) {
+				f.fail(0, "the bonus room %s has no flue as its exit", a.name)
+			}
+		}
+		for _, t := range a.tiles {
+			if t == tileBrickLife {
+				t = tileHiddenLife
+			}
+			tiles[t] = true
+		}
+		for _, d := range a.lifts {
+			lifts[d.kind] = true
+		}
+		for _, l := range a.links {
+			switch l.kind {
+			case linkWarp:
+				warps = append(warps, l.world)
+			case linkVine:
+				vine = vine || f.lv.areas[l.area].kind == kindClouds
+			}
+		}
+		for _, l := range a.loops {
+			ways = append(ways, len(l.ways))
+			notes := slices.Clone(l.notes)
+			slices.Sort(notes)
+			if f.lv.id == "8-4" && len(slices.Compact(notes)) != len(l.ways) {
+				f.fail(l.from, "the doors of a loop don't have notes that differ")
+			}
+		}
+	}
+	if bonus != want.bonus {
+		f.fail(0, "%d bonus rooms, not %d", bonus, want.bonus)
+	}
+	var wantWarps []int
+	if want.warp != 0 {
+		wantWarps = []int{want.warp}
+	}
+	if !slices.Equal(warps, wantWarps) {
+		f.fail(0, "warps to the worlds %v, not %v", warps, wantWarps)
+	}
+	if !slices.Equal(ways, want.ways) {
+		f.fail(0, "loops with %v ways, not %v", ways, want.ways)
+	}
+	if want.vine && !vine {
+		f.fail(0, "no vine into the clouds")
+	}
+	for _, t := range want.tiles {
+		if !tiles[t] {
+			f.fail(0, "the table asks for a tile of kind %d", t)
+		}
+	}
+	for _, k := range want.lifts {
+		if !lifts[k] {
+			f.fail(0, "the table asks for a lift of kind %d", k)
+		}
+	}
+	switch m := f.m; {
+	case f.lv.id == "4-4" && !(slices.ContainsFunc(m.spawns, func(s spawn) bool { return s.kind == enemyWheel && s.reverse }) &&
+		slices.ContainsFunc(m.spawns, func(s spawn) bool { return s.kind == enemyWheel && !s.reverse })):
+		f.fail(0, "no two Sparkwheels that turn against each other")
+	case f.lv.id == "8-4" && len(m.waters) == 0:
+		f.fail(0, "no part below water")
+	}
+}
+
+// A level ends at a rope, and a castle at the lever behind the bridge of its
+// one Warden. The levels follow each other in the order of the table.
+func (f *mapFile) checkEnd() {
+	castle := f.m.kind == kindCastle
+	rope, lever := slices.Index(f.m.tiles, tileRope), slices.Index(f.m.tiles, tileLever)
+	if castle && (lever < 0 || rope >= 0) {
+		f.fail(0, "a castle ends at a lever, without a rope")
+	}
+	if !castle && (rope < 0 || lever >= 0) {
+		f.fail(0, "the level ends at a rope, without a lever")
+	}
+	if br := f.m.bridge; castle && lever >= 0 && (br.width == 0 || lever%f.m.width < br.col+br.width) {
+		f.fail(lever%f.m.width, "the lever is not behind a bridge")
+	}
+	wardens := 0
+	for _, a := range f.lv.areas {
+		for _, s := range a.spawns {
+			if s.kind == enemyWarden {
+				wardens++
+			}
+		}
+	}
+	if castle && wardens != 1 {
+		f.fail(0, "%d Wardens, not 1", wardens)
+	}
+	i := slices.IndexFunc(levelTable, func(l tableRow) bool { return l.id == f.lv.id })
+	next := ""
+	if i >= 0 && i+1 < len(levelTable) {
+		next = levelTable[i+1].id
+	}
+	if f.lv.next != next {
+		f.fail(0, "next is %q, not %q", f.lv.next, next)
+	}
+}
+
+// checkLevel runs all checks of one level.
+func checkLevel(lv *level, want tableRow, report func(string)) {
+	f := &mapFile{report: report, lv: lv, m: lv.areas[0]}
+	if lv.name != want.name || lv.kind != want.kind || lv.time != want.timer {
+		f.fail(0, "name, kind or time is %q, %d, %d, not %q, %d, %d",
+			lv.name, lv.kind, lv.time, want.name, want.kind, want.timer)
+	}
+	if w := f.m.width; 100*w < 85*want.tiles || 100*w > 115*want.tiles {
+		f.fail(w-1, "the length is %d, not %d within 15%%", w, want.tiles)
+	}
+	f.checkEnemies(strings.Split(want.enemies, ", "))
+	f.checkStart(firstLevels())
+	f.checkThings()
+	f.checkHalfway()
+	for _, a := range lv.areas {
+		g := &mapFile{report: report, lv: lv, m: a}
+		g.checkJumps()
+		g.checkLoops()
+		g.checkEntrances()
+		g.checkArrivals()
+	}
+	f.checkWarden()
+	f.checkRooms()
+	f.checkClaims()
+	f.checkEnd()
 }
 
 // firstLevels maps each family of enemies to the level that introduces it.
@@ -444,44 +755,17 @@ func TestMaps(t *testing.T) {
 	if len(missing) > 0 {
 		t.Logf("levels without a file: %s", strings.Join(missing, " "))
 	}
-	first := firstLevels()
 	for _, id := range ids {
 		t.Run(id, func(t *testing.T) {
-			i := slices.IndexFunc(levelTable, func(l struct {
-				id, name     string
-				kind         levelKind
-				tiles, timer int
-				enemies      string
-			}) bool {
-				return l.id == id
-			})
+			i := slices.IndexFunc(levelTable, func(l tableRow) bool { return l.id == id })
 			if i < 0 {
 				t.Fatalf("levels/%s.txt: not in the table", id)
 			}
-			want := levelTable[i]
 			lv, err := loadLevel(id)
 			if err != nil {
 				t.Fatal(err)
 			}
-			f := &mapFile{t: t, lv: lv, m: lv.areas[0], rows: levelRows(t, id)[0]}
-			if lv.name != want.name || lv.kind != want.kind || lv.time != want.timer {
-				f.fail(0, "name, kind or time is %q, %d, %d, not %q, %d, %d",
-					lv.name, lv.kind, lv.time, want.name, want.kind, want.timer)
-			}
-			if w := f.m.width; 100*w < 85*want.tiles || 100*w > 115*want.tiles {
-				f.fail(w-1, "the length is %d, not %d within 15%%", w, want.tiles)
-			}
-			f.checkEnemies(strings.Split(want.enemies, ", "))
-			f.checkStart(first)
-			f.checkJumps()
-			f.checkThings()
-			f.checkHalfway()
-			for _, a := range lv.areas {
-				(&mapFile{t: t, lv: lv, m: a}).checkLoops()
-				(&mapFile{t: t, lv: lv, m: a}).checkArrivals()
-			}
-			f.checkWarden()
-			f.checkRooms()
+			checkLevel(lv, levelTable[i], func(msg string) { t.Error(msg) })
 		})
 	}
 }
@@ -522,9 +806,17 @@ func (f *mapFile) checkEnemies(want []string) {
 	}
 }
 
-// Rule 7: no group of 24 columns appears in two levels. The staircases at the
-// end are left out.
-func TestMapsDiffer(t *testing.T) {
+// levelText is a level with the rows of its areas as they are written.
+type levelText struct {
+	lv    *level
+	areas [][]string
+}
+
+// checkRepeats is rule 7: no group of 24 columns appears in two levels. The
+// staircases at the end are left out. Rooms are narrower than a group, so two
+// levels don't have the same room either. Only exact copies are found, not
+// mirrored or nearly equal ones, and not one that is moved up or down.
+func checkRepeats(all []levelText, report func(string)) {
 	const group = 24
 	type place struct {
 		id  string
@@ -532,22 +824,26 @@ func TestMapsDiffer(t *testing.T) {
 	}
 	seen := map[string]place{}
 	reported := map[[2]string]bool{}
-	for _, id := range levelIDs(t) {
-		lv, err := loadLevel(id)
-		if err != nil {
-			t.Fatal(err)
-		}
-		m := lv.areas[0]
+	rooms := map[string]string{}
+	for _, l := range all {
+		id, m := l.lv.id, l.lv.areas[0]
 		end := m.width
 		for i, tl := range m.tiles {
 			if tl == tileRope {
 				end = min(end, i%m.width-16)
 			}
 		}
-		for ai, area := range levelRows(t, id) {
+		for ai, area := range l.areas {
 			width := len(area[0])
 			if ai == 0 {
 				width = end
+			} else {
+				key := strings.Join(area, "\n")
+				if at, ok := rooms[key]; ok && at != id {
+					report(fmt.Sprintf("levels/%s.txt: column 0: the room %s is the same as one of levels/%s.txt",
+						id, l.lv.areas[ai].name, at))
+				}
+				rooms[key] = id
 			}
 			for col := 0; col+group <= width; col++ {
 				var b strings.Builder
@@ -563,12 +859,236 @@ func TestMapsDiffer(t *testing.T) {
 				}
 				if at.id != id && !reported[[2]string{at.id, id}] {
 					reported[[2]string{at.id, id}] = true
-					t.Errorf("levels/%s.txt: column %d: the %d columns from here are the same as from column %d of levels/%s.txt",
-						id, col, group, at.col, at.id)
+					report(fmt.Sprintf("levels/%s.txt: column %d: the %d columns from here are the same as from column %d of levels/%s.txt",
+						id, col, group, at.col, at.id))
 				}
 			}
 		}
 	}
+}
+
+func loadText(t *testing.T, id string) levelText {
+	t.Helper()
+	lv, err := loadLevel(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return levelText{lv, levelRows(t, id)}
+}
+
+func TestMapsDiffer(t *testing.T) {
+	var all []levelText
+	for _, id := range levelIDs(t) {
+		all = append(all, loadText(t, id))
+	}
+	checkRepeats(all, func(msg string) { t.Error(msg) })
+}
+
+// Each check sees the rule that it is for broken in a copy of a level.
+func TestMapChecksFail(t *testing.T) {
+	// set puts a tile into the cells of an area, columns from to to, both
+	// included.
+	set := func(a *areaDef, from, to, row int, tl tile) {
+		for c := from; c <= to; c++ {
+			a.tiles[row*a.width+c] = tl
+		}
+	}
+	// hole takes all but the two rows of the ceiling out of some columns.
+	hole := func(a *areaDef, from, to int) {
+		for row := 2; row < rows; row++ {
+			set(a, from, to, row, tileAir)
+		}
+	}
+	replace := func(lv *level, old, by tile) {
+		for _, a := range lv.areas {
+			for i := range a.tiles {
+				if a.tiles[i] == old {
+					a.tiles[i] = by
+				}
+			}
+		}
+	}
+	add := func(a *areaDef, k enemyKind, col, row int, quest2 bool) {
+		a.spawns = append(a.spawns, spawn{kind: k, at: point{col, row}, quest2: quest2})
+	}
+	drop := func(lv *level, k enemyKind) {
+		for _, a := range lv.areas {
+			a.spawns = slices.DeleteFunc(a.spawns, func(s spawn) bool { return s.kind == k })
+		}
+	}
+	link := func(a *areaDef, k linkKind) *linkDef {
+		return &a.links[slices.IndexFunc(a.links, func(l linkDef) bool { return l.kind == k })]
+	}
+	warden := func(lv *level) *spawn {
+		a := lv.areas[0]
+		return &a.spawns[slices.IndexFunc(a.spawns, func(s spawn) bool { return s.kind == enemyWarden })]
+	}
+	for _, tc := range []struct {
+		name, id, want string
+		ruin           func(lv *level, m *areaDef)
+	}{
+		{"name", "1-1", "name, kind or time", func(lv *level, m *areaDef) { lv.name = "x" }},
+		{"time", "1-1", "name, kind or time", func(lv *level, m *areaDef) { lv.time++ }},
+		{"length", "1-1", "the length is", func(lv *level, m *areaDef) {
+			// Twice as long: each row twice.
+			var tiles []tile
+			for row := range rows {
+				r := m.tiles[row*m.width : (row+1)*m.width]
+				tiles = append(append(tiles, r...), r...)
+			}
+			m.width, m.tiles = 2*m.width, tiles
+		}},
+		{"foreign enemy", "1-1", "is not an enemy", func(lv *level, m *areaDef) { add(m, enemyTinker, 60, 10, false) }},
+		{"missing enemy", "1-1", "no Clod", func(lv *level, m *areaDef) { drop(lv, enemyClod) }},
+		{"early enemy", "1-1", "an enemy in the first 10", func(lv *level, m *areaDef) { add(m, enemyClod, 8, 10, true) }},
+		{"early gap", "1-1", "a gap in the first 10", func(lv *level, m *areaDef) { hole(m, 5, 6) }},
+		{"early bronze", "1-1", "bronze in the first 10", func(lv *level, m *areaDef) { set(m, 5, 5, 12, tileBronze) }},
+		{"first not alone", "1-1", "is not alone", func(lv *level, m *areaDef) {
+			for col := 10; col < 60; col += 5 {
+				add(m, enemyClod, col, 10, false)
+			}
+		}},
+		{"first at a gap", "1-1", "is at a gap", func(lv *level, m *areaDef) { add(m, enemyClod, 12, 10, false); hole(m, 13, 14) }},
+		{"wide gap", "1-1", "more than 7", func(lv *level, m *areaDef) { hole(m, 60, 69) }},
+		{"wide gap under a ceiling", "1-4", "more than 7", func(lv *level, m *areaDef) { hole(m, 40, 49) }},
+		{"no run", "1-1", "free tiles before it", func(lv *level, m *areaDef) { hole(m, 60, 65); hole(m, 57, 57) }},
+		{"block height", "1-1", "rows above where", func(lv *level, m *areaDef) { set(m, 60, 60, 8, tileDrumChime) }},
+		{"block in a room", "1-1", "(room cave)", func(lv *level, m *areaDef) { set(lv.areas[1], 6, 6, 9, tileBrickMany) }},
+		{"few chimes", "1-1", "chimes, not 20", func(lv *level, m *areaDef) { replace(lv, tileChime, tileAir) }},
+		{"no power-up", "1-1", "power-ups on the map", func(lv *level, m *areaDef) {
+			replace(lv, tileDrumPower, tileStone)
+			replace(lv, tileBrickPower, tileStone)
+		}},
+		{"late power-up", "1-1", "not in the first 40", func(lv *level, m *areaDef) {
+			replace(lv, tileDrumPower, tileStone)
+			replace(lv, tileBrickPower, tileStone)
+			set(m, 100, 100, 7, tileDrumPower)
+		}},
+		{"no late power-up", "1-1", "after the halfway", func(lv *level, m *areaDef) { m.halfway.col = m.width - 1 }},
+		{"halfway in a castle", "1-4", "have no halfway", func(lv *level, m *areaDef) { m.hasHalf = true }},
+		{"no halfway", "1-1", "no halfway point ':'", func(lv *level, m *areaDef) { m.hasHalf = false }},
+		{"halfway early", "1-1", "of the length", func(lv *level, m *areaDef) { m.halfway.col = 20 }},
+		{"halfway in the air", "1-1", "not on the ground", func(lv *level, m *areaDef) { m.halfway.row = 3 }},
+		{"enemy at halfway", "1-1", "too near to the halfway", func(lv *level, m *areaDef) { add(m, enemyClod, m.halfway.col+3, 10, true) }},
+		{"loop looks different", "3-4", "looks different", func(lv *level, m *areaDef) { set(m, m.loops[0].to, m.loops[0].to, 4, tileStone) }},
+		{"chime in a loop", "3-4", "inside of a loop", func(lv *level, m *areaDef) { set(m, 60, 60, 4, tileDrumChime) }},
+		{"lift in a loop", "3-4", "a lift inside", func(lv *level, m *areaDef) {
+			m.lifts = append(m.lifts, liftDef{at: point{60, 9}, width: 3})
+		}},
+		{"closed flue", "1-1", "closed from above", func(lv *level, m *areaDef) {
+			l := link(m, linkFlue)
+			set(m, l.at.col, l.at.col+1, l.at.row-1, tileStone)
+		}},
+		{"closed lying flue", "1-1", "closed by a wall", func(lv *level, m *areaDef) {
+			r := lv.areas[1]
+			l := link(r, linkFlue)
+			set(r, l.at.col-1, l.at.col-1, l.at.row, tileStone)
+		}},
+		{"blocked vine", "2-1", "runs into something", func(lv *level, m *areaDef) {
+			l := link(m, linkVine)
+			set(m, l.at.col, l.at.col, 2, tileStone)
+		}},
+		{"flue into a wall", "1-1", "leads into a wall", func(lv *level, m *areaDef) {
+			col := link(lv.areas[1], linkFlue).arrive
+			for row := range rows {
+				if m.tiles[row*m.width+col] == tileRimLeft {
+					set(m, col, col+1, row-1, tileStone)
+					return
+				}
+			}
+		}},
+		{"closed top", "1-1", "through a closed top", func(lv *level, m *areaDef) {
+			set(lv.areas[1], link(m, linkFlue).arrive, link(m, linkFlue).arrive, 0, tileStone)
+		}},
+		{"arrival over nothing", "2-1", "no ground below", func(lv *level, m *areaDef) { hole(m, 106, 106) }},
+		{"arrival in bronze", "2-1", "in molten bronze", func(lv *level, m *areaDef) { set(m, 106, 106, 3, tileBronze) }},
+		{"vine over nothing", "2-1", "no ground below", func(lv *level, m *areaDef) { hole(lv.areas[1], 2, 2) }},
+		{"enemy at an arrival", "1-1", "is hurt at column", func(lv *level, m *areaDef) {
+			// On the rim of the flue that the player comes out of.
+			col := link(lv.areas[1], linkFlue).arrive
+			for row := range rows {
+				if m.tiles[row*m.width+col] == tileRimLeft {
+					add(m, enemyClod, col+1, row-1, false)
+					return
+				}
+			}
+		}},
+		{"room without a way in", "2-1", "no way into", func(lv *level, m *areaDef) {
+			m.links = slices.DeleteFunc(m.links, func(l linkDef) bool { return l.kind == linkVine })
+		}},
+		{"room without a way out", "1-1", "no way out", func(lv *level, m *areaDef) { lv.areas[1].links = nil }},
+		{"Warden off the bridge", "1-4", "does not stand on the bridge", func(lv *level, m *areaDef) { warden(lv).at.row-- }},
+		{"Warden on the left", "1-4", "near the right end", func(lv *level, m *areaDef) { warden(lv).at.col = m.bridge.col }},
+		{"Warden without bridge", "1-4", "without a bridge", func(lv *level, m *areaDef) { m.bridge = bridgeDef{} }},
+		{"two Wardens", "1-4", "Wardens, not 1", func(lv *level, m *areaDef) { m.spawns = append(m.spawns, *warden(lv)) }},
+		{"rope in a castle", "1-4", "ends at a lever", func(lv *level, m *areaDef) { set(m, 20, 20, 5, tileRope) }},
+		{"no rope", "1-1", "ends at a rope", func(lv *level, m *areaDef) { replace(lv, tileRope, tileAir) }},
+		{"lever before the bridge", "1-4", "not behind a bridge", func(lv *level, m *areaDef) { m.bridge.col = m.width - m.bridge.width }},
+		{"next", "1-1", "next is", func(lv *level, m *areaDef) { lv.next = "1-3" }},
+		{"bonus room", "1-1", "bonus rooms, not", func(lv *level, m *areaDef) { lv.areas[1].kind = kindWarp }},
+		{"bonus room without a flue", "1-1", "no flue as its exit", func(lv *level, m *areaDef) { lv.areas[1].links = nil }},
+		{"hidden life", "1-1", "asks for a tile", func(lv *level, m *areaDef) { replace(lv, tileHiddenLife, tileAir) }},
+		{"comet", "2-2", "asks for a tile", func(lv *level, m *areaDef) { replace(lv, tileBrickComet, tileBrick) }},
+		{"warp to another world", "2-1", "warps to the worlds", func(lv *level, m *areaDef) { link(lv.areas[2], linkWarp).world = 5 }},
+		{"warp too many", "1-1", "warps to the worlds", func(lv *level, m *areaDef) { m.links = append(m.links, linkDef{kind: linkWarp, world: 8}) }},
+		{"vine", "2-1", "no vine into", func(lv *level, m *areaDef) { lv.areas[1].kind = kindUnderground }},
+		{"ways of a loop", "6-4", "loops with", func(lv *level, m *areaDef) { m.loops[0].ways = m.loops[0].ways[:2] }},
+		{"loop too many", "1-4", "loops with", func(lv *level, m *areaDef) { m.loops = []loopDef{{from: 20, to: 30, ways: make([][2]int, 2)}} }},
+		{"notes of the doors", "8-4", "notes that differ", func(lv *level, m *areaDef) { m.loops[0].notes = []int{1, 1, 2} }},
+		{"water in 8-4", "8-4", "below water", func(lv *level, m *areaDef) { m.waters = nil }},
+		{"lifts", "3-1", "asks for a lift", func(lv *level, m *areaDef) { m.lifts = nil }},
+		{"wheels", "4-4", "turn against", func(lv *level, m *areaDef) {
+			for i := range m.spawns {
+				m.spawns[i].reverse = false
+			}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			check := func(ruin bool) (found []string) {
+				lv, err := loadLevel(tc.id)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if ruin {
+					tc.ruin(lv, lv.areas[0])
+				}
+				i := slices.IndexFunc(levelTable, func(l tableRow) bool { return l.id == tc.id })
+				checkLevel(lv, levelTable[i], func(msg string) {
+					if strings.Contains(msg, tc.want) {
+						found = append(found, msg)
+					}
+				})
+				return found
+			}
+			before, after := check(false), check(true)
+			if len(after) <= len(before) {
+				t.Errorf("levels/%s.txt: the check does not see it: %q", tc.id, tc.want)
+			}
+		})
+	}
+	t.Run("repeats", func(t *testing.T) {
+		count := func(all ...levelText) (n int) {
+			checkRepeats(all, func(string) { n++ })
+			return n
+		}
+		a, b := loadText(t, "1-1"), loadText(t, "1-3")
+		if count(a, b) != 0 {
+			t.Fatal("1-1 and 1-3 repeat each other")
+		}
+		// 24 columns of 1-1, at another place of 1-3.
+		for row := range b.areas[0] {
+			r := b.areas[0][row]
+			b.areas[0][row] = r[:70] + a.areas[0][row][30:54] + r[94:]
+		}
+		if count(a, b) != 1 {
+			t.Error("a copied group of columns is not seen")
+		}
+		b = loadText(t, "1-3")
+		b.areas[1] = a.areas[1]
+		if count(a, b) != 1 {
+			t.Error("a copied room is not seen")
+		}
+	})
 }
 
 // searchTo plays from w, nearest to a cell first, until goal is true.
