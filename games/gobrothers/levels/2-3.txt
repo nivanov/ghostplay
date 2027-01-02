@@ -1,0 +1,22 @@
+name: Sunken Chapel
+kind: water
+time: 400
+next: 2-4
+current: 43 4
+current: 102 5
+current: 110 5
+
+map:
+                                                            XX                                                            XXXXXXXXXXXX                                      
+                                                            XX                                                            XXXXXXXXXXXX                                      
+                                                            XX                                                            XXXXXXXXXXXX                             |        
+                                                            XX     oo                           j               j         XXXXXXXXXXXX                     X       |        
+                                           oooo      oo     XX                                                                                            XX       |        
+                                  j                         XX     XX                                     ooooo                         D  oo            XXX       |        
+                       oo                            XX            XX           d                 D                            oo                       XXXX       |        
+         ?P?      oo                                 XX            XX                          ?P?                                         XX          XXXXX       |        
+                       XX                            XX     oo j   XX                                                          XX          XX  d      XXXXXX       |        
+             oo   XX   XX        ooo                 XX            XX                                                       oo XX   j      XX        XXXXXXX       |        
+  @               XX   XX                            XX            XX                    :                                     XX          XX       XXXXXXXX       |        
+###########################################    #######################################################     XXX     #########################################################
+###########################################    #######################################################     XXX     #########################################################

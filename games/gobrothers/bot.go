@@ -711,6 +711,8 @@ func (b *bot) plan(horizon, budget, play int) stepEnd {
 	b.nodes = append(b.nodes, botNode{w: root, keys: b.keys, parent: -1, h: int32(h), open: true})
 	b.push(0)
 	moves := b.moves()
+	// rest is true once the player is seen with something that holds them.
+	rest := root.held()
 	scratch := b.take()
 	defer func() { b.free = append(b.free, scratch) }()
 	for expanded := 0; len(b.heap) > 0 && expanded < budget; expanded++ {
@@ -739,6 +741,7 @@ func (b *bot) plan(horizon, budget, play int) stepEnd {
 				b.path = append(b.path, uint8(mi))
 				return stepGoal
 			}
+			rest = rest || scratch.held()
 			key := b.key(scratch, keys)
 			if _, ok := b.seen[key]; ok {
 				continue
@@ -761,6 +764,11 @@ func (b *bot) plan(horizon, budget, play int) stepEnd {
 		b.nodes[n].alive = alive
 		b.nodes[n].w = nil
 		b.free = append(b.free, node.w)
+	}
+	// Everything was searched and the player never came to rest: this is a fall
+	// that only takes longer than a step.
+	if len(b.heap) == 0 && !rest {
+		return stepDead
 	}
 	// The horizon was not reached: take the state that is nearest to the end and
 	// has a way on.
@@ -785,6 +793,11 @@ func (b *bot) plan(horizon, budget, play int) stepEnd {
 	}
 	b.trace(best)
 	return stepOn
+}
+
+// held reports whether the player stands, swims or climbs.
+func (w *world) held() bool {
+	return w.p.onGround || w.status != statusPlay || w.swimming()
 }
 
 // trace writes the moves to a state into path.
@@ -939,8 +952,8 @@ const (
 )
 
 // worseGame plays a level with the worse bot until it is won or all lives are
-// lost. It returns the lives that were lost.
-func worseGame(lv *level, quest int, seed uint64) (lost int, won bool) {
+// lost. It returns the places where lives were lost.
+func worseGame(lv *level, quest int, seed uint64) (lost []lostLife, won bool) {
 	r := rng{seed}
 	ps := newPlayerState()
 	var field *botField
@@ -961,11 +974,15 @@ func worseGame(lv *level, quest int, seed uint64) (lost int, won bool) {
 		if endOf(w) == stepGoal {
 			return lost, true
 		}
-		lost++
+		col, _ := cellOf(w)
+		lost = append(lost, lostLife{w.cur, col})
 		ps = w.ps
 	}
 	return lost, false
 }
+
+// lostLife is the area and the column where the worse bot lost a life.
+type lostLife struct{ area, col int }
 
 // repress releases a held jump key at the start of a decision, so that it can
 // jump again.

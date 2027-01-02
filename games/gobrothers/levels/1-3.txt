@@ -1,0 +1,37 @@
+name: Cellar Door
+kind: underground
+time: 400
+next: 1-4
+flue: 98 room keg 3
+
+map:
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX                       
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX                       
+                                                                                                                                                                               |        
+                                                                                                                                                                       X       |        
+                                                                                                                                                                      XX       |        
+                                                           oo             o                                                                                          XXX       |        
+                ooooo                 oooo             ooo                                                     ooo                  oooo                            XXXX       |        
+        ?P?     BBmBB              BBBBBBBBBBBBBB   BBBmBBBBBBBB                  B?B                  BBpBB  BBBBB  BBBBo    e   BBBBBBBB                         XXXXX       |        
+            oo                                                            e                                                   []             ooo                  XXXXXX       |        
+                               XX                                         []                      []                          ()                    []    oo     XXXXXXX       |        
+  @                    c       XX        c   c           f    o           ()              :       ()           r    c         ()    f   c           ()          XXXXXXXX       |        
+#################################################   ####################################################################   ##################   ########################################
+#################################################   ####################################################################   ##################   ########################################
+
+room: keg underground
+lying: 12 9 4
+exit: 12 main 148
+X              X
+X              X
+X    oooooo    X
+X  BBBBBBBBBB  X
+X              X
+X              X
+X   oooooooo   X
+X   BBmBBBBB   X
+X               
+X               
+XXX  ooooo      
+################
+################

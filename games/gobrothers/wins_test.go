@@ -60,7 +60,7 @@ import (
 //		Starts the bot at 20 random places of the recorded win. From each one
 //		it has to reach the end or lose a life, else the place is a trap.
 //	go test ./games/gobrothers -run Worse -worse <id> [-quest 2] -v
-//		20 games of the worse bot, and the lives that it lost.
+//		20 games of the worse bot, the lives that it lost and where.
 //
 // If the bot can't win: look at -show, and check the place in the map. A gap or
 // a wall may be too wide or too high, or there is no way back from it.
@@ -391,14 +391,19 @@ func TestRule4(t *testing.T) {
 func TestWorse(t *testing.T) {
 	forLevels(t, *worseFlag, func(t *testing.T, lv *level) {
 		lost, won := 0, 0
+		places := map[string]int{} // Lives lost in each stretch of 10 columns.
 		for game := range 20 {
-			n, ok := worseGame(lv, *questFlag, uint64(game+1))
-			lost += n
+			all, ok := worseGame(lv, *questFlag, uint64(game+1))
+			lost += len(all)
+			for _, l := range all {
+				places[fmt.Sprintf("%s %d+", lv.areas[l.area].name, l.col/10*10)]++
+			}
 			if ok {
 				won++
 			}
 		}
 		t.Logf("%s quest %d: %d lives lost in 20 games, %d games won", lv.id, *questFlag, lost, won)
+		t.Logf("%s quest %d: places (area and column): lives: %v", lv.id, *questFlag, places)
 	})
 }
 
@@ -407,6 +412,7 @@ func TestWorse(t *testing.T) {
 var hardMaps = []struct {
 	name     string
 	fallback bool
+	head     string // Lines of the header, such as lifts and loops.
 	rows     []string
 }{
 	{name: "gaps of 7 with a run", rows: []string{
@@ -485,10 +491,31 @@ var hardMaps = []struct {
 		"  @               X",
 		"###############################################",
 	}},
+	{name: "lifts in pairs over a gap", head: "lift: 24 9 3 pair 31 9 2\n", rows: []string{
+		"  @                                                |",
+		"######################               ######################",
+	}},
+	{name: "lifts that go up and down", head: "lift: 24 9 3 up\nlift: 30 5 3 down\n", rows: []string{
+		"  @                                                |",
+		"######################             ########################",
+	}},
+	{name: "a loop of 3 ways", head: "loop: 30 60 at 45 right 2 ways 2-4 6-7 9-10\n", rows: []string{
+		"                                                                                    |",
+		"                                                                                    |",
+		"                                                                                    |",
+		"                                   XXXXXXXXXXXXXX                XXXXXXXXXXXXXX     |",
+		"                                                                                    |",
+		"                                                                                    |",
+		"                                 XXXXXXXXXXXXXXXX              XXXXXXXXXXXXXXXX     |",
+		"                              XX                            XX                      |",
+		"  @                                                                                 |",
+		"##########################################################################################",
+		"##########################################################################################",
+	}},
 }
 
-// hardLevel builds a level from the lower rows of a map.
-func hardLevel(t *testing.T, lower []string) *level {
+// hardLevel builds a level from header lines and the lower rows of a map.
+func hardLevel(t *testing.T, head string, lower []string) *level {
 	t.Helper()
 	width := 60
 	for _, s := range lower {
@@ -498,7 +525,7 @@ func hardLevel(t *testing.T, lower []string) *level {
 	for i := range all {
 		all[i] += strings.Repeat(" ", width-len(all[i]))
 	}
-	data := "name: Test\nkind: surface\ntime: 400\nworld: 1\n\nmap:\n" + strings.Join(all, "\n") + "\n"
+	data := "name: Test\nkind: surface\ntime: 400\nworld: 1\n" + head + "\nmap:\n" + strings.Join(all, "\n") + "\n"
 	lv, err := parseLevel("levels/test.txt", data)
 	if err != nil {
 		t.Fatal(err)
@@ -510,7 +537,7 @@ func TestBotHardMaps(t *testing.T) {
 	for _, m := range hardMaps {
 		t.Run(m.name, func(t *testing.T) {
 			t.Parallel()
-			lv := hardLevel(t, m.rows)
+			lv := hardLevel(t, m.head, m.rows)
 			w := newWorld(lv, 1, newPlayerState(), 1)
 			r := newBot(w, 1, m.fallback).run(botPlans)
 			if !r.won {
@@ -603,5 +630,18 @@ func BenchmarkStep(b *testing.B) {
 	for b.Loop() {
 		w.copyInto(c)
 		runStep(c, &k, botMoves[0], false, nil)
+	}
+}
+
+// A fall that takes longer than a step of the bot is a lost life, not a trap.
+func TestBotFallIsNoTrap(t *testing.T) {
+	lv := hardLevel(t, "", []string{
+		"  @                                                |",
+		"##########                              ###################",
+	})
+	w := newWorld(lv, 1, newPlayerState(), 1)
+	w.p.x, w.p.y, w.p.onGround = 25*tileSize, 6*tileSize, false
+	if r := newBot(w, 1, false).run(botPlans); !r.dead {
+		t.Errorf("not dead: won %v after %d plans", r.won, r.plans)
 	}
 }

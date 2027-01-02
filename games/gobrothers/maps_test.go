@@ -310,6 +310,113 @@ func (f *mapFile) checkHalfway() {
 	}
 }
 
+// A loop sets everything back by its length, so the map has to look the same
+// around both of its ends, as far as the view reaches: 7 columns before to 9
+// after. Nothing in the part can be collected, and nothing there moves on its
+// own, because it is not set back.
+func (f *mapFile) checkLoops() {
+	const before, after = 7, 9
+	for _, l := range f.m.loops {
+		if l.from < before {
+			f.fail(l.from, "the loop of %s starts before column %d", f.m.name, before)
+			continue
+		}
+		for d := -before; d <= after; d++ {
+			if !f.sameColumn(l.from+d, l.to+d) {
+				f.fail(l.from+d, "the loop of %s looks different in column %d", f.m.name, l.to+d)
+				break
+			}
+		}
+		for col := l.from; col < l.to; col++ {
+			for row := range rows {
+				if t := f.tile(col, row); t == tileChime || t.full() {
+					f.fail(col, "a chime, a drum or a full brick inside of a loop of %s", f.m.name)
+				}
+			}
+		}
+		for _, d := range f.m.lifts {
+			lo, hi := d.at.col, d.at.col+d.width
+			switch d.kind {
+			case liftHorizontal:
+				lo, hi = lo+min(d.distance, 0), hi+max(d.distance, 0)
+			case liftPair:
+				lo, hi = min(lo, d.other.col), max(hi, d.other.col+d.width)
+			}
+			if lo < l.to && hi > l.from {
+				f.fail(lo, "a lift inside of a loop of %s", f.m.name)
+			}
+		}
+	}
+}
+
+// sameColumn reports whether two columns have the same tiles and enemies.
+func (f *mapFile) sameColumn(a, b int) bool {
+	for row := range rows {
+		if f.tile(a, row) != f.tile(b, row) {
+			return false
+		}
+	}
+	at := func(col int) (all []spawn) {
+		for _, s := range f.m.spawns {
+			if s.at.col == col {
+				s.at.col = 0
+				all = append(all, s)
+			}
+		}
+		return all
+	}
+	return slices.Equal(at(a), at(b))
+}
+
+// Who falls out of a room, or out of a flue without a rim, comes down on
+// ground.
+func (f *mapFile) checkArrivals() {
+	for _, l := range f.m.links {
+		if l.kind != linkBack && l.kind != linkFlue {
+			continue
+		}
+		to := f.lv.areas[l.area]
+		rim, ground := false, false
+		for row := range rows {
+			t := to.tiles[row*to.width+l.arrive]
+			rim = rim || l.kind == linkFlue && (t == tileRimLeft || t == tileLyingMouthTop)
+			ground = ground || t.solid()
+		}
+		if !rim && !ground {
+			f.fail(l.arrive, "no ground below the arrival from %s in %s", f.m.name, to.name)
+		}
+	}
+}
+
+// Each Warden stands on its bridge, near the right end.
+func (f *mapFile) checkWarden() {
+	const near = 4
+	br := f.m.bridge
+	for _, s := range f.m.spawns {
+		if s.kind != enemyWarden {
+			continue
+		}
+		end := br.col + br.width
+		switch {
+		case br.width == 0:
+			f.fail(s.at.col, "a Warden without a bridge")
+		case s.at.row != br.row-1:
+			f.fail(s.at.col, "the Warden does not stand on the bridge in row %d", br.row)
+		case s.at.col < br.col || s.at.col+2 > end || end-(s.at.col+2) > near:
+			f.fail(s.at.col, "the Warden is not near the right end of the bridge, column %d", end)
+		}
+	}
+}
+
+// Each room has a way out. That it can be used is tried by TestRooms.
+func (f *mapFile) checkRooms() {
+	for i, a := range f.lv.areas {
+		if i > 0 && !slices.ContainsFunc(a.links, func(l linkDef) bool { return l.area != i }) {
+			f.fail(0, "no way out of the room %s", a.name)
+		}
+	}
+}
+
 // firstLevels maps each family of enemies to the level that introduces it.
 func firstLevels() map[string]string {
 	first := map[string]string{}
@@ -366,6 +473,12 @@ func TestMaps(t *testing.T) {
 			f.checkJumps()
 			f.checkThings()
 			f.checkHalfway()
+			for _, a := range lv.areas {
+				(&mapFile{t: t, lv: lv, m: a}).checkLoops()
+				(&mapFile{t: t, lv: lv, m: a}).checkArrivals()
+			}
+			f.checkWarden()
+			f.checkRooms()
 		})
 	}
 }
@@ -451,6 +564,110 @@ func TestMapsDiffer(t *testing.T) {
 						id, col, group, at.col, at.id)
 				}
 			}
+		}
+	}
+}
+
+// searchTo plays from w, nearest to a cell first, until goal is true.
+func searchTo(w *world, target point, goal func(*world) bool) (*world, bool) {
+	type node struct {
+		w           *world
+		keys        botKeys
+		depth, rank int
+	}
+	b := newBot(w, 1, false)
+	seen := map[uint64]bool{}
+	open := []node{{w: w.clone()}}
+	for expanded := 0; len(open) > 0 && expanded < 20000; expanded++ {
+		best := 0
+		for i := range open {
+			if open[i].rank < open[best].rank {
+				best = i
+			}
+		}
+		n := open[best]
+		open[best] = open[len(open)-1]
+		open = open[:len(open)-1]
+		for _, m := range botMoves {
+			c, keys := n.w.clone(), n.keys
+			if runStep(c, &keys, m, false, nil) == stepDead {
+				continue
+			}
+			if goal(c) {
+				return c, true
+			}
+			key := b.key(c, keys)
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			col, row := cellOf(c)
+			far := abs(col-target.col) + abs(row-target.row)
+			rank := 4*far + n.depth + 1
+			if c.status == statusFlue {
+				rank = -1 // Go on until the player is out of the flue.
+			}
+			open = append(open, node{c, keys, n.depth + 1, rank})
+		}
+	}
+	return nil, false
+}
+
+// Each flue, warp and vine from the map into a room can be entered, and the
+// room can be left again.
+func TestRooms(t *testing.T) {
+	for _, id := range levelIDs(t) {
+		lv, err := loadLevel(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, l := range lv.areas[0].links {
+			if l.area == 0 || l.kind == linkBack {
+				continue
+			}
+			t.Run(id+" "+lv.areas[l.area].name, func(t *testing.T) {
+				t.Parallel()
+				// The recorded win brings the player near, but not so far that
+				// the view is past the entrance.
+				w := newWorld(lv, 1, newPlayerState(), 1)
+				if v, err := loadWin(id, 1); err == nil {
+					w = newWorld(lv, v.seed, newPlayerState(), 1)
+					for _, in := range v.actions {
+						if w.p.midX() >= (l.at.col-8)*tileSize {
+							break
+						}
+						w.tick(in)
+					}
+				}
+				at := point{l.at.col, l.at.row - 1}
+				switch {
+				case l.lying:
+					at = point{l.at.col - 1, l.at.row + 1}
+				case l.kind == linkVine:
+					at.row = l.at.row + 1
+				}
+				in, ok := searchTo(w, at, func(w *world) bool { return w.cur == l.area && w.status == statusPlay })
+				if !ok {
+					t.Fatalf("levels/%s.txt: column %d: the room %s can't be entered", id, l.at.col, lv.areas[l.area].name)
+				}
+				room := lv.areas[l.area]
+				out := point{room.width - 1, rows - 1}
+				for _, x := range room.links {
+					if x.area != l.area && x.kind != linkBack {
+						out = point{x.at.col, x.at.row - 1}
+						if x.lying {
+							out = point{x.at.col - 1, x.at.row + 1}
+						}
+						break
+					}
+				}
+				left := func(w *world) bool {
+					return w.status == statusWon || w.cur != l.area && w.status == statusPlay
+				}
+				if _, ok := searchTo(in, out, left); !ok {
+					t.Errorf("levels/%s.txt: the room %s can't be left", id, room.name)
+				}
+			})
 		}
 	}
 }

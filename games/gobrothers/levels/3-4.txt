@@ -1,0 +1,22 @@
+name: Gloam's Keep
+kind: castle
+time: 400
+next: 4-1
+loop: 44 94 at 68 right 1 ways 2-5 7-10
+wheel: 125 8 reverse
+bridge: 151 10 14
+
+map:
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+X                                                                                                                                                 XXX       XX               XXXXX
+X                                                               w                                                                                 XXX                        XXXXX
+X                                                                                                                                                                            XXXXX
+X                                                                          *                             ooooo                                                               XXXXX
+X                            w                  XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX             XXXXXXXXX                           ooo                                    XXXXX
+X       ?P?       ooo                                                                                           ooo     BmB                                                  XXXXX
+X                                                                                                                            w                                               XXXXX
+X            oo                             XX                             w                  XX                           oo  oo                                G     !     XXXXX
+X @                k       ooooo            XX                     k                          XX                 k                     *        XXXXXXX==============XXXXXXXXXXXXX
+XXXXXXXXXXXXXXXXXX   XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX   XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX   XXXXXXXXXXXXXXXXXXX   XXXXXXXXXXXXXX              XXXXXXXXXXXXX
+XXXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXX^^^^^^^^^^^^^^XXXXXXXXXXXXX

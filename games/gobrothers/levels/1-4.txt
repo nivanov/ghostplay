@@ -1,0 +1,22 @@
+name: Dimmer's Keep
+kind: castle
+time: 300
+next: 2-1
+wheel: 86 6 reverse
+wheel: 103 6 second
+bridge: 122 10 14
+
+map:
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+X                        XXX                  XXXXX                       XXXXXXXXXXXXXXXXX                                                     XXXX
+X                                             XXXXX                       XXXXXXXXXXXXXXXXX                                                     XXXX
+X                                                                                                                                               XXXX
+X                                               w                                                                                               XXXX
+X                         w                                                           w               ow             B?B                        XXXX
+X       ?P?                       ooo                      ooo      BmB                          oo         o                                   XXXX
+X                                           o       o                                                                                           XXXX
+X            oo       o                   XXXXXXXXXXXX                      w   ooo      oo                                         G     !     XXXX
+X @                      ooo              XXXXXXXXXXXX      *                                               *     XXXXXXXX==============XXXXXXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX   XXXXXXXXXXXXXXXXXXXXXX   XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX   XXX  XXX  XXXXXXXXXXXXX              XXXXXXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXXXXXXXXXX^^^XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX^^^XXX^^XXX^^XXXXXXXXXXXXX^^^^^^^^^^^^^^XXXXXXXXXXXX
