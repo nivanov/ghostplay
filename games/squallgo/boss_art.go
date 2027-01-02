@@ -36,31 +36,6 @@ import (
                         All rights reserved.
 */
 
-// partSizes are the sizes of the pictures of boss parts, in dots. The body of the
-// Eye is larger, see bossPartSizeOf. Pictures scale to other sizes of a part.
-var partSizes = [...][2]int{
-	partBody:   {40, 20},
-	partLid:    {22, 6},
-	partSpout:  {12, 8},
-	partIcicle: {5, 10},
-	partEyes:   {16, 6},
-	partCoil:   {30, 18},
-	partCoda:   {30, 18},
-	partWire:   {36, 10},
-	partIris:   {12, 10},
-}
-
-// bossPartSize returns the size of the picture of a part.
-func bossPartSize(kind partKind) (w, h int) { return partSizes[kind][0], partSizes[kind][1] }
-
-// bossPartSizeOf is bossPartSize with the sizes that differ for one boss.
-func bossPartSizeOf(boss bossKind, kind partKind) (w, h int) {
-	if boss == bossEye && kind == partBody {
-		return 44, 24
-	}
-	return bossPartSize(kind)
-}
-
 // bossLook is what changes the picture of a boss part, apart from the part itself.
 type bossLook struct {
 	boss  bossKind
@@ -233,9 +208,9 @@ func drawBossPart(c *gp.Canvas, x, y, z int, part bossPart, l bossLook) {
 	case partEyes:
 		p.murkEyes(part, l)
 	case partCoil:
-		p.thunderhead(colCoil, false, l)
+		p.thunderhead(colCoil, false, part.open, l)
 	case partCoda:
-		p.thunderhead(colCoda, true, l)
+		p.thunderhead(colCoda, true, part.open, l)
 	case partWire:
 		p.wire(l.tick)
 	case partIris:
@@ -413,8 +388,12 @@ func (p *partPainter) murkEyes(part bossPart, l bossLook) {
 	}
 }
 
-// thunderhead is Coil, who grins, or Coda, who frowns.
-func (p *partPainter) thunderhead(col gp.Color, coda bool, l bossLook) {
+// thunderhead is Coil, who grins, or Coda, who frowns. One that can't be hurt
+// now is dark and has its eyes closed.
+func (p *partPainter) thunderhead(col gp.Color, coda, open bool, l bossLook) {
+	if !open {
+		col = blend(col, colPupil, 0.45)
+	}
 	anvil := []lobe{
 		{0.5, 0.2, 0.5, 0.17}, {0.5, 0.45, 0.28, 0.32}, {0.34, 0.68, 0.24, 0.24},
 		{0.66, 0.68, 0.24, 0.24}, {0.5, 0.72, 0.3, 0.28},
@@ -434,7 +413,13 @@ func (p *partPainter) thunderhead(col gp.Color, coda bool, l bossLook) {
 		white, angry = colLitEye, 3
 	}
 	eyeY := p.h * 9 / 18
-	p.face(l, eyeY, p.w*5/30, 2, 2, angry, white)
+	if open {
+		p.face(l, eyeY, p.w*5/30, 2, 2, angry, white)
+	} else {
+		for _, x := range [...]int{p.w/2 - p.w*5/30, p.w/2 + p.w*5/30} {
+			p.brow(x-2, eyeY, x+2, eyeY, colWhite)
+		}
+	}
 	curve := 1
 	if coda {
 		curve = -1

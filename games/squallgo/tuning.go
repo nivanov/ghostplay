@@ -184,3 +184,31 @@ const (
 	perfectPoints   = 10000
 	calmCarry       = 8
 )
+
+// partSizes are the sizes of boss parts, in dots, by kind.
+var partSizes = [...][2]int{
+	partBody:   {40, 20},
+	partLid:    {22, 6},
+	partSpout:  {12, 8},
+	partIcicle: {5, 10},
+	partEyes:   {16, 6},
+	partCoil:   {30, 18},
+	partCoda:   {30, 18},
+	partWire:   {36, 10},
+	partIris:   {12, 10},
+}
+
+// bossPartSize returns the size of a part.
+func bossPartSize(kind partKind) (w, h int) { return partSizes[kind][0], partSizes[kind][1] }
+
+// bossPartSizeOf is bossPartSize with the sizes that differ for one boss. The
+// icicles of The Chandelier are wide enough to close the whole crown.
+func bossPartSizeOf(boss bossKind, kind partKind) (w, h int) {
+	switch {
+	case boss == bossEye && kind == partBody:
+		return 44, 24
+	case boss == bossChandelier && kind == partIcicle:
+		return 7, 10
+	}
+	return bossPartSize(kind)
+}

@@ -323,6 +323,9 @@ func (f fieldPainter) threat(t *threat) {
 		}
 	case threatCharge: // A crackling wall that runs on the sea.
 		for x := range w {
+			if fx := box.x + x; fx >= t.gapLo && fx < t.gapHi {
+				continue
+			}
 			jag := int(artNoise(float32(x)+float32(tick)/3, float32(tick)/5) * float32(h))
 			for y := range h {
 				switch {
@@ -389,17 +392,22 @@ func (f fieldPainter) warning(t *threat, left, top int) {
 			mark(left+x, sea, '_')
 		}
 		mark(left+w/2, sea, '!')
-	case threatFan: // Rays below the mouth of the fan.
+	case threatFan: // A mark on the sea where each shot will come down.
 		x, y := f.at(t.pos)
-		for i := 1; i <= 3; i++ {
-			mark(x-3*i, y+2*i, '/')
-			mark(x, y+3*i, '|')
-			mark(x+3*i, y+2*i, '\\')
+		for i := -2; i <= 2; i++ {
+			land := t.pos.x + t.vel.x + toFix(i*t.w)
+			end := f.ox + land.dots()
+			if end < f.ox || end >= f.ox+fieldW {
+				continue
+			}
+			mark(x+(end-x)/5, y+(sea-y)/5, '*')
+			mark(end, sea, '!')
 		}
-	case threatCharge: // The stretch of sea that it will run over.
-		for x := 0; x < w; x += 2 {
-			mark(left+x, min(top+h-1, sea), arrow)
-			mark(left+x+1, min(top+h-1, sea), '_')
+	case threatCharge: // The stretch of sea that it will run over, with its gap.
+		for x := boxAt(t.pos, t.w, t.h).x; x >= 0 && x < fieldW; x += sideOf(t.vel.x < 0) {
+			if x < t.gapLo || x >= t.gapHi {
+				mark(f.ox+x, min(top+h-1, sea), []rune{arrow, '_'}[x%2])
+			}
 		}
 	}
 }
